@@ -64,7 +64,7 @@ export default function Header({ userName, userRole }: HeaderProps) {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const uR = userRole.toLowerCase();
   return (
-    <nav className="grid grid-cols-3 items-center py-4 px-6 border-b bg-zBlack text-zGrey-3 shadow-sm sticky top-0 z-10">
+    <nav className="grid grid-cols-3 items-center py-4 px-6 bg-zBlack text-zGrey-3 shadow-sm sticky top-0 z-10">
       <div className="flex">
         <div className="logo flex items-center">
           <div className="border-2 rounded-3xl px-3 mr-5">
@@ -93,7 +93,7 @@ export default function Header({ userName, userRole }: HeaderProps) {
                 className={`border-2 rounded-3xl px-3 flex items-center transition-colors bg-zGrey-1 ${isActive ? "text-primaryRed" : "hover:bg-zGrey-2"
                   }`}
               >
-                <div className="flex items-center text-sm">
+                <div className="flex items-center text-sm ">
                   {item.icon}
                   <span className="text-zGrey-3">{item.name}</span>
                 </div>

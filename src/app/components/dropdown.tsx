@@ -80,7 +80,7 @@ export default function DropdownButton({
       >
         {labelSvg}
         {label}
-        {open ? <Up className="h-5" /> : <Down className="h-5" />}
+        {open ? <Up className="h-5 ml-1" /> : <Down className="h-5 ml-1" />}
       </button>
 
       {open && (
