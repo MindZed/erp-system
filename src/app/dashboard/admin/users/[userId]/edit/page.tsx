@@ -7,17 +7,22 @@ import { UserRole } from '@prisma/client';
 import Link from 'next/link';
 import EditUserForm from '../../components/EditUserForm'; 
 
-// Define the expected props for this dynamic server component
+//
+// FIX 1: The interface MUST include searchParams
+//
 interface EditUserPageProps {
   params: {
     userId: string;
   };
+  searchParams?: { [key: string]: string | string[] | undefined };
 }
 
 export default async function EditUserPage(props: EditUserPageProps) {
-  // FIX: Use Promise.resolve and await on props.params to satisfy the strict compiler check.
-  // This tells Next.js to fully resolve the dynamic route parameters before access.
-  const { userId } = await Promise.resolve(props.params); 
+  
+  //
+  // FIX 2: Access params directly from props
+  //
+  const { userId } = props.params;
 
   // 1. Server-side protection (Check for Admin role)
   const session = await auth();
@@ -51,9 +56,9 @@ export default async function EditUserPage(props: EditUserPageProps) {
 
   // 4. Pass fetched data to the Client Component form
   return (
-    <div className="p-8 text-gray-900">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Edit User: {user.name}</h1>
+    <div className="p-8 flex flex-col justify-center items-center">
+      <div className="flex justify-between items-center mb-6 w-full">
+        <h1 className="text-2xl font-bold">EDIT USER: {user.name}</h1>
         <Link href="/dashboard/admin/users" className="text-blue-600 hover:underline">
             ← Back to User List
         </Link>
