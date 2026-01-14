@@ -12,16 +12,18 @@ import React from "react";
 import TaskRowClient from "./components/TaskRowClient";
 
 type Props = {
-  params?: { projectId?: string };
-  searchParams?: { [key: string]: string | undefined };
+  params?: Promise<{ projectId?: string }>;
+  searchParams?: Promise<{ [key: string]: string | undefined }>;
 };
 
-export default async function ProjectDetailPage({ params, searchParams }: Props) {
-  const resolvedParams = await Promise.resolve(params);
-  const projectId = resolvedParams?.projectId;
 
-  const resolvedSearchParams = await Promise.resolve(searchParams);
-  const { status, name, message, action } = resolvedSearchParams || {};
+export default async function ProjectDetailPage({ params, searchParams }: Props) {
+  const resolvedParams = params ? await params : {};
+  const projectId = resolvedParams.projectId;
+
+  const resolvedSearchParams = searchParams ? await searchParams : {};
+  const { status, name, message, action } = resolvedSearchParams;
+
 
   if (!projectId || typeof projectId !== "string") redirect("/dashboard/projects");
 

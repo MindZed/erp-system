@@ -17,7 +17,7 @@ export default async function NewTaskPage(props: any) {
   const { projectId } = params;
 
   // --------------------------
-  // AUTH CHECK
+  // AUTH CHECK (Admin + Manager only)
   // --------------------------
   const session = await auth();
   const userRole = (session?.user as any)?.role as UserRole;
@@ -29,45 +29,59 @@ export default async function NewTaskPage(props: any) {
     redirect(`/dashboard/projects/${projectId}`);
   }
 
+  const currentUserId = session.user.id;
+
   // --------------------------
-  // FETCH PROJECT
+  // FETCH PROJECT (WITH MANAGER)
   // --------------------------
   const project = await prisma.project.findUnique({
     where: { id: projectId },
-    select: { id: true, name: true },
+    select: {
+      id: true,
+      name: true,
+      managerId: true, // 🔑 IMPORTANT
+    },
   });
 
-  if (!project) redirect("/dashboard/projects");
+  if (!project) {
+    redirect("/dashboard/projects");
+  }
 
   // --------------------------
-  // FETCH ASSIGNABLE USERS (Manager + Employee)
+  // FETCH ASSIGNABLE USERS
+  // Employees + ONLY this project's manager
   // --------------------------
   const users = await prisma.user.findMany({
     where: {
-      role: { in: [UserRole.MANAGER, UserRole.EMPLOYEE] },
+      OR: [
+        { role: UserRole.EMPLOYEE },
+        { id: project.managerId }, // ✅ ONLY this manager
+      ],
     },
-    select: { id: true, name: true, role: true },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+    },
     orderBy: { name: "asc" },
   });
 
-  const filteredAssignees = users.map((u) => ({
+  const assignees = users.map((u) => ({
     id: u.id,
     name: u.name ?? "Unnamed User",
     role: u.role,
   }));
-
-  const currentUserId = session.user.id;
 
   // --------------------------
   // JSX
   // --------------------------
   return (
     <div className="p-8 bg-zBlack min-h-screen text-white">
-
       {/* Header */}
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">
-          Create Task – <span className="text-primaryRed">{project.name}</span>
+          Create Task –{" "}
+          <span className="text-primaryRed">{project.name}</span>
         </h1>
 
         <Link
@@ -81,7 +95,6 @@ export default async function NewTaskPage(props: any) {
       {/* Centered Form Wrapper */}
       <div className="flex justify-center">
         <div className="bg-zGrey-1 w-full max-w-3xl p-8 rounded-2xl shadow-xl border border-zGrey-2">
-
           <h2 className="text-2xl font-bold mb-6 text-primaryRed">
             New Task
           </h2>
@@ -89,7 +102,7 @@ export default async function NewTaskPage(props: any) {
           <TaskForm
             projectId={project.id}
             projectName={project.name}
-            assignees={filteredAssignees}
+            assignees={assignees}
             currentUserId={currentUserId}
           />
         </div>

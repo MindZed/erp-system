@@ -4,6 +4,7 @@ import { getProjectFormInitData } from "@/actions/project.actions";
 import { redirect } from "next/navigation";
 import ProjectFormClientWrapper from "../components/ProjectFormClientWrapper";
 import Link from "next/link"; // Import Link for navigation
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Create New Project | MindZed ERP",

@@ -55,7 +55,7 @@ export async function createClient(
     });
 
     // redirect("/dashboard/clients");
-    return { message: `Success: New client ${name} created fucksesfully` };
+    return { message: `Success: New client ${name} created successfully` };
   } catch (error) {
     console.error("CREATE_CLIENT_ERROR", error);
 

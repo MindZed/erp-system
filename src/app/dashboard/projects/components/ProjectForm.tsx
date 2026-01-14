@@ -231,7 +231,7 @@ export default function ProjectForm({
               htmlFor="endDate"
               className="block text-sm font-medium text-gray-700"
             >
-              End Date
+              End Date (Expected)
             </label>
             <input
               type="date"

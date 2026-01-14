@@ -6,7 +6,11 @@ import toast from "react-hot-toast";
 
 import { deleteUser } from "@/actions/admin/user.actions";
 import { deleteClient } from "@/actions/client.actions";
-import { deleteProject, deleteTask, deleteSubtask } from "@/actions/project.actions";
+import {
+  deleteProject,
+  deleteTask,
+  deleteSubtask,
+} from "@/actions/project.actions";
 import { MdiDeleteOutline } from "../Svgs/svgs";
 
 interface DeleteTargetButtonProps {
@@ -30,24 +34,29 @@ export default function DeleteTargetButton({
   const modalRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const normalizedConfirmation = () => confirmationText.trim().toUpperCase();
+  const normalizedConfirmation = () =>
+    confirmationText.trim().toUpperCase();
 
   const closeModal = () => {
     setShowConfirm(false);
     setConfirmationText("");
   };
 
-  // ⭐⭐⭐ FIXED LOGIC HERE ⭐⭐⭐
   const handleConfirmDelete = async () => {
     if (normalizedConfirmation() !== "CONFIRM") {
-      toast.error(`Type "CONFIRM" to proceed.`);
+      toast.error('Type "CONFIRM" to proceed.');
       return;
     }
 
     setIsDeleting(true);
 
     try {
-      let res: any;
+      let res:
+        | {
+            success?: boolean;
+            message?: string;
+          }
+        | undefined;
 
       if (target === "user") {
         res = await deleteUser(targetId);
@@ -58,21 +67,18 @@ export default function DeleteTargetButton({
       } else if (target === "task") {
         res = await deleteTask(targetId, parentId ?? targetId);
       } else if (target === "subtask") {
-        res = await deleteSubtask(targetId); // <-- returns {success, message}
+        res = await deleteSubtask(targetId);
       } else {
         toast.error("Unknown target type.");
         return;
       }
 
-      // ⭐⭐⭐ CHECK BACKEND RESPONSE ⭐⭐⭐
       if (!res || res.success === false) {
         toast.error(res?.message || "Permission denied.");
-        setIsDeleting(false);
         return;
       }
 
       toast.success(res.message || "Deleted successfully.");
-
       router.refresh();
     } catch (error) {
       console.error("DELETE ERROR:", error);
@@ -83,28 +89,27 @@ export default function DeleteTargetButton({
     }
   };
 
-  // Modal behavior
   useEffect(() => {
-    if (showConfirm) {
-      inputRef.current?.focus();
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
+    if (!showConfirm) return;
 
-      const handleKey = (e: KeyboardEvent) => {
-        if (e.key === "Escape") closeModal();
-        if (e.key === "Enter" && normalizedConfirmation() === "CONFIRM") {
-          void handleConfirmDelete();
-        }
-      };
+    inputRef.current?.focus();
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
-      window.addEventListener("keydown", handleKey);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeModal();
+      if (e.key === "Enter" && normalizedConfirmation() === "CONFIRM") {
+        void handleConfirmDelete();
+      }
+    };
 
-      return () => {
-        document.body.style.overflow = originalOverflow;
-        window.removeEventListener("keydown", handleKey);
-      };
-    }
-  }, [showConfirm]);
+    window.addEventListener("keydown", handleKey);
+
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [showConfirm, handleConfirmDelete, normalizedConfirmation]);
 
   return (
     <>
@@ -128,7 +133,11 @@ export default function DeleteTargetButton({
 
             <p className="mb-6 text-sm text-center">
               This action is <strong>IRREVERSIBLE</strong>. Type
-              <strong className="text-red-500"> "CONFIRM" </strong> to proceed.
+              <strong className="text-red-500">
+                {" "}
+                &quot;CONFIRM&quot;{" "}
+              </strong>
+              to proceed.
             </p>
 
             <input
@@ -152,7 +161,9 @@ export default function DeleteTargetButton({
 
               <button
                 onClick={handleConfirmDelete}
-                disabled={isDeleting || normalizedConfirmation() !== "CONFIRM"}
+                disabled={
+                  isDeleting || normalizedConfirmation() !== "CONFIRM"
+                }
                 className={`px-4 py-2 rounded-lg text-white ${
                   isDeleting || normalizedConfirmation() !== "CONFIRM"
                     ? "bg-red-600 opacity-50"
