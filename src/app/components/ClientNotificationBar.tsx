@@ -1,7 +1,7 @@
 // src/app/components/ClientNotificationBar.tsx
 'use client'; // This must be a Client Component to use Hooks
 
-import { useState } from 'react'; 
+import { useEffect, useState } from 'react'; 
 import { useRouter } from 'next/navigation'; 
 
 // Define the required props structure
@@ -16,7 +16,13 @@ export default function ClientNotificationBar({ status, name, message, action }:
     
     const [isVisible, setIsVisible] = useState(true);
     const router = useRouter(); 
-    if (!status) return null;
+    useEffect(() => {
+        if (status) {
+            setIsVisible(true);
+        }
+    }, [status, name, message, action]); // Watch all potential URL changes
+
+    if (!status || !isVisible) return null;
     
     // Logic for generating the message content
     const generateContent = () => {

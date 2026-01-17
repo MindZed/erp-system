@@ -80,7 +80,7 @@ export async function createUser(
 
     // Success flow (returns message/state to the form)
     return {
-      message: `Success: New user '${name.trim()}' created successfully.`,
+      message: `Success: New user '${name.trim()}' created successfully. (ID: ${Date.now()})`,
       isSuccess: true,
     };
   } catch (error) {
@@ -96,13 +96,13 @@ export async function createUser(
       error.code === "P2002"
     ) {
       return {
-        message: "Error: A user with this email already exists.",
+        message: `Error: A user with this email already exists. ${Date.now()}`,
         isSuccess: false,
       };
     }
 
     return {
-      message: "Failed to create user due to an unexpected error.",
+      message: `Failed to create user due to an unexpected error. ${Date.now()}`,
       isSuccess: false,
     };
   }
