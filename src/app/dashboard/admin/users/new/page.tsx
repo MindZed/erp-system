@@ -21,7 +21,7 @@ function SuccessMessage({
   clearForm: () => void;
 }) {
   const [isVisible, setIsVisible] = useState(true);
-  
+
   const handleDismiss = () => {
     setIsVisible(false);
     // We clear the form *only* on success, which the parent handles
@@ -70,6 +70,15 @@ function SuccessMessage({
 export default function NewUserPage() {
   const formRef = useRef<HTMLFormElement>(null);
   const [state, dispatch] = useActionState(createUser, initialState);
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPasswordError, setShowPasswordError] = useState(false);
+
+  const passwordsMismatch =
+    password.length > 0 &&
+    confirmPassword.length > 0 &&
+    password !== confirmPassword;
+
 
   // Logic to show a popup and clear the form on success
   useEffect(() => {
@@ -83,7 +92,10 @@ export default function NewUserPage() {
   return (
     <div className="p-8 flex flex-col justify-center items-center">
       <div className="flex justify-between items-center mb-6 w-full">
-        <h1 className="text-2xl font-bold">Add New System User</h1>
+        <h1 className="text-2xl font-bold tracking-wide">
+          Add New System User
+        </h1>
+
         <Link
           href="/dashboard/admin/users"
           className="text-blue-200 hover:underline"
@@ -111,6 +123,12 @@ export default function NewUserPage() {
       <form
         ref={formRef}
         action={dispatch}
+        onSubmit={(e) => {
+          if (password !== confirmPassword) {
+            e.preventDefault();
+            setShowPasswordError(true);
+          }
+        }}
         className="space-y-4 max-w-lg bg-zGrey-1 p-6 rounded-lg shadow w-1/2"
       >
         {/* Name Field */}
@@ -147,23 +165,6 @@ export default function NewUserPage() {
           />
         </div>
 
-        {/* Password Field */}
-        <div>
-          <label
-            htmlFor="password"
-            className="block text-sm font-medium text-white"
-          >
-            Initial Password
-          </label>
-          <input
-            type="password"
-            id="password"
-            name="password"
-            required
-            className="mt-1 block w-full px-3 py-2 border border-zGrey-3 rounded-md shadow-sm text-white"
-          />
-        </div>
-
         {/* Role Dropdown */}
         <div>
           <label
@@ -187,12 +188,68 @@ export default function NewUserPage() {
           </select>
         </div>
 
+        {/* Password Field */}
+        <div>
+          <label htmlFor="password" className="block text-sm font-medium text-white">
+            Password
+          </label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={`mt-1 block w-full px-3 py-2 rounded-md shadow-sm text-white
+      ${showPasswordError && passwordsMismatch
+                ? "border border-red-500"
+                : "border border-zGrey-3"}
+    `}
+          />
+        </div>
+
+        {/* Confirm Password Field */}
+        <div>
+          <label
+            htmlFor="confirmPassword"
+            className="block text-sm font-medium text-white"
+          >
+            Confirm Password
+          </label>
+          <input
+            type="password"
+            id="confirmPassword"
+            required
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            onBlur={() => {
+              if (password && confirmPassword && password !== confirmPassword) {
+                setShowPasswordError(true);
+              }
+            }}
+            className={`mt-1 block w-full px-3 py-2 rounded-md shadow-sm text-white
+      ${showPasswordError && passwordsMismatch
+                ? "border border-red-500"
+                : "border border-zGrey-3"}
+    `}
+          />
+
+          {showPasswordError && passwordsMismatch && (
+            <p className="mt-1 text-sm text-red-500">
+              Passwords do not match
+            </p>
+          )}
+        </div>
+
         <button
           type="submit"
-          className="w-full bg-active/50 font-semibold text-lg text-white py-2 px-4 rounded-md hover:bg-active hover:text-green-900 hover:scale-[1.02] transition duration-150"
+          className="w-full bg-red-800 font-semibold text-lg text-white py-2 px-4 rounded-md
+             hover:bg-red-700 hover:scale-[1.02]
+             transition duration-150"
         >
           Create User
         </button>
+
       </form>
     </div>
   );

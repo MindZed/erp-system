@@ -34,7 +34,7 @@ export const authOptions: NextAuthConfig = {
         });
 
         if (!user || !user.hashedPassword) {
-          throw new Error("Invalid credentials");
+          throw new Error("Invalid Email or Password!");
         }
 
         const valid = await bcrypt.compare(
@@ -43,7 +43,7 @@ export const authOptions: NextAuthConfig = {
         );
 
         if (!valid) {
-          throw new Error("Invalid credentials");
+          throw new Error("Invalid Email or Password!");
         }
 
         return user;

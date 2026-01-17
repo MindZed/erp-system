@@ -6,7 +6,7 @@ import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { UserRole } from '@prisma/client';
 import { redirect } from 'next/navigation';
-import { auth } from "@/auth";
+import { auth, signOut } from "@/auth";
 
 // --- Types ---
 interface UserFormState {
@@ -178,15 +178,15 @@ export async function updateUser(
 // ====================================================
 
 export async function deleteUser(userId: string): Promise<DeleteActionResult> {
-  // 1. Check permissions immediately
+  // 1. Check permissions and get current user session
+  let currentUser;
   try {
-    await checkAuth();
+    currentUser = await checkAuth(); // checkAuth already calls auth() and returns the user
   } catch (error) {
     return { success: false, message: "Not Authorized: Access Denied" };
   }
 
   if (!userId) {
-    // If no ID, immediately redirect to error state
     redirect(
       `/dashboard/admin/users?status=error&message=${encodeURIComponent(
         "Missing User ID for deletion."
@@ -195,31 +195,39 @@ export async function deleteUser(userId: string): Promise<DeleteActionResult> {
   }
 
   try {
-    // Fetch user name BEFORE deletion (for the success message)
+    // 2. Identify if this is a self-deletion
+    const isSelfDeletion = currentUser.id === userId;
+
+    // Fetch user name BEFORE deletion
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { name: true },
     });
     const userName = user?.name || "User";
 
+    // 3. Perform the deletion
     await prisma.user.delete({
       where: { id: userId },
     });
 
-    // SUCCESS: Throw redirect signal on success
+    // 4. If the user deleted themselves, force a logout
+    if (isSelfDeletion) {
+      // This will clear the session and redirect them to the login page
+      await signOut({ redirectTo: "/login", redirect: true });
+    }
+
+    // SUCCESS: Normal redirect for deleting other users
     redirect(
       `/dashboard/admin/users?status=success&name=${encodeURIComponent(
         userName
       )}&action=deleted`
     );
   } catch (error) {
-    // Check for Next.js redirect error and re-throw it.
     if ((error as Error).message.includes("NEXT_REDIRECT")) {
       throw error;
     }
 
     console.error("DELETE_USER_ERROR", error);
-    // FAILURE: Redirect to error state
     redirect(
       `/dashboard/admin/users?status=error&message=${encodeURIComponent(
         "Failed to delete user. Check for active sessions or related records."

@@ -37,7 +37,7 @@ export default async function EditUserPage(props: any) {
       <div className="p-8 text-red-600">
         <h1 className="text-3xl font-bold mb-4">Error: User Not Found</h1>
         <p>The user ID {userId} does not exist in the system.</p>
-        <Link href="/dashboard/admin/users" className="text-blue-600 hover:underline mt-4 block">
+        <Link href="/dashboard/admin/users" className="text-red-700 hover:underline mt-4 block">
             ← Back to User List
         </Link>
       </div>
@@ -49,7 +49,7 @@ export default async function EditUserPage(props: any) {
     <div className="p-8 flex flex-col justify-center items-center">
       <div className="flex justify-between items-center mb-6 w-full">
         <h1 className="text-2xl font-bold">EDIT USER: {user.name}</h1>
-        <Link href="/dashboard/admin/users" className="text-blue-600 hover:underline">
+        <Link href="/dashboard/admin/users" className="text-red-700 hover:underline">
             ← Back to User List
         </Link>
       </div>

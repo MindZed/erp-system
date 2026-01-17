@@ -129,11 +129,13 @@ export default function EditUserForm({ initialUser }: EditUserFormProps) {
       </p>
 
       <button
-        type="submit"
-        className="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition duration-150"
-      >
-        Save Changes
-      </button>
+          type="submit"
+          className="w-full bg-red-800 font-semibold text-lg text-white py-2 px-4 rounded-md
+             hover:bg-red-700 hover:scale-[1.02]
+             transition duration-150"
+        >
+          Save Changes
+        </button>
     </form>
   );
 }
