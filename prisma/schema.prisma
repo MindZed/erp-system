@@ -32,6 +32,7 @@ model User {
   // Auth Relations (required by adapter)
   accounts Account[]
   sessions Session[]
+  auditLogs AuditLog[]
 
   // New: Project/Task Relations
   managedProjects Project[]    @relation("ManagedProjects")
@@ -88,6 +89,12 @@ model Project {
   status       ProjectStatus @default(PENDING)
   statusReason String?       @map("status_reason")
   priority     Priority      @default(MEDIUM)
+
+  // ✅ fields for Archiving & Deletion logic
+  isArchived   Boolean   @default(false)
+  deletedAt    DateTime?
+  deletedBy    String?   // User ID
+  deleteReason String?
 
   // Dates
   startDate DateTime? @map("start_date") @db.Date
@@ -212,6 +219,24 @@ model Subtask {
   @@index([assignedToId])
   @@index([taskId])
   @@map("Subtask")
+}
+
+// ✅ AuditLog to track archieve projects.
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String
+  userRole   String
+  action     String   
+  targetId   String   
+  details    String?  
+  timestamp  DateTime @default(now())
+
+  // ✅ ADD THIS RELATION FIELD
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@map("AuditLog")
+  @@index([userId])
+  @@index([targetId])
 }
 
 // --- NextAuth Required Adapter Models (No changes) ---

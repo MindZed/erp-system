@@ -22,17 +22,21 @@ import { MdiDeleteOutline } from "../Svgs/svgs";
 interface DeleteTargetButtonProps {
   targetId: string;
   target: "user" | "client" | "project" | "task" | "subtask";
+  targetName?: string;
   parentId?: string;
   className?: string;
-  currentUserId?: string; // optional & safe
+  currentUserId?: string;
+  isPermanent?: boolean; // ✅ Controlled by the Archive Page
 }
 
 export default function DeleteTargetButton({
   targetId,
   target,
+  targetName,
   parentId,
   className,
   currentUserId,
+  isPermanent = false,
 }: DeleteTargetButtonProps) {
   const router = useRouter();
 
@@ -44,186 +48,233 @@ export default function DeleteTargetButton({
   const [isDeleting, setIsDeleting] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [confirmationText, setConfirmationText] = useState("");
+  const [deleteReason, setDeleteReason] = useState("");
 
   const modalRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  const normalizedConfirmation = useCallback(
-    () => confirmationText.trim().toUpperCase(),
-    [confirmationText]
-  );
+  const expectedText = target === "project" ? targetName : "CONFIRM";
+  const isTextMatched = confirmationText.trim() === expectedText;
+  const isReasonValid = target !== "project" || deleteReason.trim().length >= 5;
 
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
     setShowConfirm(false);
     setConfirmationText("");
-  };
+    setDeleteReason("");
+  }, []);
 
   const handleConfirmDelete = useCallback(async () => {
-    // ✅ Client-side validation only
-    if (normalizedConfirmation() !== "CONFIRM") {
-      toast.error('Type "CONFIRM" to proceed.');
-      return;
-    }
+    if (!isTextMatched || !isReasonValid) return;
 
     setIsDeleting(true);
-
     try {
       if (target === "user") {
         await deleteUser(targetId);
       } else if (target === "client") {
         await deleteClient(targetId);
       } else if (target === "project") {
-        await deleteProject(targetId);
+        // ✅ Pass isPermanent flag to the server action
+        await deleteProject(targetId, deleteReason, isPermanent);
       } else if (target === "task") {
         await deleteTask(targetId, parentId ?? targetId);
       } else if (target === "subtask") {
         await deleteSubtask(targetId);
       }
 
-      // 🔴 Self-delete = hard logout
       if (isSelfDelete) {
         window.location.href = "/login";
         return;
       }
 
-      // Let the server handle success UI (banner / redirect)
       router.refresh();
+      closeModal();
     } catch {
-      // ❌ DO NOTHING
-      // Server Actions throw on redirect & errors are already handled server-side
+      // Handled by server actions
     } finally {
       setIsDeleting(false);
-      closeModal();
     }
-  }, [
-    target,
-    targetId,
-    parentId,
-    isSelfDelete,
-    router,
-    normalizedConfirmation,
-  ]);
+  }, [target, targetId, parentId, isSelfDelete, router, isTextMatched, isReasonValid, deleteReason, closeModal, isPermanent]);
 
+  // ✅ 1. FOCUS LOGIC: Only runs once when the modal opens
+  useEffect(() => {
+    if (showConfirm) {
+      const timer = setTimeout(() => {
+        inputRef.current?.focus();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [showConfirm]);
 
+  // ✅ 2. EVENT LOGIC: Handle Body Scroll and Escape Key
   useEffect(() => {
     if (!showConfirm) return;
 
-    inputRef.current?.focus();
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeModal();
-      if (
-        e.key === "Enter" &&
-        normalizedConfirmation() === "CONFIRM"
-      ) {
-        void handleConfirmDelete();
+      if (e.key === "Enter" && document.activeElement === inputRef.current) {
+        if (isTextMatched && isReasonValid) {
+          void handleConfirmDelete();
+        }
       }
     };
 
     window.addEventListener("keydown", handleKey);
-
     return () => {
       document.body.style.overflow = originalOverflow;
       window.removeEventListener("keydown", handleKey);
     };
-  }, [showConfirm, handleConfirmDelete, normalizedConfirmation]);
+  }, [showConfirm, closeModal, handleConfirmDelete, isTextMatched, isReasonValid]);
 
   return (
     <>
       <button
         onClick={() => setShowConfirm(true)}
         disabled={isDeleting}
-        className={`text-red-600 hover:text-red-900 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-red-500 ${className ?? ""}`}
+        className={`text-red-600 hover:text-red-900 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-red-500 transition-colors rounded p-1 ${className ?? ""}`}
       >
         <MdiDeleteOutline className="h-5" />
       </button>
 
       {showConfirm && (
-        <div className="fixed inset-0 bg-red-900/20 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-red-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
           <div
             ref={modalRef}
-            className="bg-zGrey-2 p-8 rounded-xl shadow-xl w-full max-w-2xl min-h-[250px] text-white"
+            className="bg-zGrey-2 p-8 rounded-xl shadow-xl w-full max-w-2xl text-white border border-zGrey-3"
           >
-            <h3 className="text-xl md:text-2xl font-extrabold text-red-500 mb-4 text-center">
-              CONFIRM PERMANENT DELETION !
-            </h3>
-
-            <p className="mb-6 text-lg text-center">
-              {isSelfDelete ? (
-                <>
-                  You are about to{" "}
-                  <strong className="text-red-500">
-                    delete your own account
-                  </strong>{" "}
-                  .
-                  <br />
-                  This is an <strong className="text-red-500">
-                    IRREVERSIBLE
-                  </strong> {" "}
-                  process and you will be{" "}
-                  <strong className="text-red-500">
-                    logged out immediately
-                  </strong>
-                  .
-                  <br />
-                  Type{" "}
-                  <strong className="text-red-500">
-                    &quot;CONFIRM&quot;
-                  </strong>{" "}
-                  to proceed.
-                </>
+            <h3 className="text-2xl md:text-3xl font-extrabold text-center text-red-500 mb-4 inline-flex gap-3 w-full justify-center">
+              {target === "project" ? (
+                isPermanent ? (
+                  <>
+                    <span>Permanent</span>
+                    <span>Deletion</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Archive</span>
+                    <span>Project</span>
+                    <span>Records</span>
+                  </>
+                )
               ) : (
                 <>
-                  This action is {" "}
-                  <strong className="text-red-500">
-                    IRREVERSIBLE
-                  </strong>{" "}. Type {" "}
-                  <strong className="text-red-500"> 
-                    &quot;CONFIRM&quot; 
-                  </strong> {" "}
-                  to proceed.
+                  <span>Confirm</span>
+                  <span>Permanent</span>
+                  <span>Deletion</span>
                 </>
               )}
-            </p>
+            </h3>
 
-            <input
-              ref={inputRef}
-              type="text"
-              value={confirmationText}
-              onChange={(e) =>
-                setConfirmationText(e.target.value)
-              }
-              className="w-40 p-2 mb-4 border border-red-300 rounded-lg focus:ring-red-500 text-center text-base"
-              placeholder="Type CONFIRM"
-              disabled={isDeleting}
-            />
+            <div className="mb-6 space-y-5">
+              <p className="text-base text-center leading-relaxed text-white break-words">
+                {target === "project" ? (
+                  isPermanent ? (
+                    <>
+                      <span className="block text-lg font-bold text-red-500 underline mb-3">
+                        WARNING: PERMANENT DATA LOSS
+                      </span>
+                      <span className="block">
+                        This action is <strong className="text-red-500">IRREVERSIBLE</strong>.
+                      </span>
+                      <span className="block mt-2 text-sm text-gray-300">
+                        The project and all associated history will be wiped from the database forever.
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="block">
+                        This project will be moved to{" "}
+                        <strong className="text-white">Archives</strong>.
+                      </span>
+                      <span className="block mt-2 text-sm text-gray-300">
+                        Associated tasks and progress data will be hidden from active views.
+                      </span>
+                    </>
+                  )
+                ) : isSelfDelete ? (
+                  <>
+                    <span className="block text-lg font-bold text-red-500 underline mb-3">
+                      DELETE YOUR OWN ACCOUNT
+                    </span>
+                    <span className="block">
+                      This is an{" "}
+                      <strong className="text-red-500">IRREVERSIBLE</strong>{" "}
+                      process and you will be{" "}
+                      <strong className="text-red-500">
+                        LOGGED OUT IMMEDIATELY
+                      </strong>.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="block">
+                      This action is{" "}
+                      <strong className="text-red-500">IRREVERSIBLE</strong>.
+                    </span>
+                    <span className="block mt-2 text-sm text-gray-300">
+                      All related data will be permanently removed.
+                    </span>
+                  </>
+                )}
+              </p>
 
-            <div className="flex justify-end gap-3">
+              {target === "project" && (
+                <div className="flex flex-col gap-2">
+                  <label className="text-sm font-bold text-gray-400 uppercase tracking-wider">
+                    Reason for {isPermanent ? "Permanent Deletion" : "Archiving"} (Mandatory)
+                  </label>
+                  <textarea
+                    value={deleteReason}
+                    onChange={(e) => setDeleteReason(e.target.value)}
+                    placeholder={isPermanent ? "Why is this project being permanently deleted?" : "e.g. Project cancelled by client..."}
+                    className="w-full p-3 bg-zGrey-1 border border-zGrey-3 rounded-lg text-white focus:border-red-500 outline-none min-h-[100px] transition-colors"
+                    disabled={isDeleting}
+                  />
+                  {deleteReason.length > 0 && deleteReason.length < 5 && (
+                    <span className="text-xs text-red-400 italic">Please enter at least 5 characters.</span>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-col items-center gap-3 pt-2">
+                <label className="text-sm font-bold text-gray-400 uppercase text-center block">
+                  <span>Type</span>
+                  <span className="mx-2 text-white italic tracking-wider">&apos;{expectedText}&apos;</span>
+                  <span>to confirm</span>
+                </label>
+
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={confirmationText}
+                  onChange={(e) => setConfirmationText(e.target.value)}
+                  className="w-full max-w-md p-3 border border-zGrey-3 rounded-lg bg-zGrey-1 text-white focus:border-red-500 text-center font-bold tracking-wider outline-none transition-colors"
+                  placeholder={expectedText}
+                  disabled={isDeleting}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-4 mt-8">
               <button
                 onClick={closeModal}
                 disabled={isDeleting}
-                className="px-4 py-2 bg-gray-100 text-gray-900 rounded-lg hover:bg-gray-300"
+                className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-800 font-bold transition-all tracking-wide"
               >
                 Cancel
               </button>
 
               <button
                 onClick={handleConfirmDelete}
-                disabled={
-                  isDeleting ||
-                  normalizedConfirmation() !== "CONFIRM"
-                }
-                className={`px-4 py-2 rounded-lg text-white ${isDeleting ||
-                  normalizedConfirmation() !== "CONFIRM"
-                  ? "bg-red-600 opacity-50"
-                  : "bg-red-600 hover:bg-red-700"
+                disabled={isDeleting || !isTextMatched || !isReasonValid}
+                className={`px-6 py-2 rounded-lg text-white font-bold transition-all ${isDeleting || !isTextMatched || !isReasonValid
+                  ? "bg-red-600 opacity-30 cursor-not-allowed"
+                  : "bg-red-600 hover:bg-red-700 shadow-lg shadow-red-900/20"
                   }`}
               >
-                {isDeleting
-                  ? "Processing..."
-                  : "Delete Permanently"}
+                {isDeleting ? "Processing..." : (target === "project" && isPermanent) ? "Delete Permanently" : target === "project" ? "Archive Project" : "Delete Permanently"}
               </button>
             </div>
           </div>

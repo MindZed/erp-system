@@ -55,6 +55,21 @@ const checkAuth = async () => {
   return { id: session.user.id!, role: role as UserRole };
 };
 
+//--------------------------------------------------------------------------------------------------
+// Helper to record actions in the Audit Log
+async function recordAudit(userId: string, role: string, action: string, targetId: string, details: string) {
+  await prisma.auditLog.create({
+    data: {
+      userId,
+      userRole: role,
+      action,
+      targetId,
+      details,
+    },
+  });
+}
+
+//-------------------------------------------------------------------------------------------------
 // ====================================================
 // 1. PROJECT FORM INIT DATA (FIXED)
 // ====================================================
@@ -83,11 +98,16 @@ export async function getProjectFormInitData() {
 }
 
 
+//---------------------------------------------------------------------------------------------------
 
 // ====================================================
 // 3. PROJECT CRUD
 // ====================================================
 
+/*-------------------------------------------------------------------------------------------
+ * 3.1 CREATE PROJECT
+ * Standard creation logic with RBAC checks and Audit Logging.
+ ------------------------------------------------------------------------------------------*/
 export async function createProject(
   prevState: ActionState,
   formData: FormData
@@ -110,7 +130,6 @@ export async function createProject(
       };
     }
 
-    // ---------------- RBAC ----------------
     if (currentUserRole === UserRole.MANAGER) {
       managerId = currentUserId;
     }
@@ -119,7 +138,6 @@ export async function createProject(
       return { message: "Error: A Project Manager is required." };
     }
 
-    // 🔒 HARD VALIDATION (managers only)
     const manager = await prisma.user.findUnique({
       where: { id: managerId },
       select: { role: true },
@@ -129,35 +147,47 @@ export async function createProject(
       return { message: "Error: Only MANAGER users can be assigned." };
     }
 
-    await prisma.project.create({
-      data: {
-        name: name.trim(),
-        description: cleanString(description),
-        clientId,
-        managerId,
-        createdById: currentUserId,
-        startDate: cleanString(startDate) ? new Date(startDate) : null,
-        endDate: cleanString(endDate) ? new Date(endDate) : null,
-        priority,
-        progress: 0,
-        status: ProjectStatus.ACTIVE,
-        statusReason: null,
-      },
-    });
+    // ✅ Transaction: Create Project + Log
+    await prisma.$transaction([
+      prisma.project.create({
+        data: {
+          name: name.trim(),
+          description: description.trim() || null,
+          clientId,
+          managerId,
+          createdById: currentUserId,
+          startDate: startDate ? new Date(startDate) : null,
+          endDate: endDate ? new Date(endDate) : null,
+          priority,
+          progress: 0,
+          status: ProjectStatus.PENDING,
+          statusReason: null,
+        },
+      }),
+      prisma.auditLog.create({
+        data: {
+          userId: currentUserId,
+          userRole: currentUserRole,
+          action: "PROJECT_CREATE",
+          targetId: "NEW", // Placeholder as ID is generated during transaction
+          details: `Created new project: "${name}" for Client ID: ${clientId}`,
+        },
+      }),
+    ]);
 
     revalidatePath("/dashboard/projects");
     return { message: `Project "${name}" created successfully!` };
   } catch (error: any) {
     console.error("CREATE_PROJECT_ERROR", error);
-
-    if (error.code === "P2002") {
-      return { message: "Error: Duplicate project name." };
-    }
-
+    if (error.code === "P2002") return { message: "Error: Duplicate project name." };
     return { message: "Error: Unexpected error creating project." };
   }
 }
 
+/*-------------------------------------------------------------------------------------------
+ * 3.2 UPDATE PROJECT
+ * Updates project details; Includes Audit Logging for all changes.
+ -------------------------------------------------------------------------------------------*/
 export async function updateProject(
   projectId: string,
   prevState: ActionState,
@@ -184,50 +214,45 @@ export async function updateProject(
 
     const existingProject = await prisma.project.findUnique({
       where: { id: projectId },
-      select: { managerId: true },
+      select: { managerId: true, name: true },
     });
 
-    if (!existingProject) {
-      return { message: "Error: Project not found." };
-    }
+    if (!existingProject) return { message: "Error: Project not found." };
 
-    // ---------------- RBAC ----------------
-    if (
-      currentUserRole === UserRole.MANAGER &&
-      existingProject.managerId !== currentUserId
-    ) {
+    if (currentUserRole === UserRole.MANAGER && existingProject.managerId !== currentUserId) {
       return { message: "Error: Unauthorized update." };
     }
 
-    // 🔒 Validate manager again
-    const manager = await prisma.user.findUnique({
-      where: { id: managerId },
-      select: { role: true },
-    });
-
-    if (!manager || manager.role !== UserRole.MANAGER) {
-      return { message: "Error: Only MANAGER users can be assigned." };
-    }
-
-    await prisma.project.update({
-      where: { id: projectId },
-      data: {
-        name: name.trim(),
-        description: cleanString(description),
-        clientId,
-        managerId,
-        startDate: cleanString(startDate) ? new Date(startDate) : null,
-        endDate: cleanString(endDate) ? new Date(endDate) : null,
-        priority,
-        status,
-        statusReason: cleanString(statusReason),
-        progress: isNaN(progress)
-          ? 0
-          : Math.max(0, Math.min(100, progress)),
-      },
-    });
+    // ✅ Transaction: Update Project + Log
+    await prisma.$transaction([
+      prisma.project.update({
+        where: { id: projectId },
+        data: {
+          name: name.trim(),
+          description: description.trim() || null,
+          clientId,
+          managerId,
+          startDate: startDate ? new Date(startDate) : null,
+          endDate: endDate ? new Date(endDate) : null,
+          priority,
+          status,
+          statusReason: statusReason.trim() || null,
+          progress: isNaN(progress) ? 0 : Math.max(0, Math.min(100, progress)),
+        },
+      }),
+      prisma.auditLog.create({
+        data: {
+          userId: currentUserId,
+          userRole: currentUserRole,
+          action: "PROJECT_UPDATE",
+          targetId: projectId,
+          details: `Updated project details for "${name}". Status: ${status}, Progress: ${progress}%`,
+        },
+      }),
+    ]);
 
     revalidatePath("/dashboard/projects");
+    revalidatePath(`/dashboard/projects/${projectId}`);
     return { message: `Project "${name}" updated successfully!` };
   } catch (error) {
     console.error("UPDATE_PROJECT_ERROR", error);
@@ -235,35 +260,153 @@ export async function updateProject(
   }
 }
 
+/*---------------------------------------------------------------------------------------
+ * 3.3 DELETE / ARCHIVE PROJECT
+ * Safe deletion strategy with mandatory Audit Logging.
+ ----------------------------------------------------------------------------------------*/
 export async function deleteProject(
-  projectId: string
+  projectId: string,
+  reason: string,
+  isPermanent: boolean = false
 ): Promise<DeleteActionResult> {
   try {
-    await checkAuth();
+    const { id: currentUserId, role: currentUserRole } = await checkAuth();
 
     const project = await prisma.project.findUnique({
       where: { id: projectId },
-      select: { name: true },
+      select: { name: true, isArchived: true, status: true },
     });
 
-    if (!project) {
-      return { success: false, message: "Project not found." };
+    if (!project) return { success: false, message: "Error: Project not found." };
+
+    if (project.status === ProjectStatus.COMPLETED && currentUserRole !== UserRole.ADMIN) {
+      return { 
+        success: false, 
+        message: "Error: Completed projects can only be archived by an Admin." 
+      };
     }
 
-    await prisma.project.delete({ where: { id: projectId } });
-    revalidatePath("/dashboard/projects");
+    if (isPermanent) {
+      if (currentUserRole !== UserRole.ADMIN) {
+        return { success: false, message: "Error: Only Admins can permanently delete records." };
+      }
+      if (!project.isArchived) {
+        return { success: false, message: "Error: Project must be archived before permanent deletion." };
+      }
 
-    return {
-      success: true,
-      message: `Project "${project.name}" deleted successfully.`,
-    };
+      await prisma.$transaction([
+        prisma.auditLog.create({
+          data: {
+            userId: currentUserId,
+            userRole: currentUserRole,
+            action: "PROJECT_PERMANENT_DELETE",
+            targetId: projectId,
+            details: `PERMANENT WIPE: Project "${project.name}" removed from database. Reason: ${reason}`,
+          },
+        }),
+        prisma.project.delete({ where: { id: projectId } }),
+      ]);
+
+      revalidatePath("/dashboard/projects");
+      revalidatePath("/dashboard/projects/archive");
+      return { success: true, message: `Project "${project.name}" permanently deleted.` };
+    }
+
+    await prisma.$transaction([
+      prisma.auditLog.create({
+        data: {
+          userId: currentUserId,
+          userRole: currentUserRole,
+          action: "PROJECT_ARCHIVE",
+          targetId: projectId,
+          details: `ARCHIVED: "${project.name}". Reason: ${reason}`,
+        },
+      }),
+      prisma.project.update({
+        where: { id: projectId },
+        data: {
+          isArchived: true,
+          deletedAt: new Date(),
+          deletedBy: currentUserId,
+          deleteReason: reason,
+        },
+      }),
+    ]);
+
+    revalidatePath("/dashboard/projects");
+    return { success: true, message: `Project "${project.name}" archived successfully.` };
+
   } catch (error) {
     console.error("DELETE_PROJECT_ERROR", error);
-    return { success: false, message: "Error deleting project." };
+    return { success: false, message: "Error: An unexpected error occurred." };
   }
 }
 
+/*-------------------------------------------------------------------------------------------
+ * 3.4 GET ARCHIVED PROJECTS
+ ------------------------------------------------------------------------------------------*/
+export async function getArchivedProjects() {
+  await checkAuth(); 
 
+  const projects = await prisma.project.findMany({
+    where: { isArchived: true },
+    include: {
+      client: { select: { name: true } },
+      manager: { select: { id: true, name: true } },
+    },
+    orderBy: { deletedAt: "desc" },
+  });
+
+  return projects;
+}
+
+/*-------------------------------------------------------------------------------------------
+ * 3.5 RESTORE PROJECT
+ ------------------------------------------------------------------------------------------*/
+export async function restoreProject(projectId: string): Promise<DeleteActionResult> {
+  try {
+    const { id: currentUserId, role: currentUserRole } = await checkAuth();
+
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { name: true, isArchived: true },
+    });
+
+    if (!project) return { success: false, message: "Error: Project not found." };
+    if (!project.isArchived) return { success: false, message: "Error: Project is already active." };
+
+    await prisma.$transaction([
+      prisma.auditLog.create({
+        data: {
+          userId: currentUserId,
+          userRole: currentUserRole,
+          action: "PROJECT_RESTORE",
+          targetId: projectId,
+          details: `RESTORED: Project "${project.name}" moved back to active list.`,
+        },
+      }),
+      prisma.project.update({
+        where: { id: projectId },
+        data: {
+          isArchived: false,
+          deletedAt: null,
+          deletedBy: null,
+          deleteReason: null,
+        },
+      }),
+    ]);
+
+    revalidatePath("/dashboard/projects");
+    revalidatePath("/dashboard/projects/archive");
+    
+    return { success: true, message: `Project "${project.name}" restored successfully.` };
+  } catch (error) {
+    console.error("RESTORE_PROJECT_ERROR", error);
+    return { success: false, message: "Error: Failed to restore project." };
+  }
+}
+
+//-------------------------------------------------------------------------------------------------
 // ====================================================
 // 2. TASK FORM INIT DATA (FIXED)
 // ====================================================
@@ -535,7 +678,7 @@ export async function deleteTask(
   }
 }
 
-
+//-------------------------------------------------------------------------------------------------
 
 // ====================================================
 // UNIVERSAL AUTH FUNCTION

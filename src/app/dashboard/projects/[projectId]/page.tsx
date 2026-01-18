@@ -16,14 +16,12 @@ type Props = {
   searchParams?: Promise<{ [key: string]: string | undefined }>;
 };
 
-
 export default async function ProjectDetailPage({ params, searchParams }: Props) {
   const resolvedParams = params ? await params : {};
   const projectId = resolvedParams.projectId;
 
   const resolvedSearchParams = searchParams ? await searchParams : {};
   const { status, name, message, action } = resolvedSearchParams;
-
 
   if (!projectId || typeof projectId !== "string") redirect("/dashboard/projects");
 
@@ -79,6 +77,10 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
       priority: true,
       startDate: true,
       endDate: true,
+      // ✅ ARCHIVE FIELDS
+      isArchived: true,
+      deleteReason: true,
+      deletedAt: true,
       manager: { select: { id: true, name: true } },
       client: { select: { id: true, name: true } },
       createdBy: { select: { id: true, name: true } },
@@ -94,8 +96,6 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
           startDate: true,
           endDate: true,
           updatedAt: true,
-
-          // ⭐ NEW — Multi-member system
           members: {
             select: {
               user: {
@@ -103,9 +103,7 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
               },
             },
           },
-
           createdBy: { select: { id: true, name: true } },
-
           subtasks: {
             orderBy: { createdAt: "asc" },
             select: {
@@ -116,12 +114,9 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
               endDate: true,
               updatedAt: true,
               assignedTo: { select: { id: true, name: true } },
-
-              // ⭐ FIXED: include creator ID
               createdBy: { select: { id: true, name: true } },
             },
           },
-
         },
       },
     },
@@ -152,13 +147,39 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
 
   return (
     <div className="p-8 bg-zBlack min-h-screen text-white">
-      {/* BACK */}
-      <Link href="/dashboard/projects" className="text-primaryRed hover:underline text-sm mb-4 block">
-        ← Back to Projects List
+
+      {/* ✅ DYNAMIC BACK BUTTON */}
+      <Link
+        href={project.isArchived ? "/dashboard/projects/archive" : "/dashboard/projects"}
+        className="text-primaryRed hover:underline text-sm mb-4 block"
+      >
+        ← {project.isArchived ? "Back to Archives" : "Back to Projects List"}
       </Link>
 
+      {/* ✅ ARCHIVE WARNING BANNER */}
+      {project.isArchived && (
+        <div className="mb-6 bg-red-900/20 border border-red-500/50 p-6 rounded-xl flex items-center justify-between shadow-lg">
+          <div className="flex items-center gap-4">
+            <span className="text-3xl">⚠️</span>
+            <div>
+              <h2 className="text-red-500 font-black uppercase tracking-wider text-lg">This Project is Archived</h2>
+              <p className="text-gray-300 text-sm mt-1">
+                Archived on <span className="text-white font-bold">{new Date(project.deletedAt).toLocaleDateString("en-GB")}</span>
+                {project.deleteReason && <> — Reason: <span className="italic text-white">
+                  &quot;{project.deleteReason}&quot;
+                </span>
+                </>}
+              </p>
+            </div>
+          </div>
+          <div className="px-4 py-2 bg-red-600/20 border border-red-600 text-red-500 text-[10px] font-black rounded uppercase tracking-widest">
+            Read Only Mode
+          </div>
+        </div>
+      )}
+
       {/* PROJECT HEADER */}
-      <div className="mb-6 bg-zGrey-1 p-6 rounded-lg shadow">
+      <div className={`mb-6 bg-zGrey-1 p-6 rounded-lg shadow ${project.isArchived ? 'border-l-4 border-red-500' : ''}`}>
         <div className="flex justify-between items-start">
           <h1 className="text-3xl font-bold uppercase text-white">{project.name}</h1>
           <span
@@ -216,7 +237,8 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
           {userRole === UserRole.EMPLOYEE ? `My Assigned Tasks` : `Tasks`} ({displayedTasks.length})
         </h2>
 
-        {isManagerOrAdmin && (
+        {/* ✅ DISABLE NEW TASK BUTTON IF ARCHIVED */}
+        {isManagerOrAdmin && !project.isArchived && (
           <Link
             href={`/dashboard/projects/${project.id}/new`}
             className="bg-primaryRed text-xs text-white py-3 px-4 rounded-2xl hover:bg-primaryRed/80 flex items-center gap-2"
@@ -258,7 +280,8 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
                   projectId={project.id}
                   userId={userId}
                   userRole={userRole}
-                  isManagerOrAdmin={isManagerOrAdmin}
+                  // ✅ DISABLE TASK ACTIONS IF ARCHIVED
+                  isManagerOrAdmin={isManagerOrAdmin && !project.isArchived}
                   taskStatusStyles={taskStatusStyles}
                 />
               ))}

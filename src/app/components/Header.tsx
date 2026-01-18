@@ -1,4 +1,4 @@
-// src/app/components/Header.tsx
+//src/app/components/Header.tsx
 
 "use client";
 
@@ -9,7 +9,6 @@ import { usePathname } from "next/navigation";
 import {
   Fa7SolidHandBackFist,
   FluentPerson16Filled,
-  JamMenu,
   MaterialSymbolsDashboard2Rounded,
   MindzedSvg,
   RiBuilding2Fill,
@@ -17,6 +16,7 @@ import {
 import DropdownButton from "./dropdown";
 import { useState } from "react";
 import ChangePasswordModal from "@/app/components/ChangePasswordModal";
+import Sidebar from "./Sidebar"; // ✅ Import the interactive sidebar
 
 const navItems = [
   {
@@ -37,14 +37,12 @@ const navItems = [
     requiredRole: UserRole.MANAGER,
     icon: <RiBuilding2Fill className="h-7 py-1.5 pr-2" />,
   },
-  // START: ADDED Project Action
   {
     name: "Project Action",
     href: "/dashboard/projects",
-    requiredRole: UserRole.EMPLOYEE, // Visible to all employees and up
-    icon: <Fa7SolidHandBackFist className="h-7 py-1.5 pr-2" />, // Reusing icon for now
+    requiredRole: UserRole.EMPLOYEE,
+    icon: <Fa7SolidHandBackFist className="h-7 py-1.5 pr-2" />,
   },
-  // END: ADDED Project Action
 ];
 
 const isLinkVisible = (
@@ -66,41 +64,45 @@ interface HeaderProps {
 export default function Header({ userName, userRole }: HeaderProps) {
   const pathname = usePathname();
   const [showPasswordModal, setShowPasswordModal] = useState(false);
-  const uR = userRole.toLowerCase();
+
   return (
-    <nav className="grid grid-cols-3 items-center py-4 px-6 bg-zBlack text-zGrey-3 shadow-sm sticky top-0 z-10">
+    <nav className="grid grid-cols-3 items-center py-4 px-6 bg-zBlack text-zGrey-3 shadow-sm sticky top-0 z-[50]">
       <div className="flex">
         <div className="logo flex items-center">
-          <div className="border-2 rounded-3xl px-3 mr-5">
-            <JamMenu className="h-7" />
+          {/* ✅ Replaced the static JamMenu div with the interactive Sidebar */}
+          <div className="mr-5">
+            <Sidebar userRole={userRole} />
           </div>
         </div>
 
         <h2 className="text-lg font-semibold flex gap-2 text-white items-center">
           <MindzedSvg className="h-7" />
           <span>
-            <span className="block">MINDZED</span>
-            <span className="block -mt-3 text-base font-light">INFINITY</span>
+            <span className="block leading-none">MINDZED</span>
+            <span className="block -mt-1 text-base font-light opacity-70">INFINITY</span>
           </span>
         </h2>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex gap-2 justify-center">
         {navItems.map((item) => {
-          // RBAC CHECK
           const isActive = pathname === item.href;
-          // FIX: Pass the UserRole enum value for comparison
           if (isLinkVisible(item.requiredRole as UserRole | null, userRole)) {
             return (
               <Link
                 key={item.name}
                 href={item.href}
-                className={`border-2 rounded-3xl px-3 flex items-center transition-colors bg-zGrey-1 ${isActive ? "text-primaryRed" : "hover:bg-zGrey-2"
-                  }`}
+                className={`border-2 rounded-3xl px-3 flex items-center transition-all bg-zGrey-1 ${
+                  isActive 
+                  ? "text-primaryRed border-primaryRed/50" 
+                  : "border-zGrey-2 hover:bg-zGrey-2 hover:border-zGrey-3"
+                }`}
               >
-                <div className="flex items-center text-sm ">
+                <div className="flex items-center text-sm font-bold">
                   {item.icon}
-                  <span className="text-zGrey-3">{item.name}</span>
+                  <span className={isActive ? "text-primaryRed" : "text-zGrey-3"}>
+                    {item.name}
+                  </span>
                 </div>
               </Link>
             );
@@ -109,16 +111,10 @@ export default function Header({ userName, userRole }: HeaderProps) {
         })}
       </div>
 
-      {/* <div className="flex items-center space-x-4">
-        <span className="text-sm">{userName}</span>
-        <span className="text-sm capitalize"> ({uR})</span>
-        <SignOutButton />
-      </div> */}
       <div className="justify-self-end">
         <DropdownButton
           label={
-            <div
-              className="flex flex-col items-start leading-tight">
+            <div className="flex flex-col items-start leading-tight">
               <span className="font-semibold text-zGrey-3">{userName}</span>
               <span className="text-xs text-primaryRed font-semibold capitalize tracking-wide">
                 {userRole.toLowerCase()}
@@ -132,8 +128,7 @@ export default function Header({ userName, userRole }: HeaderProps) {
               className="w-full text-left px-4 py-2 text-zGrey-3 hover:bg-zGrey-2 rounded-md transition-colors duration-150"
             >
               Change Password
-            </button>
-            ,
+            </button>,
             <SignOutButton key="signout" />
           ]}
           alignContent="right"

@@ -24,10 +24,13 @@ export default async function ProjectListPage(props: any) {
     userRole === UserRole.ADMIN || userRole === UserRole.MANAGER;
 
   // --- RBAC FILTERS ---
-  let whereClause: any = {};
+  let whereClause: any = {
+    isArchived: false,
+  };
 
   if (userRole === UserRole.EMPLOYEE) {
     whereClause = {
+      ...whereClause,
       tasks: {
         some: {
           members: {
@@ -40,22 +43,28 @@ export default async function ProjectListPage(props: any) {
 
   if (userRole === UserRole.MANAGER) {
     whereClause = {
-      OR: [
-        // Projects managed by manager
-        { managerId: userId },
-
-        // Projects where manager is a task member
+      AND: [
+        { isArchived: false },
         {
-          tasks: {
-            some: {
-              members: {
-                some: { userId: userId },
+          OR: [
+            { managerId: userId },
+            {
+              tasks: {
+                some: {
+                  members: {
+                    some: { userId: userId },
+                  },
+                },
               },
             },
-          },
+          ],
         },
       ],
     };
+  }
+
+  if (userRole === UserRole.ADMIN) {
+    whereClause = { isArchived: false };
   }
 
   // --- FETCH PROJECTS ---
@@ -105,14 +114,26 @@ export default async function ProjectListPage(props: any) {
           Project Management ({projects.length})
         </h1>
 
-        {isManagerOrAdmin && (
-          <Link
-            href="/dashboard/projects/new"
-            className="bg-primaryRed text-xs text-white py-3 px-4 rounded-2xl hover:bg-primaryRed/80 transition flex items-center justify-center gap-2"
-          >
-            <BasilAdd className="h-7" /> New Project
-          </Link>
-        )}
+        <div className="flex items-center gap-3">
+          {/* ✅ Archive Link added with matching dashboard style */}
+          {isManagerOrAdmin && (
+            <Link
+              href="/dashboard/projects/archive"
+              className="bg-zGrey-2 text-xs text-white py-3 px-4 rounded-2xl hover:bg-zGrey-1 transition border border-zGrey-3"
+            >
+              View Archives
+            </Link>
+          )}
+
+          {isManagerOrAdmin && (
+            <Link
+              href="/dashboard/projects/new"
+              className="bg-primaryRed text-xs text-white py-3 px-4 rounded-2xl hover:bg-primaryRed/80 transition flex items-center justify-center gap-2"
+            >
+              <BasilAdd className="h-7" /> New Project
+            </Link>
+          )}
+        </div>
       </div>
 
       <ProjectNotificationBar
@@ -207,6 +228,7 @@ export default async function ProjectListPage(props: any) {
                     <div className="flex justify-center items-center space-x-2">
                       {isManagerOrAdmin && (
                         <>
+                          {/* Restored exact original style */}
                           <Link
                             href={`/dashboard/projects/${project.id}/edit`}
                             className="p-1 bg-zGrey-2 rounded-md hover:bg-zGrey-3/50 text-active"
@@ -216,10 +238,12 @@ export default async function ProjectListPage(props: any) {
 
                           <span className="text-gray-400">|</span>
 
+                          {/* Restored exact original style */}
                           <DeleteTargetButton
                             targetId={project.id}
                             className="p-1 bg-zGrey-2 rounded-md hover:bg-zGrey-3/50 text-xs"
                             target="project"
+                            targetName={project.name}
                           />
                         </>
                       )}
