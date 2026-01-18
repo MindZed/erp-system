@@ -31,7 +31,7 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
   return (
     <form
       action={dispatch}
-      className="space-y-4 max-w-lg bg-white p-6 rounded-lg shadow"
+      className="space-y-6 max-w-lg w-full mx-auto bg-zGrey-1 p-8 rounded-lg shadow"
     >
       {/* Hidden Field for Client ID - Essential for the Server Action to identify the client */}
       <input type="hidden" name="id" value={initialClient.id} />
@@ -39,11 +39,10 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
       {/* Display Success/Error Message */}
       {state.message && (
         <p
-          className={`mb-4 p-3 rounded ${
-            state.message.startsWith("Success")
+          className={`mb-4 p-3 rounded ${state.message.startsWith("Success")
               ? "bg-green-100 text-green-700"
               : "bg-red-100 text-red-700"
-          }`}
+            }`}
         >
           {state.message}
         </p>
@@ -53,7 +52,7 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
       <div>
         <label
           htmlFor="name"
-          className="block text-sm font-medium text-gray-700"
+          className="block text-sm font-medium text-white-900"
         >
           Full Name
         </label>
@@ -63,16 +62,16 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
           name="name"
           required
           defaultValue={initialClient.name || ""}
-          className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-gray-900"
+          className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-white-900"
         />
       </div>
 
-      
+
       {/* Contact email Field */}
       <div>
         <label
           htmlFor="name"
-          className="block text-sm font-medium text-gray-700"
+          className="block text-sm font-medium text-white-900"
         >
           Contact Email
         </label>
@@ -82,16 +81,16 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
           name="email"
           required
           defaultValue={initialClient.contactEmail || ""}
-          className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-gray-900"
+          className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-white-900"
         />
       </div>
 
-      
+
       {/* phone Field */}
       <div>
         <label
           htmlFor="name"
-          className="block text-sm font-medium text-gray-700"
+          className="block text-sm font-medium text-white-900"
         >
           Phone No.
         </label>
@@ -101,17 +100,17 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
           name="phone"
           required
           defaultValue={initialClient.phone || ""}
-          className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-gray-900"
+          className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-white-900"
         />
       </div>
 
-      
+
 
       {/* status Dropdown */}
       <div>
         <label
           htmlFor="role"
-          className="block text-sm font-medium text-gray-700"
+          className="block text-sm font-medium text-white-900"
         >
           Client Status
         </label>
@@ -120,10 +119,14 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
           name="status"
           required
           defaultValue={initialClient.status}
-          className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-gray-900"
+          className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm text-white-900"
         >
           {Object.values(ClientStatus).map((status) => (
-            <option key={status} value={status}>
+            <option
+              key={status}
+              value={status}
+              className="bg-zGrey-2 text-white"
+            >
               {status.charAt(0) + status.slice(1).toLowerCase()}
             </option>
           ))}
@@ -132,7 +135,8 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
 
       <button
         type="submit"
-        className="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition duration-150"
+        className="w-full bg-red-800 font-semibold text-lg text-white py-2 px-4 rounded-md
+            hover:bg-red-700 hover:scale-[1.02] transition"
       >
         Save Changes
       </button>

@@ -156,35 +156,33 @@ export default function DeleteTargetButton({
                   You are about to{" "}
                   <strong className="text-red-500">
                     delete your own account
-                  </strong>
+                  </strong>{" "}
                   .
                   <br />
                   This is an <strong className="text-red-500">
                     IRREVERSIBLE
-                  </strong>&quot;
-                  process and you will be
+                  </strong> {" "}
+                  process and you will be{" "}
                   <strong className="text-red-500">
-                    &quot;
                     logged out immediately
                   </strong>
                   .
                   <br />
-                  Type&quot;
+                  Type{" "}
                   <strong className="text-red-500">
                     &quot;CONFIRM&quot;
-                  </strong>&quot;
+                  </strong>{" "}
                   to proceed.
                 </>
               ) : (
                 <>
-                  This action is&quot;
+                  This action is {" "}
                   <strong className="text-red-500">
                     IRREVERSIBLE
-                  </strong>. Type
-                  <strong className="text-red-500">
-                    &quot;
-                    &quot;CONFIRM&quot;
-                  </strong>&quot;
+                  </strong>{" "}. Type {" "}
+                  <strong className="text-red-500"> 
+                    &quot;CONFIRM&quot; 
+                  </strong> {" "}
                   to proceed.
                 </>
               )}

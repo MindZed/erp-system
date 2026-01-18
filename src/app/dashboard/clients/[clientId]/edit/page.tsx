@@ -31,7 +31,7 @@ export default async function EditClientPage(props: any) {
         <Link
           // Corrected path to /dashboard/clients
           href="/dashboard/clients"
-          className="text-blue-600 hover:underline mt-4 block"
+          className="text-red-700 hover:underline mt-4 block"
         >
           ← Back to Client List
         </Link>
@@ -41,13 +41,13 @@ export default async function EditClientPage(props: any) {
 
   // 4. Pass fetched data to the Client Component form
   return (
-    <div className="p-8 text-gray-900">
+    <div className="p-8 text-white-900">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold">Edit Client: {client.name}</h1>
         <Link
           // Corrected path to /dashboard/clients
           href="/dashboard/clients"
-          className="text-blue-600 hover:underline"
+          className="text-red-700 hover:underline"
         >
           ← Back to Client List
         </Link>

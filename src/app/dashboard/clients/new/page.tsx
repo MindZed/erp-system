@@ -22,7 +22,7 @@ export default function NewClientPage() {
         </h1>
         <Link
           href="/dashboard/clients"
-          className="text-blue-200 hover:underline"
+          className="text-red-700 hover:underline"
         >
           ← Back to List
         </Link>
@@ -118,7 +118,8 @@ export default function NewClientPage() {
 
         <button
           type="submit"
-          className="w-full bg-active/50 font-semibold text-lg text-white py-2 px-4 rounded-md hover:bg-active hover:text-green-900 hover:scale-[1.02] transition duration-150"
+          className="w-full bg-red-800 font-semibold text-lg text-white py-2 px-4 rounded-md
+            hover:bg-red-700 hover:scale-[1.02] transition"
         >
           Create Client
         </button>
