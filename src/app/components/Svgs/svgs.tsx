@@ -287,3 +287,15 @@ export function MindzedEyeClosed(props: React.SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
+
+export const RiShieldKeyholeLine = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" height="1em" width="1em" {...props}>
+    <path d="M12 1l8.227 4.836A1 1 0 0121 6.72V12a9 9 0 01-18 0V6.72a1 1 0 01.773-.984L12 1zm0 2.145L5 6.257V12a7 7 0 1014 0V6.257L12 3.145zM12 17a2 2 0 110-4 2 2 0 010 4z" />
+  </svg>
+);
+
+export const RiInformationLine = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" height="1em" width="1em" {...props}>
+    <path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2a8 8 0 100-16 8 8 0 000 16zM11 7h2v2h-2V7zm0 4h2v6h-2v-6z" />
+  </svg>
+);
