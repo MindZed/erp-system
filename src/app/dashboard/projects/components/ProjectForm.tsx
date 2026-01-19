@@ -6,8 +6,14 @@ import { useActionState, useEffect } from "react";
 import { ProjectStatus, Priority, UserRole } from "@prisma/client";
 import { updateProject, createProject } from "@/actions/project.actions";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
+import { 
+  MaterialSymbolsArrowBackRounded, 
+  MindzedCalendarIcon 
+} from "@/app/components/Svgs/svgs";
 
+// --- INTERFACES ---
 interface ProjectFormData {
   id?: string;
   name: string;
@@ -34,6 +40,7 @@ interface ProjectFormProps {
   currentUser: { id: string; role: UserRole };
 }
 
+// --- CONSTANTS & HELPERS ---
 const initialState = { message: "" };
 
 const formatEnum = (value: string) =>
@@ -48,19 +55,24 @@ export default function ProjectForm({
   managers,
   currentUser,
 }: ProjectFormProps) {
+  const searchParams = useSearchParams();
   const isEdit = !!initialProject;
+  
+  const preSelectedClientId = searchParams.get("clientId");
+
   const actionWithId = isEdit
     ? updateProject.bind(null, initialProject.id!)
     : createProject;
 
-  const [state, dispatch] = useActionState(actionWithId, initialState);
+  const [state, dispatch, isPending] = useActionState(actionWithId, initialState);
+
   useEffect(() => {
-  if (state.message) {
-    if (state.message.startsWith("Error")) toast.error(state.message);
-    else toast.success(state.message);
-  }
-}, [state.message]);
-  const isAdmin = currentUser.role === UserRole.ADMIN;
+    if (state.message) {
+      if (state.message.startsWith("Error")) toast.error(state.message);
+      else toast.success(state.message);
+    }
+  }, [state.message]);
+
   const isManager = currentUser.role === UserRole.MANAGER;
 
   const defaultManagerId = isEdit
@@ -76,267 +88,191 @@ export default function ProjectForm({
     return d.toISOString().split("T")[0];
   };
 
+  // --- STYLING (The "Invisible Trigger" Logic) ---
+  const inputClasses = `
+    mt-1 w-full bg-zBlack border border-zGrey-2 rounded-xl py-4 pl-5 pr-14 text-lg text-white 
+    focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 
+    [color-scheme:dark]
+    [&::-webkit-calendar-picker-indicator]:absolute 
+    [&::-webkit-calendar-picker-indicator]:right-0
+    [&::-webkit-calendar-picker-indicator]:w-full
+    [&::-webkit-calendar-picker-indicator]:h-full
+    [&::-webkit-calendar-picker-indicator]:opacity-0 
+    [&::-webkit-calendar-picker-indicator]:cursor-pointer
+    [&::-webkit-calendar-picker-indicator]:z-10
+  `;
+  
+  const labelClasses = "text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-1 block";
+
   return (
-    <div className="flex justify-center w-full">
+    <div className="flex flex-col items-center w-full selection:bg-primaryRed selection:text-white">
+      {/* --- BRANDED HEADER --- */}
+      <div className="w-full max-w-4xl mb-10 flex justify-between items-end border-b border-zGrey-2/30 pb-6">
+        <div className="flex flex-col border-l-4 border-primaryRed pl-6">
+          <h1 className="text-4xl font-black uppercase italic tracking-tighter leading-none text-white">
+            {isEdit ? "Update" : "Initialize"}{" "}
+            <span className="text-primaryRed">
+              {isEdit ? initialProject.name : "Project"}
+            </span>
+          </h1>
+          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.4em] mt-3">
+            {isEdit 
+              ? "Modifying Lifecycle & Operational Parameters" 
+              : "Setup Scope, Stakeholders, and Project Leadership"}
+          </p>
+        </div>
+
+        <Link
+          href="/dashboard/projects"
+          className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest group pb-1"
+        >
+          <MaterialSymbolsArrowBackRounded className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
+          Back to List
+        </Link>
+      </div>
+
+      {/* --- FORM BODY --- */}
       <form
         action={dispatch}
-        className="w-full max-w-3xl bg-white p-8 rounded-xl shadow-lg border border-gray-100 text-gray-900 space-y-6"
+        className="w-full max-w-4xl bg-zGrey-1 p-10 rounded-[2.5rem] border border-zGrey-2 shadow-2xl space-y-10"
       >
-        {/* Header */}
-        <div className="flex justify-between items-center border-b pb-3 mb-4">
-          <h1 className="text-3xl font-semibold text-gray-800">
-            {isEdit ? `Edit Project` : "Create New Project"}
-          </h1>
-          <Link
-            href="/dashboard/projects"
-            className="text-sm font-medium text-blue-600 hover:text-blue-700"
-          >
-            ← Back to List
-          </Link>
-        </div>
-
-        {/* Alert Message */}
-        {state.message && (
-          <div
-            className={`rounded-md p-3 text-sm font-medium ${
-              state.message.startsWith("Error")
-                ? "bg-red-100 text-red-700"
-                : "bg-green-100 text-green-700"
-            }`}
-          >
-            {state.message}
-          </div>
-        )}
-
-        {/* Grid for main fields */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* Project Name */}
-          <div className="col-span-2">
-            <label
-              htmlFor="name"
-              className="block text-sm font-medium text-gray-700"
-            >
-              Project Name
-            </label>
-            <input
-              type="text"
-              id="name"
-              name="name"
-              required
-              defaultValue={initialProject?.name || ""}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"
-              placeholder="Enter project title"
-            />
-          </div>
-
-          {/* Client */}
-          <div>
-            <label
-              htmlFor="clientId"
-              className="block text-sm font-medium text-gray-700"
-            >
-              Client
-            </label>
-            <select
-              id="clientId"
-              name="clientId"
-              required
-              defaultValue={initialProject?.clientId || ""}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-            >
-              <option value="">Select Client</option>
-              {clients.map((client) => (
-                <option key={client.id} value={client.id}>
-                  {client.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Manager */}
-          <div>
-            <label
-              htmlFor="managerId"
-              className="block text-sm font-medium text-gray-700"
-            >
-              Manager
-            </label>
-            <select
-              id="managerId"
-              name="managerId"
-              required
-              defaultValue={defaultManagerId}
-              disabled={!isEdit && isManager}
-              className={`mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 ${
-                !isEdit && isManager
-                  ? "bg-gray-100 text-gray-500"
-                  : "text-gray-900"
-              }`}
-            >
-              <option value="">Select Manager</option>
-              {managers.map((manager) => (
-                <option key={manager.id} value={manager.id}>
-                  {manager.name}
-                </option>
-              ))}
-            </select>
-            {isManager && !isEdit && (
-              <p className="text-xs text-gray-500 mt-1">
-                Automatically assigned to you.
-              </p>
-            )}
-          </div>
-
-          {/* Priority */}
-          <div>
-            <label
-              htmlFor="priority"
-              className="block text-sm font-medium text-gray-700"
-            >
-              Priority
-            </label>
-            <select
-              id="priority"
-              name="priority"
-              required
-              defaultValue={initialProject?.priority || Priority.MEDIUM}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-            >
-              {Object.values(Priority).map((p) => (
-                <option key={p} value={p}>
-                  {formatEnum(p)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Dates */}
-          <div>
-            <label
-              htmlFor="startDate"
-              className="block text-sm font-medium text-gray-700"
-            >
-              Start Date
-            </label>
-            <input
-              type="date"
-              id="startDate"
-              name="startDate"
-              defaultValue={formatDate(initialProject?.startDate)}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="endDate"
-              className="block text-sm font-medium text-gray-700"
-            >
-              End Date (Expected)
-            </label>
-            <input
-              type="date"
-              id="endDate"
-              name="endDate"
-              defaultValue={formatDate(initialProject?.endDate)}
-              className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-            />
-          </div>
-
-          {/* Progress (Edit Only) */}
-          {isEdit && (
-            <div>
-              <label
-                htmlFor="progress"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Progress (%)
-              </label>
-              <input
-                type="number"
-                id="progress"
-                name="progress"
-                min="0"
-                max="100"
-                required
-                defaultValue={initialProject.progress}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Description */}
+        {/* IDENTITY SECTION */}
         <div>
-          <label
-            htmlFor="description"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Description
-          </label>
-          <textarea
-            id="description"
-            name="description"
-            rows={3}
-            defaultValue={initialProject?.description || ""}
-            placeholder="Write a short description..."
-            className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-          />
-        </div>
+          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
+            Project Identity
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="md:col-span-2">
+              <label htmlFor="name" className={labelClasses}>Project Title <span className="text-primaryRed">*</span></label>
+              <input type="text" id="name" name="name" required defaultValue={initialProject?.name || ""} className={inputClasses} placeholder="e.g., Infrastructure Overhaul" />
+            </div>
 
-        {/* Status Fields (Edit Mode Only) */}
-        {isEdit && (
-          <>
             <div>
-              <label
-                htmlFor="status"
-                className="block text-sm font-medium text-gray-700"
+              <label htmlFor="clientId" className={labelClasses}>Client / Lead</label>
+              <select 
+                id="clientId" 
+                name="clientId" 
+                required 
+                defaultValue={initialProject?.clientId || preSelectedClientId || ""} 
+                className={inputClasses}
               >
-                Status
-              </label>
-              <select
-                id="status"
-                name="status"
-                required
-                defaultValue={initialProject.status}
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              >
-                {Object.values(ProjectStatus).map((s) => (
-                  <option key={s} value={s}>
-                    {formatEnum(s)}
-                  </option>
+                <option value="" className="bg-zGrey-1">Select Client</option>
+                {clients.map((c: UserClientData) => (
+                  <option key={c.id} value={c.id} className="bg-zGrey-1">{c.name}</option>
                 ))}
               </select>
             </div>
-            <div>
-              <label
-                htmlFor="statusReason"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Status Reason
-              </label>
-              <textarea
-                id="statusReason"
-                name="statusReason"
-                rows={2}
-                defaultValue={initialProject?.statusReason || ""}
-                placeholder="E.g., Delayed due to client feedback"
-                className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:ring-2 focus:ring-green-500 focus:border-green-500"
-              />
-            </div>
-          </>
-        )}
 
-        {/* Submit Button */}
-        <button
-          type="submit"
-          className={`w-full py-3 text-white font-medium rounded-lg shadow-md transition-all ${
-            isEdit
-              ? "bg-green-600 hover:bg-green-700"
-              : "bg-indigo-600 hover:bg-indigo-700"
-          }`}
-        >
-          {isEdit ? "Save Changes" : "Create Project"}
-        </button>
+            <div>
+              <label htmlFor="managerId" className={labelClasses}>Operational Manager</label>
+              <select id="managerId" name="managerId" required defaultValue={defaultManagerId} disabled={!isEdit && isManager} className={`${inputClasses} ${!isEdit && isManager ? "opacity-50" : ""}`}>
+                <option value="" className="bg-zGrey-1">Select Manager</option>
+                {managers.map((m: UserClientData) => (
+                  <option key={m.id} value={m.id} className="bg-zGrey-1">{m.name}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        {/* ROADMAP SECTION */}
+        <div>
+          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
+            Lifecycle & Roadmap
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="md:col-span-2">
+              <label htmlFor="priority" className={labelClasses}>Execution Priority</label>
+              <select id="priority" name="priority" required defaultValue={initialProject?.priority || Priority.MEDIUM} className={inputClasses}>
+                {Object.values(Priority).map((p) => (
+                  <option key={p} value={p} className="bg-zGrey-1">{formatEnum(p)}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* START DATE */}
+            <div className="relative group">
+              <label htmlFor="startDate" className={labelClasses}>Activation Date</label>
+              <div className="relative">
+                <input 
+                  type="date" 
+                  id="startDate" 
+                  name="startDate" 
+                  defaultValue={formatDate(initialProject?.startDate)} 
+                  className={inputClasses} 
+                />
+                <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-primaryRed group-focus-within:opacity-100 transition-all pointer-events-none">
+                  <MindzedCalendarIcon className="h-5 w-5" />
+                </div>
+              </div>
+            </div>
+
+            {/* END DATE */}
+            <div className="relative group">
+              <label htmlFor="endDate" className={labelClasses}>Target Completion</label>
+              <div className="relative">
+                <input 
+                  type="date" 
+                  id="endDate" 
+                  name="endDate" 
+                  defaultValue={formatDate(initialProject?.endDate)} 
+                  className={inputClasses} 
+                />
+                <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-primaryRed group-focus-within:opacity-100 transition-all pointer-events-none">
+                  <MindzedCalendarIcon className="h-5 w-5" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* SCOPE SECTION */}
+        <div>
+          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
+            Project Scope & Narrative
+          </h3>
+          <div className="space-y-6">
+            <div>
+              <label htmlFor="description" className={labelClasses}>Brief Description</label>
+              <textarea id="description" name="description" rows={4} defaultValue={initialProject?.description || ""} className={inputClasses} placeholder="Outline primary objectives..." />
+            </div>
+
+            {isEdit && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-zBlack/40 rounded-2xl border border-zGrey-2/50">
+                <div className="md:col-span-2 mb-2">
+                   <p className="text-[9px] font-black text-primaryRed uppercase tracking-[0.3em]">Lifecycle Updates</p>
+                </div>
+                <div>
+                  <label htmlFor="status" className={labelClasses}>Current Status</label>
+                  <select id="status" name="status" required defaultValue={initialProject.status} className={inputClasses}>
+                    {Object.values(ProjectStatus).map((s) => (
+                      <option key={s} value={s} className="bg-zGrey-1">{formatEnum(s)}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="progress" className={labelClasses}>Completion (%)</label>
+                  <input type="number" id="progress" name="progress" min="0" max="100" required defaultValue={initialProject.progress} className={inputClasses} />
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* FOOTER ACTIONS */}
+        <div className="pt-8 border-t border-zGrey-2 flex flex-col md:flex-row gap-6 items-center justify-between">
+           <Link href="/dashboard/projects" className="text-[10px] font-black uppercase tracking-[0.3em] text-zGrey-3 hover:text-white transition-all">
+             Discard Changes
+           </Link>
+           
+           <button
+            type="submit"
+            disabled={isPending}
+            className="w-full md:w-auto px-16 py-5 bg-primaryRed text-white rounded-2xl text-xs font-black uppercase tracking-[0.3em] hover:bg-red-700 transition-all disabled:opacity-50 shadow-xl shadow-primaryRed/20"
+          >
+            {isPending ? "Applying Protocols..." : isEdit ? "Update Project Engine" : "Initialize Project"}
+          </button>
+        </div>
       </form>
     </div>
   );

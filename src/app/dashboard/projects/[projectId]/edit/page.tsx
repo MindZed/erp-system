@@ -4,9 +4,8 @@ import prisma from "@/lib/prisma";
 import Link from "next/link";
 import { getProjectFormInitData } from "@/actions/project.actions";
 import { redirect } from "next/navigation";
-import ProjectForm from "../../components/ProjectForm"; // Reverting name to ProjectForm from ClientWrapper
-
-// FIX: Removed external interface EditProjectPageProps. Using 'props: any' for build compatibility.
+import ProjectForm from "../../components/ProjectForm";
+import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
 
 export const metadata = {
   title: "Edit Project | MindZed ERP",
@@ -14,13 +13,12 @@ export const metadata = {
 };
 
 export default async function EditProjectPage(props: any) {
-
-  // FIX: Explicitly use Promise.resolve and await on params to satisfy the async compiler check.
-  const { projectId } = await Promise.resolve(props.params);
+  // 1. Await params for Next.js 15 compatibility
+  const { projectId } = await props.params;
 
   let project, clients, managers, currentUser;
 
-  // --- 1. DATA FETCHING & ERROR HANDLING ---
+  // --- DATA FETCHING ---
   try {
     const [projectData, initData] = await Promise.all([
       prisma.project.findUnique({
@@ -42,7 +40,6 @@ export default async function EditProjectPage(props: any) {
       getProjectFormInitData(),
     ]);
 
-    // Assign data to variables
     project = projectData;
     clients = initData.clients;
     managers = initData.managers;
@@ -50,58 +47,50 @@ export default async function EditProjectPage(props: any) {
 
   } catch (error) {
     console.error("EDIT_PROJECT_PAGE_ERROR", error);
-    redirect("/dashboard/projects"); // Redirect on any fetching error
+    redirect("/dashboard/projects");
   }
 
-  // --- 2. "NOT FOUND" HANDLING ---
+  // --- 2. THEMED "NOT FOUND" HANDLING ---
   if (!project) {
     return (
-      <div className="p-8 text-red-600">
-        <h1 className="text-3xl font-bold mb-4">Error: Project Not Found</h1>
-        <p className="mb-6">
-          The project ID <span className="font-mono bg-red-100 p-1 rounded">{projectId}</span> does
-          not exist in the system.
-        </p>
-        <Link
-          href="/dashboard/projects"
-          className="text-blue-600 hover:underline mt-4 block"
-        >
-          ← Back to Project List
-        </Link>
+      <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center justify-center">
+        <div className="bg-zGrey-1 p-10 rounded-3xl border border-zGrey-2 shadow-2xl text-center max-w-lg">
+          <h1 className="text-3xl font-black uppercase text-primaryRed mb-4 italic">Project Not Found</h1>
+          <p className="text-zGrey-3 text-sm font-bold uppercase tracking-widest mb-8">
+            The ID <span className="text-white font-mono">{projectId.slice(-8)}</span> is not in our records.
+          </p>
+          <Link
+            href="/dashboard/projects"
+            className="inline-flex items-center gap-2 bg-zBlack border border-zGrey-2 px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-white hover:text-zBlack transition-all"
+          >
+            <MaterialSymbolsArrowBackRounded className="h-4 w-4" /> Return to Directory
+          </Link>
+        </div>
       </div>
     );
   }
 
-  // --- 3. PREPARE DATA FOR CLIENT ---
-  // Convert Date objects for safe passing to the Client Component
+  // --- 3. DATA SERIALIZATION ---
   const initialProject = {
     ...project,
-    // Safely converting Date objects to ISO strings for input fields
     startDate: project.startDate ? project.startDate.toISOString() : null,
     endDate: project.endDate ? project.endDate.toISOString() : null,
   };
 
-  // --- 4. SAFE JSX RENDER ---
+  // --- 4. CLEAN RENDER (NO DUPLICATE HEADER) ---
   return (
-    <div className="p-8 text-gray-900">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">
-          Edit Project: {project.name}
-        </h1>
-        <Link
-          href="/dashboard/projects"
-          className="text-blue-600 hover:underline"
-        >
-          ← Back to Project List
-        </Link>
+    <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center">
+      <div className="w-full max-w-4xl mt-4">
+        {/* The Header (Edit Project: Name) and Back Link 
+            are now handled INSIDE this ProjectForm component.
+        */}
+        <ProjectForm
+          initialProject={initialProject}
+          clients={clients}
+          managers={managers}
+          currentUser={currentUser}
+        />
       </div>
-
-      <ProjectForm
-        initialProject={initialProject}
-        clients={clients}
-        managers={managers}
-        currentUser={currentUser}
-      />
     </div>
   );
 }

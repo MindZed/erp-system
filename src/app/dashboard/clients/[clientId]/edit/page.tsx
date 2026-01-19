@@ -1,21 +1,29 @@
-// mindzed/erp-system/erp/src/app/dashboard/clients/[clientId]/edit/page.tsx
-
 import prisma from "@/lib/prisma";
 import Link from "next/link";
 import EditClientForm from "../../components/EditClientForm";
+import { notFound } from "next/navigation";
+import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
 
-// FIX: Removed external interface and replaced with 'props: any' for compatibility
-export default async function EditClientPage(props: any) {
+interface PageProps {
+  params: Promise<{ clientId: string }>;
+}
+
+/**
+ * EDIT CLIENT PAGE (QUICK EDIT)
+ * Next.js 15 Build-Safe & MindZed Aesthetic 
+ */
+export default async function EditClientPage({ params }: PageProps) {
   
-  // FIX: Explicitly resolve props.params to satisfy the Next.js compiler's async expectation.
-  const { clientId } = await Promise.resolve(props.params);
+  // 1. Await params for Next.js 15 compatibility
+  const { clientId } = await params;
 
-  // 2. Fetch the specific client's data
+  // 2. Fetch the specific client's data including the new companyName field
   const client = await prisma.client.findUnique({
     where: { id: clientId },
     select: {
       id: true,
-      name: true,
+      name: true,        // The Person
+      companyName: true, // The Business
       contactEmail: true,
       phone: true,
       status: true,
@@ -24,36 +32,45 @@ export default async function EditClientPage(props: any) {
 
   // 3. Handle case where client is not found
   if (!client) {
-    return (
-      <div className="p-8 text-red-600">
-        <h1 className="text-3xl font-bold mb-4">Error: Client Not Found</h1>
-        <p>The client ID {clientId} does not exist in the system.</p>
-        <Link
-          // Corrected path to /dashboard/clients
-          href="/dashboard/clients"
-          className="text-red-700 hover:underline mt-4 block"
-        >
-          ← Back to Client List
-        </Link>
-      </div>
-    );
+    notFound(); // Using Next.js notFound() for better DX
   }
 
-  // 4. Pass fetched data to the Client Component form
   return (
-    <div className="p-8 text-white-900">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Edit Client: {client.name}</h1>
-        <Link
-          // Corrected path to /dashboard/clients
+    <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center">
+      {/* HEADER AREA */}
+      <div className="w-full max-w-2xl mb-8">
+
+        <div className="flex justify-between items-end">
+          <div>
+            <h1 className="text-3xl font-black uppercase italic tracking-tighter">
+              Modify <span className="text-primaryRed">Client</span>
+            </h1>
+            <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-widest mt-1">
+              Editing: <span className="text-white">{client.name}</span> 
+              {client.companyName && <span className="text-primaryRed"> @ {client.companyName}</span>}
+            </p>
+          </div>
+          <Link
           href="/dashboard/clients"
-          className="text-red-700 hover:underline"
+          className="flex items-center gap-1 text-zGrey-3 hover:text-primaryRed transition-all text-xs font-bold uppercase tracking-widest mb-6 w-fit group"
         >
-          ← Back to Client List
+          <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" />
+          Back to List
         </Link>
+        </div>
       </div>
 
-      <EditClientForm initialClient={client} />
+      {/* FORM CONTAINER */}
+      <div className="w-full max-w-2xl">
+        <EditClientForm initialClient={client} />
+      </div>
+
+      {/* FOOTER NOTE */}
+      <div className="mt-8 text-center">
+        <p className="text-zGrey-3 text-[9px] font-black uppercase tracking-[0.3em] opacity-40">
+          Internal MindZed CRM System • Entry ID: {client.id}
+        </p>
+      </div>
     </div>
   );
 }

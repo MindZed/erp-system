@@ -1,39 +1,30 @@
+// src/app/dashboard/admin/users/new/page.tsx
+
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState, useEffect } from "react";
 import { createUser } from "@/actions/admin/user.actions";
-import Link from "next/link";
+import LinkNext from "next/link";
 import { UserRole } from "@prisma/client";
-import { useRef, useState } from "react";
+import {
+  MaterialSymbolsArrowBackRounded,
+  MindzedEyeOpen,
+  MindzedEyeClosed
+} from "@/app/components/Svgs/svgs";
+import toast from "react-hot-toast";
 
 const initialState = {
   message: "",
   isSuccess: false,
 };
 
-// --- SUCCESS MESSAGE (NO STATE, NO EFFECT) ---
-function SuccessMessage({ message }: { message: string }) {
-  return (
-    <div className="mb-6 p-4 rounded-md border border-green-200 bg-green-100 text-green-700 flex justify-between items-center w-1/2">
-      <p className="font-semibold">{message.split(" (ID:")[0]}</p>
-
-      <Link
-        href="/dashboard/admin/users"
-        className="ml-4 text-sm underline hover:text-green-900"
-      >
-        View users
-      </Link>
-    </div>
-  );
-}
-
-// --- MAIN PAGE ---
 export default function NewUserPage() {
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, dispatch] = useActionState(createUser, initialState);
+  const [state, dispatch, isPending] = useActionState(createUser, initialState);
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [showPasswordError, setShowPasswordError] = useState(false);
 
   const passwordsMismatch =
@@ -41,34 +32,49 @@ export default function NewUserPage() {
     confirmPassword.length > 0 &&
     password !== confirmPassword;
 
-  return (
-    <div className="p-8 flex flex-col justify-center items-center">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-8 w-full">
-        <h1 className="text-2xl font-bold tracking-wide">
-          Add New System User
-        </h1>
+  useEffect(() => {
+    if (state.message && state.isSuccess) {
+      toast.success(state.message.split(" (ID:")[0]);
+      formRef.current?.reset();
 
-        <Link
+      queueMicrotask(() => {
+        setPassword("");
+        setConfirmPassword("");
+      });
+    } else if (state.message && !state.isSuccess) {
+      toast.error(state.message);
+    }
+  }, [state.message, state.isSuccess]);
+
+
+  // Updated inputClasses with pr-14 to clear space for the absolute icon
+  const inputClasses = "mt-2 block w-full pl-5 pr-14 py-4 border border-zGrey-2 rounded-xl text-white bg-zBlack focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 selection:bg-primaryRed";
+  const labelClasses = "text-[10px] text-zGrey-3 font-black uppercase tracking-[0.2em] ml-1";
+
+  return (
+    <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center">
+
+      {/* --- BRANDED HEADER --- */}
+      <div className="w-full max-w-2xl mb-12 flex justify-between items-end border-b border-zGrey-2/30 pb-8">
+        <div className="flex flex-col border-l-4 border-primaryRed pl-6">
+          <h1 className="text-5xl font-black uppercase italic tracking-tighter leading-none">
+            Onboard <span className="text-primaryRed">User</span>
+          </h1>
+          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.4em] mt-4 opacity-80">
+            Provision System Access • Assign Security Role
+          </p>
+        </div>
+
+        <LinkNext
           href="/dashboard/admin/users"
-          className="text-red-600 hover:underline"
+          className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest group pb-1"
         >
-          ← Back to List
-        </Link>
+          <MaterialSymbolsArrowBackRounded className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
+          Back to Staff
+        </LinkNext>
       </div>
 
-      {/* ✅ Success message (remounts every time via key) */}
-      {state.isSuccess && state.message && (
-        <SuccessMessage key={state.message} message={state.message} />
-      )}
-
-      {/* Error message */}
-      {!state.isSuccess && state.message && (
-        <p className="mb-4 p-4 rounded bg-red-100 text-red-700 w-1/2">
-          {state.message}
-        </p>
-      )}
-
+      {/* --- ONBOARDING FORM --- */}
       <form
         ref={formRef}
         action={dispatch}
@@ -78,117 +84,99 @@ export default function NewUserPage() {
             setShowPasswordError(true);
             return;
           }
-
-          // ✅ Reset local state on valid submit
-          setPassword("");
-          setConfirmPassword("");
-          setShowPasswordError(false);
         }}
-        className="space-y-6 max-w-lg bg-zGrey-1 p-8 rounded-lg shadow w-1/2"
+        className="w-full max-w-2xl bg-zGrey-1 p-10 rounded-[2.5rem] border border-zGrey-2 shadow-2xl space-y-8"
       >
-        {/* Full Name */}
-        <div>
-          <label className="block text-sm font-medium text-white">
-            Full Name
-          </label>
-          <input
-            type="text"
-            name="name"
-            required
-            className="mt-2 block w-full px-3 py-2 border border-zGrey-3 rounded-md text-white bg-transparent"
-          />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+          <div className="md:col-span-2">
+            <label className={labelClasses}>Full Legal Name</label>
+            <input type="text" name="name" required placeholder="Alexander Sterling" className={inputClasses} />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className={labelClasses}>System Login ID (Email)</label>
+            <input type="email" name="email" required placeholder="name@mindzed.com" className={inputClasses} />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className={labelClasses}>Security Authorization Role</label>
+            <select name="role" defaultValue={UserRole.EMPLOYEE} className={inputClasses}>
+              {Object.values(UserRole).map((role) => (
+                <option key={role} value={role} className="bg-zGrey-1">{role.charAt(0) + role.slice(1).toLowerCase()}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* --- PASSWORD FIELD --- */}
+          <div className="relative">
+            <label className={labelClasses}>Secret Password</label>
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                name="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={`${inputClasses} ${showPasswordError && passwordsMismatch ? "border-primaryRed" : ""}`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-5 top-1/2 -translate-y-1/2 text-zGrey-3 hover:text-primaryRed transition-colors mt-1"
+              >
+                {showPassword ? <MindzedEyeOpen className="h-5 w-5" /> : <MindzedEyeClosed className="h-5 w-5" />}
+              </button>
+            </div>
+          </div>
+
+          {/* --- CONFIRM PASSWORD FIELD --- */}
+          <div className="relative">
+            <label className={labelClasses}>Confirm Secret</label>
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                onBlur={() => {
+                  if (password && confirmPassword && password !== confirmPassword) {
+                    setShowPasswordError(true);
+                  }
+                }}
+                className={`${inputClasses} ${showPasswordError && passwordsMismatch ? "border-primaryRed" : ""}`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-5 top-1/2 -translate-y-1/2 text-zGrey-3 hover:text-primaryRed transition-colors mt-1"
+              >
+                {showPassword ? <MindzedEyeOpen className="h-5 w-5" /> : <MindzedEyeClosed className="h-5 w-5" />}
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Email */}
-        <div>
-          <label className="block text-sm font-medium text-white">
-            Email (Login ID)
-          </label>
-          <input
-            type="email"
-            name="email"
-            required
-            className="mt-2 block w-full px-3 py-2 border border-zGrey-3 rounded-md text-white bg-transparent"
-          />
-        </div>
+        {showPasswordError && passwordsMismatch && (
+          <p className="text-[10px] font-black uppercase text-primaryRed tracking-widest text-center italic animate-pulse">
+            Integrity Error: Passwords do not match
+          </p>
+        )}
 
-        {/* Role */}
-        <div>
-          <label className="block text-sm font-medium text-white">
-            User Role
-          </label>
-          <select
-            name="role"
-            defaultValue={UserRole.EMPLOYEE}
-            className="mt-2 block w-full px-3 py-2 border border-zGrey-3 rounded-md text-white bg-zGrey-1"
+        <div className="pt-6 border-t border-zGrey-2">
+          <button
+            type="submit"
+            disabled={isPending}
+            className="w-full bg-primaryRed text-white py-5 rounded-2xl text-xs font-black uppercase tracking-[0.3em] hover:bg-red-700 transition-all hover:scale-[1.01] shadow-xl shadow-primaryRed/20 disabled:opacity-50"
           >
-            {Object.values(UserRole).map((role) => (
-              <option key={role} value={role} className="bg-zGrey-2">
-                {role.charAt(0) + role.slice(1).toLowerCase()}
-              </option>
-            ))}
-          </select>
+            {isPending ? "Synchronizing Credentials..." : "Finalize System Onboarding"}
+          </button>
         </div>
-
-        {/* Password */}
-        <div>
-          <label className="block text-sm font-medium text-white">
-            Password
-          </label>
-          <input
-            type="password"
-            name="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={`mt-2 block w-full px-3 py-2 rounded-md text-white bg-transparent
-              ${
-                showPasswordError && passwordsMismatch
-                  ? "border border-red-500"
-                  : "border border-zGrey-3"
-              }`}
-          />
-        </div>
-
-        {/* Confirm Password */}
-        <div>
-          <label className="block text-sm font-medium text-white">
-            Confirm Password
-          </label>
-          <input
-            type="password"
-            required
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            onBlur={() => {
-              if (password && confirmPassword && password !== confirmPassword) {
-                setShowPasswordError(true);
-              }
-            }}
-            className={`mt-2 block w-full px-3 py-2 rounded-md text-white bg-transparent
-              ${
-                showPasswordError && passwordsMismatch
-                  ? "border border-red-500"
-                  : "border border-zGrey-3"
-              }`}
-          />
-
-          {showPasswordError && passwordsMismatch && (
-            <p className="mt-1 text-sm text-red-500">
-              Passwords do not match
-            </p>
-          )}
-        </div>
-
-        {/* Submit */}
-        <button
-          type="submit"
-          className="w-full bg-red-800 font-semibold text-lg text-white py-2 px-4 rounded-md
-            hover:bg-red-700 hover:scale-[1.02] transition"
-        >
-          Create User
-        </button>
       </form>
+
+      <p className="mt-12 text-[8px] font-black uppercase tracking-[0.6em] text-zGrey-3 opacity-30 text-center">
+        MindZed Security Protocol • Account Provisioning v3.2
+      </p>
     </div>
   );
 }

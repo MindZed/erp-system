@@ -3,16 +3,18 @@
 "use client";
 
 import { signOut } from "next-auth/react";
-import { UimSignout } from "./Svgs/svgs";
+import { MaterialSymbolsLogoutRounded } from "./Svgs/svgs";
 
 export default function SignOutButton() {
   return (
     <button
-      onClick={() => signOut({ callbackUrl: "/" })} // Redirect to home on signout
-      className="rounded-3xl px-3 py-1 flex items-center justify-center transition-colors hover:bg-zGrey-2 hover:text-primaryRed inset-shadow-sm hover:inset-shadow-primaryRed/25 bg-primaryRed/70 font-medium"
+      onClick={() => signOut({ callbackUrl: "/" })} 
+      className="w-full flex items-center gap-3 px-4 py-3 text-[11px] font-black uppercase tracking-[0.2em] text-primaryRed hover:bg-primaryRed hover:text-white transition-all rounded-xl group"
     >
-      <UimSignout className="h-7 py-1 pr-2 " />
-      Sign Out
+      {/* Icon uses the group-hover logic to turn white when the button background turns red */}
+      <MaterialSymbolsLogoutRounded className="h-4 w-4 transition-colors" />
+      
+      <span className="italic">Terminate Session</span>
     </button>
   );
 }
