@@ -345,19 +345,41 @@ export async function deleteProject(
 /*-------------------------------------------------------------------------------------------
  * 3.4 GET ARCHIVED PROJECTS
  ------------------------------------------------------------------------------------------*/
-export async function getArchivedProjects() {
+export async function getArchivedProjects(filters?: { search?: string }) {
   await checkAuth(); 
+  
+  const { search } = filters || {};
 
-  const projects = await prisma.project.findMany({
-    where: { isArchived: true },
-    include: {
-      client: { select: { name: true } },
-      manager: { select: { id: true, name: true } },
-    },
-    orderBy: { deletedAt: "desc" },
-  });
+  const whereClause: any = {
+    isArchived: true,
+    ...(search && {
+      OR: [
+        { name: { contains: search, mode: 'insensitive' } },
+        { deleteReason: { contains: search, mode: 'insensitive' } },
+        { 
+          client: { 
+            name: { contains: search, mode: 'insensitive' } 
+          } 
+        },
+      ]
+    })
+  };
 
-  return projects;
+  try {
+    const projects = await prisma.project.findMany({
+      where: whereClause,
+      include: {
+        client: { select: { name: true } },
+        manager: { select: { id: true, name: true } },
+      },
+      orderBy: { deletedAt: "desc" },
+    });
+
+    return projects;
+  } catch (error) {
+    console.error("GET_ARCHIVED_PROJECTS_ERROR", error);
+    return [];
+  }
 }
 
 /*-------------------------------------------------------------------------------------------

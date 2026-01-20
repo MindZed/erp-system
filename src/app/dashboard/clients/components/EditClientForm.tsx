@@ -35,7 +35,7 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
       <input type="hidden" name="id" value={initialClient.id} />
 
       <div>
-        <h2 className="text-xl font-black uppercase italic text-white mb-1">
+        <h2 className="inline-flex gap-2 text-xl font-black uppercase text-white mb-1">
           Quick <span className="text-primaryRed">Edit</span>
         </h2>
         <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-widest mb-6">
@@ -59,8 +59,8 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* Person Name Field */}
         <div className="md:col-span-2">
-          <label htmlFor="name" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
-            Contact Person Name
+          <label htmlFor="name" className="inline-flex gap-1 text-[12px] text-zGrey-3 font-black uppercase tracking-wide mb-2 block">
+            Contact <span>Person</span> <span>Name</span>
           </label>
           <input
             type="text"
@@ -74,8 +74,8 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
 
         {/* NEW: Company Name Field */}
         <div className="md:col-span-2">
-          <label htmlFor="companyName" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
-            Associated Company
+          <label htmlFor="companyName" className="inline-flex gap-1 text-[12px] text-zGrey-3 font-black uppercase tracking-wide mb-2 block">
+            Associated <span>Company</span>
           </label>
           <input
             type="text"
@@ -89,8 +89,8 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
 
         {/* Contact email Field */}
         <div>
-          <label htmlFor="email" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
-            Direct Email
+          <label htmlFor="email" className="inline-flex gap-1 text-[12px] text-zGrey-3 font-black uppercase tracking-wide mb-2 block">
+            Direct <span>Email</span>
           </label>
           <input
             type="email"
@@ -104,8 +104,8 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
 
         {/* phone Field */}
         <div>
-          <label htmlFor="phone" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
-            Phone No.
+          <label htmlFor="phone" className="inline-flex gap-1 text-[12px] text-zGrey-3 font-black uppercase tracking-wide mb-2 block">
+            Phone <span>No.</span>
           </label>
           <input
             type="text"
@@ -118,8 +118,8 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
 
         {/* status Dropdown */}
         <div className="md:col-span-2">
-          <label htmlFor="status" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
-            Client Status
+          <label htmlFor="status" className="inline-flex gap-1 text-[12px] text-zGrey-3 font-black uppercase tracking-wide mb-2 block">
+            Client <span>Status</span>
           </label>
           <select
             id="status"

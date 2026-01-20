@@ -42,11 +42,13 @@ export default async function EditClientPage({ params }: PageProps) {
 
         <div className="flex justify-between items-end">
           <div>
-            <h1 className="text-3xl font-black uppercase italic tracking-tighter">
+            <h1 className="inline-flex gap-2 text-3xl font-black uppercase tracking-wide">
               Modify <span className="text-primaryRed">Client</span>
             </h1>
-            <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-widest mt-1">
+            <p className="text-zGrey-3 text-[12px] font-black uppercase tracking-widest mt-1">
               Editing: <span className="text-white">{client.name}</span> 
+            </p>
+            <p className="text-zGrey-3 text-[14px] font-black uppercase tracking-widest mt-1">
               {client.companyName && <span className="text-primaryRed"> @ {client.companyName}</span>}
             </p>
           </div>
@@ -67,7 +69,7 @@ export default async function EditClientPage({ params }: PageProps) {
 
       {/* FOOTER NOTE */}
       <div className="mt-8 text-center">
-        <p className="text-zGrey-3 text-[9px] font-black uppercase tracking-[0.3em] opacity-40">
+        <p className="text-white text-[10px] font-black uppercase tracking-[0.2em] opacity-60">
           Internal MindZed CRM System • Entry ID: {client.id}
         </p>
       </div>

@@ -24,7 +24,7 @@ export default function ClearLogsButton() {
       {/* ⚠️ Low-prominence trigger (not button-like) */}
       <button
         onClick={() => setIsOpen(true)}
-        className="text-[10px] font-black uppercase tracking-widest
+        className="text-[12px] font-black uppercase tracking-widest
                    text-red-500/40 hover:text-red-500
                    border-b border-dashed border-red-500/30
                    hover:border-red-500
@@ -56,9 +56,9 @@ export default function ClearLogsButton() {
 
             {/* Confirmation input */}
             <div className="mt-6">
-              <label className="text-[10px] uppercase font-bold text-gray-500 mb-2 block">
+              <label className="text-[12px] uppercase font-bold text-gray-500 mb-2 block">
                 Type{" "}
-                <span className="text-white italic mx-1">
+                <span className="text-white tracking-widest italic mx-1">
                   DELETE
                 </span>{" "}
                 to confirm

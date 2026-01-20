@@ -29,13 +29,13 @@ const ClientListPage = async ({ searchParams }: ClientListPageProps) => {
         // Filter by Client Status Enum
         clientStatus ? { status: clientStatus as ClientStatus } : {},
         // Search by Person Name or Company Name
-        search 
+        search
           ? {
-              OR: [
-                { name: { contains: search, mode: 'insensitive' } },
-                { companyName: { contains: search, mode: 'insensitive' } },
-              ],
-            }
+            OR: [
+              { name: { contains: search, mode: 'insensitive' } },
+              { companyName: { contains: search, mode: 'insensitive' } },
+            ],
+          }
           : {},
       ],
     },
@@ -66,7 +66,7 @@ const ClientListPage = async ({ searchParams }: ClientListPageProps) => {
     <div className="p-8 text-white bg-zBlack min-h-screen">
       <div className="flex justify-between items-end mb-8">
         <div>
-          <h1 className="text-3xl font-bold uppercase tracking-tighter leading-none">
+          <h1 className="inline-flex gap-3 text-3xl font-bold uppercase tracking-wide leading-none">
             Client <span className="text-primaryRed">Action</span> ({clients.length})
           </h1>
           <p className="text-zGrey-3 text-xs font-bold uppercase tracking-widest mt-2">
@@ -83,8 +83,8 @@ const ClientListPage = async ({ searchParams }: ClientListPageProps) => {
 
       {/* 2. INSERT THE CONTROL BAR HERE */}
       <div className="mb-6">
-        <MindzedTableControls 
-          placeholder="Search corporate entities or leads..." 
+        <MindzedTableControls
+          placeholder="Search corporate entities or leads..."
           filterKey="clientStatus"
           showReset={true}
           options={[
@@ -112,7 +112,7 @@ const ClientListPage = async ({ searchParams }: ClientListPageProps) => {
         ) : (
           <table className="min-w-full divide-y divide-zGrey-2">
             {/* ... Rest of the table remains exactly as your original code ... */}
-            <thead className="bg-zBlack/50 text-zGrey-3 uppercase tracking-widest text-[10px] font-black">
+            <thead className="bg-zBlack/50 text-zGrey-3 uppercase tracking-widest text-[12px] font-black">
               <tr>
                 <th className="px-6 py-4 text-left">Client (Person / Company)</th>
                 <th className="px-6 py-4 text-left">Contact Info</th>
@@ -131,13 +131,20 @@ const ClientListPage = async ({ searchParams }: ClientListPageProps) => {
                         {client.name.charAt(0)}
                       </div>
                       <div className="flex flex-col">
-                        <span className="text-sm font-black text-white uppercase tracking-tight leading-none">
+                        <span
+                          className="text-sm font-black text-white uppercase tracking-wide leading-none"
+                          style={{ wordSpacing: "0.2em" }}
+                        >
                           {client.name}
                         </span>
-                        <span className="text-[10px] text-zGrey-3 font-bold uppercase tracking-widest mt-1">
+                        <span
+                          className="text-[10px] text-zGrey-3 font-bold uppercase tracking-widest mt-1"
+                          style={{ wordSpacing: "0.2em" }}
+                        >
                           {client.companyName || "Freelance / Independent"}
                         </span>
                       </div>
+
                     </div>
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
@@ -146,21 +153,20 @@ const ClientListPage = async ({ searchParams }: ClientListPageProps) => {
                       <span className="text-[10px] text-zGrey-3 font-mono">{client.phone || ""}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-xs font-black text-zGrey-3 uppercase italic">
+                  <td className="px-6 py-4 whitespace-nowrap text-xs font-black text-zGrey-3 uppercase tracking-[0.1em]">
                     {client.industry || "General"}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-3 py-1 inline-flex text-[10px] leading-5 font-black rounded-full border ${
-                      client.status === ClientStatus.ACTIVE ? "border-green-500/50 text-green-500 bg-green-500/5" :
-                      client.status === ClientStatus.ON_HOLD ? "border-amber-500/50 text-amber-500 bg-amber-500/5" :
-                      "border-zGrey-3/50 text-zGrey-3 bg-zBlack"
-                    }`}>
+                    <span className={`px-3 py-1 inline-flex text-[10px] leading-5 font-black rounded-full border ${client.status === ClientStatus.ACTIVE ? "border-green-500/50 text-green-500 bg-green-500/5" :
+                        client.status === ClientStatus.ON_HOLD ? "border-amber-500/50 text-amber-500 bg-amber-500/5" :
+                          "border-zGrey-3/50 text-zGrey-3 bg-zBlack"
+                      }`}>
                       {client.status}
                     </span>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-zGrey-3">
-                    {new Date(client.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
-                  </td>
+                  <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-zGrey-3 font-mono">
+                      {new Date(client.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                    </td>
                   <td className="px-6 py-4 whitespace-nowrap text-center">
                     <div className="flex justify-center items-center gap-2">
                       <Link href={`/dashboard/clients/${client.id}`} title="Open Detailed CRM" className="p-2 bg-zBlack border border-zGrey-2 rounded-lg hover:bg-primaryRed hover:border-primaryRed text-white transition-all shadow-md">

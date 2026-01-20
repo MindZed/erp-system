@@ -24,13 +24,13 @@ export default function ClientProfileForm({ client }: ClientProfileFormProps) {
 
         {/* --- SECTION 1: PERSONAL IDENTITY --- */}
         <div>
-          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
+          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
             Contact Identity
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Person's Name (The primary "Client") */}
             <div className="flex flex-col space-y-2 md:col-span-1">
-              <label htmlFor="name" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">
+              <label htmlFor="name" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest">
                 Contact Person Name <span className="text-primaryRed">*</span>
               </label>
               <input
@@ -45,7 +45,7 @@ export default function ClientProfileForm({ client }: ClientProfileFormProps) {
 
             {/* Client Status */}
             <div className="flex flex-col space-y-2 md:col-span-1">
-              <label htmlFor="status" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">
+              <label htmlFor="status" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest">
                 Account Status
               </label>
               <select
@@ -66,13 +66,13 @@ export default function ClientProfileForm({ client }: ClientProfileFormProps) {
 
         {/* --- SECTION 2: CORPORATE ASSOCIATION --- */}
         <div>
-          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
+          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
             Corporate Association
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* NEW: Company Name (The organization they work for) */}
             <div className="flex flex-col space-y-2 md:col-span-2">
-              <label htmlFor="companyName" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">
+              <label htmlFor="companyName" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest">
                 Associated Company Name
               </label>
               <input
@@ -86,7 +86,7 @@ export default function ClientProfileForm({ client }: ClientProfileFormProps) {
             </div>
 
             <div className="flex flex-col space-y-2">
-              <label htmlFor="industry" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">Industry</label>
+              <label htmlFor="industry" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest">Industry</label>
               <input
                 id="industry"
                 name="industry"
@@ -98,7 +98,7 @@ export default function ClientProfileForm({ client }: ClientProfileFormProps) {
             </div>
             
             <div className="flex flex-col space-y-2">
-              <label htmlFor="gstId" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">Tax / GST ID</label>
+              <label htmlFor="gstId" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest">Tax / GST ID</label>
               <input
                 id="gstId"
                 name="gstId"
@@ -113,12 +113,12 @@ export default function ClientProfileForm({ client }: ClientProfileFormProps) {
 
         {/* --- SECTION 3: DIGITAL & STAKEHOLDERS --- */}
         <div>
-          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
+          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
             Digital & Presence
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="flex flex-col space-y-2">
-              <label htmlFor="website" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">Website</label>
+              <label htmlFor="website" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest">Website</label>
               <input
                 id="website"
                 name="website"
@@ -129,7 +129,7 @@ export default function ClientProfileForm({ client }: ClientProfileFormProps) {
               />
             </div>
             <div className="flex flex-col space-y-2">
-              <label htmlFor="companySize" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">Company Size</label>
+              <label htmlFor="companySize" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest">Company Size</label>
               <select
                 id="companySize"
                 name="companySize"

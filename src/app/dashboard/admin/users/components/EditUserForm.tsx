@@ -42,7 +42,7 @@ export default function EditUserForm({ initialUser }: EditUserFormProps) {
   }, [state.message, state.isSuccess]);
 
   const inputClasses = "mt-2 block w-full px-4 py-4 border border-zGrey-2 rounded-xl text-white bg-zBlack focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 [color-scheme:dark]";
-  const labelClasses = "text-[10px] text-zGrey-3 font-black uppercase tracking-[0.2em] ml-1";
+  const labelClasses = "text-[12px] text-zGrey-3 font-black uppercase tracking-[0.1em] ml-1";
 
   return (
     <form
@@ -106,7 +106,7 @@ export default function EditUserForm({ initialUser }: EditUserFormProps) {
       </div>
 
       <div className="pt-6 border-t border-zGrey-2 space-y-6">
-        <p className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest text-center italic opacity-60">
+        <p className="text-[10px] text-white font-black uppercase tracking-widest text-center italic opacity-80">
           Note: Credentials must be managed by the user via the Recovery Protocol.
         </p>
 

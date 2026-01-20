@@ -51,19 +51,20 @@ export default async function ProfilePage() {
             {/* --- BRANDED HEADER SECTION --- */}
             <header className="mb-12 border-b border-zGrey-2/30 pb-8 flex justify-between items-end">
                 <div className="flex flex-col border-l-4 border-primaryRed pl-6">
-                    <h1 className="text-5xl font-black uppercase italic tracking-tighter leading-none">
+                    <h1 className="inline-flex gap-3 text-5xl font-black uppercase tracking-tight leading-none">
                         User <span className="text-primaryRed">Profile</span>
                     </h1>
-                    <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.4em] mt-4 opacity-80">
+                    <p className="text-white text-[10px] font-black uppercase tracking-[0.4em] mt-4 opacity-80">
                         Secure Intelligence • Personal & Professional Identity
                     </p>
                 </div>
-                
+
                 <div className="hidden md:block text-right">
                     <span className="text-[9px] text-zGrey-3 font-black uppercase tracking-widest block mb-1">Internal Status</span>
-                    <span className="text-sm font-black text-primaryRed uppercase italic tracking-tighter bg-primaryRed/10 px-3 py-1 rounded-lg border border-primaryRed/20">
-                        Active {user.role}
+                    <span className="inline-flex gap-1.5 text-sm font-black text-primaryRed uppercase italic bg-primaryRed/10 px-3 py-1 rounded-lg border border-primaryRed/20">
+                        Active <span>{user.role}</span>
                     </span>
+
                 </div>
             </header>
 
@@ -94,31 +95,34 @@ export default async function ProfilePage() {
                             <div className="absolute bottom-2 right-2 w-6 h-6 bg-green-500 rounded-full border-4 border-zGrey-1 shadow-lg shadow-green-500/20" title="System Online" />
                         </div>
 
-                        <h2 className="text-3xl font-black text-white uppercase tracking-tighter leading-tight italic">
+                        <h2 className="inline-flex gap-3 text-3xl font-black text-white uppercase tracking-tighter leading-tight">
                             {firstName} <span className="text-primaryRed">{lastName}</span>
                         </h2>
-                        
+
                         <div className="w-full h-px bg-gradient-to-r from-transparent via-zGrey-2 to-transparent my-8" />
 
                         {/* Identity Metadata */}
                         <div className="w-full space-y-6 text-left">
                             <div className="flex flex-col">
-                                <span className="text-[9px] text-zGrey-3 font-black uppercase tracking-[0.2em] mb-1">System Handle</span>
-                                <span className="text-sm font-bold text-white truncate">{user.email}</span>
+                                <span className="text-[12px] text-zGrey-3 font-black uppercase tracking-[0.2em] mb-1">System Handle</span>
+                                <span className="text-md font-bold text-white tracking-wide truncate">{user.email}</span>
                             </div>
                             <div className="flex flex-col">
-                                <span className="text-[9px] text-zGrey-3 font-black uppercase tracking-[0.2em] mb-1">Duty Mobile</span>
-                                <span className="text-sm font-bold text-white font-mono tracking-widest">{user.mobile || "NOT REGISTERED"}</span>
+                                <span className="text-[12px] text-zGrey-3 font-black uppercase tracking-[0.2em] mb-1">Duty Mobile</span>
+                                <span className="text-md font-bold text-white font-mono tracking-widest">{user.mobile || "NOT REGISTERED"}</span>
                             </div>
                             <div className="flex flex-col">
-                                <span className="text-[9px] text-zGrey-3 font-black uppercase tracking-[0.2em] mb-1">Activation Date</span>
-                                <span className="text-sm font-bold text-white uppercase italic tracking-tighter">
-                                    {new Date(user.joinedAt).toLocaleDateString("en-GB", {
-                                        day: "2-digit",
-                                        month: "long",
-                                        year: "numeric",
-                                    })}
+                                <span className="text-[12px] text-zGrey-3 font-black uppercase tracking-[0.2em] mb-1">Activation Date</span>
+                                <span className="text-md font-bold text-white uppercase italic tracking-wide">
+                                    {new Date(user.joinedAt)
+                                        .toLocaleDateString("en-GB", {
+                                            day: "2-digit",
+                                            month: "long",
+                                            year: "numeric",
+                                        })
+                                        .replace(/ (\w+) /, " $1, ")}
                                 </span>
+
                             </div>
                         </div>
 
@@ -136,8 +140,8 @@ export default async function ProfilePage() {
                     </div>
 
                     {/* Security Note */}
-                    <div className="p-6 border border-dashed border-zGrey-2 rounded-2xl opacity-40">
-                        <p className="text-[8px] font-black uppercase tracking-[0.3em] text-zGrey-3 leading-relaxed">
+                    <div className="p-6 border border-dashed border-zGrey-2 rounded-2xl opacity-70">
+                        <p className="text-[8px] font-black uppercase text-center tracking-[0.3em] text-white leading-relaxed">
                             Encryption Active • Personal data is handled according to MindZed Privacy Protocol v4.0
                         </p>
                     </div>

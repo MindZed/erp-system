@@ -49,7 +49,7 @@ export default function NewUserPage() {
 
   // Updated inputClasses with pr-14 to clear space for the absolute icon
   const inputClasses = "mt-2 block w-full pl-5 pr-14 py-4 border border-zGrey-2 rounded-xl text-white bg-zBlack focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 selection:bg-primaryRed";
-  const labelClasses = "text-[10px] text-zGrey-3 font-black uppercase tracking-[0.2em] ml-1";
+  const labelClasses = "text-[12px] text-zGrey-3 font-black uppercase tracking-[0.1em] ml-1";
 
   return (
     <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center">
@@ -57,11 +57,14 @@ export default function NewUserPage() {
       {/* --- BRANDED HEADER --- */}
       <div className="w-full max-w-2xl mb-12 flex justify-between items-end border-b border-zGrey-2/30 pb-8">
         <div className="flex flex-col border-l-4 border-primaryRed pl-6">
-          <h1 className="text-5xl font-black uppercase italic tracking-tighter leading-none">
+          <h1 className="inline-flex gap-4 text-5xl font-black uppercase tracking-wide leading-none">
             Onboard <span className="text-primaryRed">User</span>
           </h1>
-          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.4em] mt-4 opacity-80">
-            Provision System Access • Assign Security Role
+          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.3em] mt-4 opacity-80">
+            Provision System Access
+          </p>
+          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.3em] mt-4 opacity-80">
+            Assign Security Role
           </p>
         </div>
 
@@ -91,12 +94,12 @@ export default function NewUserPage() {
 
           <div className="md:col-span-2">
             <label className={labelClasses}>Full Legal Name</label>
-            <input type="text" name="name" required placeholder="Alexander Sterling" className={inputClasses} />
+            <input type="text" name="name" required placeholder="Enter Full Name" className={`${inputClasses} placeholder:italic`} />
           </div>
 
           <div className="md:col-span-2">
             <label className={labelClasses}>System Login ID (Email)</label>
-            <input type="email" name="email" required placeholder="name@mindzed.com" className={inputClasses} />
+            <input type="email" name="email" required placeholder="Enter Login ID (Email)" className={`${inputClasses} placeholder:italic`} />
           </div>
 
           <div className="md:col-span-2">
@@ -167,14 +170,14 @@ export default function NewUserPage() {
           <button
             type="submit"
             disabled={isPending}
-            className="w-full bg-primaryRed text-white py-5 rounded-2xl text-xs font-black uppercase tracking-[0.3em] hover:bg-red-700 transition-all hover:scale-[1.01] shadow-xl shadow-primaryRed/20 disabled:opacity-50"
+            className="w-full bg-primaryRed text-white py-5 rounded-2xl text-xs font-black uppercase tracking-[0.2em] hover:bg-red-700 transition-all hover:scale-[1.01] shadow-xl shadow-primaryRed/20 disabled:opacity-50"
           >
             {isPending ? "Synchronizing Credentials..." : "Finalize System Onboarding"}
           </button>
         </div>
       </form>
 
-      <p className="mt-12 text-[8px] font-black uppercase tracking-[0.6em] text-zGrey-3 opacity-30 text-center">
+      <p className="mt-12 text-[10px] font-black uppercase tracking-[0.4em] text-white opacity-80 text-center">
         MindZed Security Protocol • Account Provisioning v3.2
       </p>
     </div>

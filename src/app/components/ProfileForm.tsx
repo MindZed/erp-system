@@ -49,8 +49,8 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
   }, [passState]);
 
   const isAdmin = currentUserRole === UserRole.ADMIN;
-  const inputClasses = "bg-zBlack border border-zGrey-2 rounded-xl p-4 text-sm text-white focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 selection:bg-primaryRed";
-  const labelClasses = "text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block";
+  const inputClasses = "bg-zBlack border border-zGrey-2 rounded-xl p-4 text-md text-white focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 selection:bg-primaryRed";
+  const labelClasses = "text-[13px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block";
 
   return (
     <div className="space-y-10">
@@ -117,14 +117,22 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
           )}
 
           <div className="pt-4 border-t border-zGrey-2/30 flex justify-between items-center">
-            <p className="text-[9px] text-zGrey-3 font-bold italic uppercase">Sync profile details with central directory.</p>
+            <p
+              className="text-[11px] text-zGrey-3 font-bold italic uppercase"
+              style={{ wordSpacing: "0.2em" }}
+            >
+              Sync profile details with central directory.
+            </p>
+
             <button
               type="submit"
               disabled={isProfilePending}
-              className="px-10 py-4 bg-primaryRed text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-red-700 transition-all disabled:opacity-50"
+              className="inline-flex px-10 py-4 bg-primaryRed text-white rounded-xl text-xs font-black uppercase tracking-wide hover:bg-red-700 transition-all disabled:opacity-50"
+              style={{ wordSpacing: "0.3em" }}
             >
               {isProfilePending ? "Syncing..." : "Save Profile Details"}
             </button>
+
           </div>
         </form>
       </div>
@@ -203,13 +211,14 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
           </div>
 
           <div className="pt-6 border-t border-zGrey-2/30 flex justify-between items-center">
-             <p className="text-[9px] text-zGrey-3 font-bold uppercase tracking-widest max-w-[200px]">
-                {isPassPending ? "Security synchronization in progress..." : "Authentication changes require valid current verification."}
-             </p>
-             <button
+            <p className="text-[9px] text-zGrey-3 font-bold uppercase tracking-widest max-w-[200px]">
+              {isPassPending ? "Security synchronization in progress..." : "Authentication changes require valid current verification."}
+            </p>
+            <button
               type="submit"
               disabled={isPassPending}
-              className="px-8 py-4 bg-zBlack border border-zGrey-2 hover:border-primaryRed hover:text-primaryRed text-white text-[10px] font-black uppercase tracking-widest rounded-xl transition-all disabled:opacity-50"
+              className="inline-flex px-8 py-4 bg-zBlack border border-zGrey-2 hover:border-primaryRed hover:text-primaryRed text-white text-[10px] font-black uppercase tracking-widest rounded-xl transition-all disabled:opacity-50"
+              style={{ wordSpacing: "0.3em" }}
             >
               {isPassPending ? "Processing..." : "Update Credentials"}
             </button>

@@ -39,10 +39,10 @@ export default async function EditUserPage(props: any) {
       {/* --- BRANDED HEADER --- */}
       <div className="w-full max-w-2xl mb-12 flex justify-between items-end border-b border-zGrey-2/30 pb-8">
         <div className="flex flex-col border-l-4 border-primaryRed pl-6">
-          <h1 className="text-5xl font-black uppercase italic tracking-tighter leading-none">
+          <h1 className="inline-flex gap-3 text-5xl font-black uppercase tracking-wide leading-none">
             Modify <span className="text-primaryRed">Access</span>
           </h1>
-          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.4em] mt-4 opacity-80">
+          <p className="text-white text-[12px] font-black uppercase tracking-[0.4em] mt-4 opacity-80">
             Current Subject: {firstName} {lastName}
           </p>
         </div>

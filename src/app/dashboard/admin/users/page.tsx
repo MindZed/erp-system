@@ -68,7 +68,7 @@ export default async function UsersListPage({ searchParams }: UsersListPageProps
     <div className="p-8 text-white bg-zBlack min-h-screen">
       <div className="flex justify-between items-end mb-8">
         <div>
-          <h1 className="text-3xl font-bold uppercase tracking-tighter leading-none">
+          <h1 className="inline-flex gap-3 text-3xl font-bold uppercase tracking-wide leading-none">
             User <span className="text-primaryRed">Action</span> ({users.length})
           </h1>
           <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-widest mt-2">
@@ -106,7 +106,7 @@ export default async function UsersListPage({ searchParams }: UsersListPageProps
             <tr>
               <th className="px-6 py-4 text-left">Internal Identity</th>
               <th className="px-6 py-4 text-left">Role</th>
-              <th className="px-6 py-4 text-left">Created</th>
+              <th className="px-6 py-4 text-left">Joined On</th>
               <th className="px-6 py-4 text-center">Actions</th>
             </tr>
           </thead>
@@ -124,16 +124,26 @@ export default async function UsersListPage({ searchParams }: UsersListPageProps
                           {user.name?.charAt(0) || "U"}
                         </div>
                         <div className="flex flex-col">
-                          <span className="text-sm font-black text-white uppercase tracking-tight flex items-center gap-2">
-                            {user.name} {isSelf && <span className="text-[8px] bg-primaryRed/20 text-primaryRed px-1 rounded border border-primaryRed/30">YOU</span>}
+                          <span
+                            className="inline-flex items-center gap-12 text-sm font-black text-white uppercase tracking-wide"
+                            style={{ wordSpacing: "0.2em" }}
+                          >
+                            {user.name}
+                            {isSelf && (
+                              <span className="text-[12px] bg-primaryRed/20 text-primaryRed px-1 rounded border border-primaryRed/30">
+                                YOU
+                              </span>
+                            )}
                           </span>
-                          <span className="text-[10px] text-zGrey-3 font-bold lowercase italic">{user.email}</span>
+
+
+                          <span className="text-[12px] text-zGrey-3 font-bold lowercase italic">{user.email}</span>
                         </div>
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <span className={`px-3 py-1 text-[10px] font-black rounded-full border uppercase italic ${user.role === UserRole.ADMIN ? "border-primaryRed text-primaryRed bg-primaryRed/5" :
-                          user.role === UserRole.MANAGER ? "border-blue-500 text-blue-500 bg-blue-500/5" : "border-green-500 text-green-500 bg-green-500/5"
+                      <span className={`px-3 py-1 text-[10px] font-black rounded-full border uppercase ${user.role === UserRole.ADMIN ? "border-primaryRed text-primaryRed text-center bg-primaryRed/5" :
+                        user.role === UserRole.MANAGER ? "border-blue-500 text-blue-500 bg-blue-500/5" : "border-green-500 text-green-500 bg-green-500/5"
                         }`}>
                         {user.role}
                       </span>

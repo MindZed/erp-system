@@ -1,103 +1,120 @@
+// src/app/dashboard/projects/archive/page.tsx
+
 import { getArchivedProjects } from "@/actions/project.actions";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
 import RestoreProjectButton from "@/app/components/crud/RestoreProjectButton";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
+import MindzedTableControls from "@/app/components/MindzedTableControls";
 
-export default async function ProjectArchivePage() {
+interface ArchivePageProps {
+  searchParams: Promise<{
+    search?: string;
+  }>;
+}
+
+export default async function ProjectArchivePage({ searchParams }: ArchivePageProps) {
+  const { search } = await searchParams;
+
   const session = await auth();
   const currentUserId = session?.user?.id;
   const currentRole = (session?.user as any)?.role as UserRole;
+  const isAdmin = currentRole === UserRole.ADMIN;
 
-  const archivedProjects = await getArchivedProjects();
+  // Only pass search now
+  const archivedProjects = await getArchivedProjects({ search });
 
   return (
-    <div className="px-8 text-white bg-zBlack min-h-screen">
-      <div className="flex justify-between items-center mb-6">
+    <div className="p-8 text-white bg-zBlack min-h-screen">
+      {/* HEADER SECTION */}
+      <div className="flex justify-between items-end mb-10">
         <div>
-          <h1 className="text-3xl font-bold uppercase">Project Archives</h1>
-          <p className="text-gray-400 text-sm italic">Review and manage archived records.</p>
+          <h1 className="text-3xl font-black uppercase leading-none">
+            Project <span className="text-zGrey-3">Archive</span>
+          </h1>
+          <p className="text-zGrey-3 text-[12px] font-black uppercase tracking-widest mt-2 italic">
+            Search name, client, or reason for extraction.
+          </p>
         </div>
         <Link
           href="/dashboard/projects"
-          className="bg-zGrey-2 text-xs py-2 px-4 rounded-xl hover:bg-zGrey-3 transition border border-zGrey-3"
+          className="bg-zGrey-1 border border-zGrey-2 text-[10px] text-zGrey-3 py-3.5 px-6 rounded-xl hover:bg-zGrey-2 hover:text-white transition-all font-black uppercase tracking-widest"
         >
-          ← Back to Projects
+          ← Back to Live Projects
         </Link>
       </div>
 
-      <div className="bg-zGrey-1 shadow overflow-hidden sm:rounded-lg">
+      {/* --- SINGLE ROW SEARCH SECTION --- */}
+      <div className="mb-10 bg-zGrey-1/20 p-6 rounded-[2.5rem] border border-zGrey-2/50">
+        <div className="w-full">
+          <MindzedTableControls
+            placeholder="Search by Project, Client, or Archive Reason..."
+            filterKey="archive_search" // dummy key as we use 'search' param
+            searchWidth="w-full" // Make it full width for better readability
+            options={[]}
+            showReset={true}
+          />
+        </div>
+      </div>
+
+      {/* ARCHIVE TABLE */}
+      <div className="bg-zGrey-1 shadow-2xl overflow-hidden rounded-2xl border border-zGrey-2">
         {archivedProjects.length === 0 ? (
-          <p className="p-10 text-center text-gray-500">The archive is currently empty.</p>
+          <div className="p-20 text-center text-zGrey-3 text-xs font-black uppercase italic tracking-widest">
+            {search ? `No records found for "${search}"` : "The archive is currently empty."}
+          </div>
         ) : (
           <table className="min-w-full divide-y divide-zGrey-2">
-            <thead className="bg-zGrey-2 text-white uppercase tracking-wider text-xs">
+            <thead className="bg-zBlack/50 text-zGrey-3 uppercase tracking-widest text-[12px] font-black">
               <tr>
-                <th className="px-6 py-3 text-left font-medium">Project Name</th>
-                <th className="px-6 py-3 text-left font-medium">Client</th>
-                <th className="px-6 py-3 text-left font-medium">Archived Date</th>
-                <th className="px-6 py-3 text-left font-medium">Reason</th>
-                <th className="px-6 py-3 text-center font-medium">Actions</th>
+                <th className="px-6 py-4 text-left">Project Identity</th>
+                <th className="px-6 py-4 text-left">Lead Entity</th>
+                <th className="px-6 py-4 text-left">Archived Date</th>
+                <th className="px-6 py-4 text-left">Extraction Reason</th>
+                <th className="px-6 py-4 text-center">Operations</th>
               </tr>
             </thead>
-            <tbody className="bg-zGrey-1 divide-y divide-zGrey-2">
+            <tbody className="divide-y divide-zGrey-2/30">
               {archivedProjects.map((project) => {
-                // ✅ RBAC Logic
-                const isAdmin = currentRole === UserRole.ADMIN;
-                const isProjectManager = project.manager.id === currentUserId;
-                const canRestore = isAdmin || isProjectManager;
+                const canRestore = isAdmin || project.managerId === currentUserId;
 
                 return (
-                  <tr key={project.id} className="opacity-80 hover:opacity-100 transition">
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-semibold">
-                      {/* ✅ ADMIN ONLY: Clickable link to check details before permanent deletion */}
+                  <tr key={project.id} className="hover:bg-zBlack/20 transition-colors opacity-70 hover:opacity-100 group">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-black uppercase tracking-wide">
                       {isAdmin ? (
-                        <Link
-                          href={`/dashboard/projects/${project.id}`}
-                          className="text-white hover:text-primaryRed hover:font-bold transition"
-                        >
+                        <Link href={`/dashboard/projects/${project.id}`} className="text-white group-hover:text-primaryRed transition-colors">
                           {project.name}
                         </Link>
                       ) : (
-                        // Managers see plain text
                         <span className="text-white">{project.name}</span>
                       )}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-normal text-gray-400">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-bold text-zGrey-3 uppercase">
                       {project.client.name}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm font-normal">
-                      {project.deletedAt
-                        ? new Date(project.deletedAt).toLocaleDateString("en-GB")
-                        : "N/A"}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-zGrey-3">
+                      {project.deletedAt ? new Date(project.deletedAt).toLocaleDateString("en-GB") : "N/A"}
                     </td>
-                    <td
-                      className="px-6 py-4 text-sm font-light text-gray-400 italic max-w-xs truncate"
-                      title={project.deleteReason || ""}
-                    >
-                      {project.deleteReason || "N/A"}
+                    <td className="px-6 py-4 text-[11px] text-zGrey-3 italic font-medium max-w-xs truncate" title={project.deleteReason || ""}>
+                      {project.deleteReason || "No reason provided"}
                     </td>
-
-                    <td className="px-6 py-4 whitespace-nowrap text-center text-sm font-medium">
-                      <div className="flex justify-center items-center space-x-2">
-                        {/* 1. RESTORE BUTTON: Admin OR the specific Project Manager */}
+                    <td className="px-6 py-4 whitespace-nowrap text-center">
+                      <div className="flex justify-center items-center gap-3">
                         {canRestore ? (
                           <RestoreProjectButton projectId={project.id} />
                         ) : (
-                          <span className="text-[10px] text-zGrey-3 uppercase">View Only</span>
+                          <span className="text-[9px] font-black uppercase text-zGrey-2">Access Denied</span>
                         )}
-
-                        {/* 2. PERMANENT DELETE: ADMIN ONLY */}
                         {isAdmin && (
                           <>
-                            <span className="text-gray-600">|</span>
+                            <span className="text-zGrey-2">|</span>
                             <DeleteTargetButton
                               targetId={project.id}
                               target="project"
                               targetName={project.name}
-                              isPermanent={true} // ✅ THIS TRIGGERS THE DANGER POPUP
-                              className="p-1 bg-zGrey-2 rounded-md hover:bg-zGrey-3/50 text-xs"
+                              isPermanent={true}
+                              className="p-2 bg-zBlack border border-zGrey-2 rounded-lg hover:bg-red-900/50 transition-all text-white"
                             />
                           </>
                         )}

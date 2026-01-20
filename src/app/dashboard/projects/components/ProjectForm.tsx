@@ -8,9 +8,9 @@ import { updateProject, createProject } from "@/actions/project.actions";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
-import { 
-  MaterialSymbolsArrowBackRounded, 
-  MindzedCalendarIcon 
+import {
+  MaterialSymbolsArrowBackRounded,
+  MindzedCalendarIcon
 } from "@/app/components/Svgs/svgs";
 
 // --- INTERFACES ---
@@ -57,7 +57,7 @@ export default function ProjectForm({
 }: ProjectFormProps) {
   const searchParams = useSearchParams();
   const isEdit = !!initialProject;
-  
+
   const preSelectedClientId = searchParams.get("clientId");
 
   const actionWithId = isEdit
@@ -78,8 +78,8 @@ export default function ProjectForm({
   const defaultManagerId = isEdit
     ? initialProject.managerId
     : isManager
-    ? currentUser.id
-    : "";
+      ? currentUser.id
+      : "";
 
   const formatDate = (date: string | null | undefined): string => {
     if (!date) return "";
@@ -101,7 +101,7 @@ export default function ProjectForm({
     [&::-webkit-calendar-picker-indicator]:cursor-pointer
     [&::-webkit-calendar-picker-indicator]:z-10
   `;
-  
+
   const labelClasses = "text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-1 block";
 
   return (
@@ -109,15 +109,16 @@ export default function ProjectForm({
       {/* --- BRANDED HEADER --- */}
       <div className="w-full max-w-4xl mb-10 flex justify-between items-end border-b border-zGrey-2/30 pb-6">
         <div className="flex flex-col border-l-4 border-primaryRed pl-6">
-          <h1 className="text-4xl font-black uppercase italic tracking-tighter leading-none text-white">
-            {isEdit ? "Update" : "Initialize"}{" "}
+          <h1 className="inline-flex items-center gap-5 text-5xl font-black uppercase leading-none text-white">
+            <span>{isEdit ? "Update" : "Initialize"}</span>
             <span className="text-primaryRed">
               {isEdit ? initialProject.name : "Project"}
             </span>
           </h1>
-          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.4em] mt-3">
-            {isEdit 
-              ? "Modifying Lifecycle & Operational Parameters" 
+
+          <p className="text-zGrey-3 text-[12px] font-black uppercase tracking-[0.3em] mt-3">
+            {isEdit
+              ? "Modifying Lifecycle & Operational Parameters"
               : "Setup Scope, Stakeholders, and Project Leadership"}
           </p>
         </div>
@@ -138,7 +139,7 @@ export default function ProjectForm({
       >
         {/* IDENTITY SECTION */}
         <div>
-          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
+          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
             Project Identity
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -149,11 +150,11 @@ export default function ProjectForm({
 
             <div>
               <label htmlFor="clientId" className={labelClasses}>Client / Lead</label>
-              <select 
-                id="clientId" 
-                name="clientId" 
-                required 
-                defaultValue={initialProject?.clientId || preSelectedClientId || ""} 
+              <select
+                id="clientId"
+                name="clientId"
+                required
+                defaultValue={initialProject?.clientId || preSelectedClientId || ""}
                 className={inputClasses}
               >
                 <option value="" className="bg-zGrey-1">Select Client</option>
@@ -177,7 +178,7 @@ export default function ProjectForm({
 
         {/* ROADMAP SECTION */}
         <div>
-          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
+          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
             Lifecycle & Roadmap
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -194,12 +195,12 @@ export default function ProjectForm({
             <div className="relative group">
               <label htmlFor="startDate" className={labelClasses}>Activation Date</label>
               <div className="relative">
-                <input 
-                  type="date" 
-                  id="startDate" 
-                  name="startDate" 
-                  defaultValue={formatDate(initialProject?.startDate)} 
-                  className={inputClasses} 
+                <input
+                  type="date"
+                  id="startDate"
+                  name="startDate"
+                  defaultValue={formatDate(initialProject?.startDate)}
+                  className={inputClasses}
                 />
                 <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-primaryRed group-focus-within:opacity-100 transition-all pointer-events-none">
                   <MindzedCalendarIcon className="h-5 w-5" />
@@ -211,12 +212,12 @@ export default function ProjectForm({
             <div className="relative group">
               <label htmlFor="endDate" className={labelClasses}>Target Completion</label>
               <div className="relative">
-                <input 
-                  type="date" 
-                  id="endDate" 
-                  name="endDate" 
-                  defaultValue={formatDate(initialProject?.endDate)} 
-                  className={inputClasses} 
+                <input
+                  type="date"
+                  id="endDate"
+                  name="endDate"
+                  defaultValue={formatDate(initialProject?.endDate)}
+                  className={inputClasses}
                 />
                 <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-primaryRed group-focus-within:opacity-100 transition-all pointer-events-none">
                   <MindzedCalendarIcon className="h-5 w-5" />
@@ -228,7 +229,7 @@ export default function ProjectForm({
 
         {/* SCOPE SECTION */}
         <div>
-          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
+          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
             Project Scope & Narrative
           </h3>
           <div className="space-y-6">
@@ -240,7 +241,7 @@ export default function ProjectForm({
             {isEdit && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-zBlack/40 rounded-2xl border border-zGrey-2/50">
                 <div className="md:col-span-2 mb-2">
-                   <p className="text-[9px] font-black text-primaryRed uppercase tracking-[0.3em]">Lifecycle Updates</p>
+                  <p className="text-[9px] font-black text-primaryRed uppercase tracking-[0.3em]">Lifecycle Updates</p>
                 </div>
                 <div>
                   <label htmlFor="status" className={labelClasses}>Current Status</label>
@@ -261,11 +262,11 @@ export default function ProjectForm({
 
         {/* FOOTER ACTIONS */}
         <div className="pt-8 border-t border-zGrey-2 flex flex-col md:flex-row gap-6 items-center justify-between">
-           <Link href="/dashboard/projects" className="text-[10px] font-black uppercase tracking-[0.3em] text-zGrey-3 hover:text-white transition-all">
-             Discard Changes
-           </Link>
-           
-           <button
+          <Link href="/dashboard/projects" className="text-[12px] font-black uppercase tracking-[0.2em] text-zGrey-3 hover:text-white transition-all">
+            Discard Changes
+          </Link>
+
+          <button
             type="submit"
             disabled={isPending}
             className="w-full md:w-auto px-16 py-5 bg-primaryRed text-white rounded-2xl text-xs font-black uppercase tracking-[0.3em] hover:bg-red-700 transition-all disabled:opacity-50 shadow-xl shadow-primaryRed/20"

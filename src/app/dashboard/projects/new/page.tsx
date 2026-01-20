@@ -51,8 +51,8 @@ export default async function NewProjectPage() {
       </div>
 
       {/* SYSTEM FOOTER */}
-      <div className="mt-16 text-center opacity-20 pb-10">
-        <p className="text-[9px] font-black uppercase tracking-[0.5em] text-zGrey-3">
+      <div className="mt-16 text-center opacity-70 pb-10">
+        <p className="text-[10px] font-black uppercase tracking-[0.5em] text-zGrey-3">
           MindZed Enterprise Architecture • Project Module v2.0
         </p>
       </div>

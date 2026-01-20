@@ -34,11 +34,11 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
   const whereClause: any = {
     isArchived: false,
     AND: [
-      userRole === UserRole.EMPLOYEE 
+      userRole === UserRole.EMPLOYEE
         ? { tasks: { some: { members: { some: { userId } } } } }
         : userRole === UserRole.MANAGER
-        ? { OR: [{ managerId: userId }, { tasks: { some: { members: { some: { userId } } } } }] }
-        : {},
+          ? { OR: [{ managerId: userId }, { tasks: { some: { members: { some: { userId } } } } }] }
+          : {},
       priority ? { priority: priority as Priority } : {},
       status ? { status: status as ProjectStatus } : {},
       search ? {
@@ -75,45 +75,63 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
     URGENT: "border-primaryRed text-primaryRed bg-primaryRed/10 shadow-[0_0_8px_rgba(237,28,36,0.2)]",
   };
 
-  const filterLabelClass = "text-[9px] text-zGrey-3 font-black uppercase tracking-widest italic text-right min-w-[70px]";
+  const filterLabelClass = "inline-flex gap-2 text-[9px] text-zGrey-3 font-black uppercase tracking-widest italic text-right min-w-[70px]";
 
   return (
     <div className="p-8 text-white bg-zBlack min-h-screen">
       <div className="flex justify-between items-end mb-8">
         <div>
-          <h1 className="text-3xl font-black uppercase tracking-tighter leading-none">
-            Project <span className="text-primaryRed">Action</span> ({projects.length})
+          <h1 className="inline-flex items-center gap-2 text-3xl font-black uppercase leading-none">
+            Project
+            <span className="text-primaryRed">Action</span>
+            <span className="text-zGrey-3 text-3xl">({projects.length})</span>
           </h1>
-          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-widest mt-2 italic">
+
+          <p className="text-zGrey-3 text-[12px] font-black uppercase tracking-widest mt-2 italic">
             Tactical Execution & Deliverable Tracking
           </p>
         </div>
-        {isManagerOrAdmin && (
-          <Link href="/dashboard/projects/new" className="bg-primaryRed text-[10px] text-white py-3.5 px-6 rounded-xl hover:bg-red-700 transition-all font-black uppercase tracking-widest flex items-center gap-2">
-            <BasilAdd className="h-5 w-5" /> Initialize Project
-          </Link>
-        )}
+
+        {/* TOP ACTION GROUP */}
+        <div className="flex items-center gap-3">
+          {isManagerOrAdmin && (
+            <>
+              <Link 
+                href="/dashboard/projects/archive" 
+                className="bg-zGrey-1 border border-zGrey-2 text-[10px] text-zGrey-3 py-3.5 px-6 rounded-xl hover:bg-zGrey-2 hover:text-white transition-all font-black uppercase tracking-widest flex items-center gap-2"
+              >
+                View Archive
+              </Link>
+              <Link 
+                href="/dashboard/projects/new" 
+                className="bg-primaryRed text-[10px] text-white py-3.5 px-6 rounded-xl hover:bg-red-700 transition-all font-black uppercase tracking-widest flex items-center gap-2"
+              >
+                <BasilAdd className="h-5 w-5" /> Initialize Project
+              </Link>
+            </>
+          )}
+        </div>
       </div>
 
       {/* --- HORIZONTAL FILTER SECTION --- */}
       <div className="flex flex-col lg:flex-row gap-8 mb-10 bg-zGrey-1/20 p-6 rounded-[2.5rem] border border-zGrey-2/50 items-center justify-between">
-        
-        {/* LEFT: SEARCH BAR (Fixed at 400px for this page) */}
+
+        {/* LEFT: SEARCH BAR */}
         <div className="w-full lg:w-[600px] shrink-0">
-          <MindzedTableControls 
-            placeholder="Search projects..." 
-            filterKey="priority" 
-            searchWidth="md:w-full" // Override default for this specific container
+          <MindzedTableControls
+            placeholder="Search projects..."
+            filterKey="priority"
+            searchWidth="md:w-full"
             options={[]}
             showReset={true}
           />
         </div>
 
-        {/* RIGHT: FILTERS (Stacked and right-aligned) */}
+        {/* RIGHT: FILTERS */}
         <div className="flex-1 flex flex-col gap-4 w-full items-end">
           <div className="flex items-center gap-4">
             <span className={filterLabelClass}>Priority</span>
-            <MindzedTableControls 
+            <MindzedTableControls
               filterKey="priority"
               hideSearch={true}
               options={[
@@ -127,7 +145,7 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
 
           <div className="flex items-center gap-4">
             <span className={filterLabelClass}>Status</span>
-            <MindzedTableControls 
+            <MindzedTableControls
               filterKey="status"
               hideSearch={true}
               options={[
@@ -147,7 +165,7 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
       {/* TABLE SECTION */}
       <div className="bg-zGrey-1 shadow-2xl overflow-hidden rounded-2xl border border-zGrey-2">
         <table className="min-w-full divide-y divide-zGrey-2">
-          <thead className="bg-zBlack/50 text-zGrey-3 uppercase tracking-widest text-[10px] font-black">
+          <thead className="bg-zBlack/50 text-zGrey-3 uppercase tracking-widest text-[12px] font-black">
             <tr>
               <th className="px-6 py-4 text-left">Project</th>
               <th className="px-6 py-4 text-left">Client / Lead</th>
@@ -160,29 +178,40 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
           <tbody className="divide-y divide-zGrey-2/30">
             {projects.length > 0 ? projects.map((project) => (
               <tr key={project.id} className="hover:bg-zBlack/20 transition-colors group">
-                <td className="px-6 py-4 whitespace-nowrap italic">
+                <td className="px-6 py-4 whitespace-nowrap">
                   <div className="flex flex-col">
-                    <Link href={`/dashboard/projects/${project.id}`} className="text-sm font-black text-white uppercase tracking-tight group-hover:text-primaryRed transition-colors">
+                    <Link
+                      href={`/dashboard/projects/${project.id}`}
+                      className="text-md font-black text-white uppercase tracking-wide group-hover:text-primaryRed transition-colors"
+                      style={{ wordSpacing: "0.2em" }}
+                    >
                       {project.name}
                     </Link>
-                    <span className="text-[9px] text-zGrey-3 font-bold mt-1 opacity-60">
+
+                    <span className="text-[11px] text-zGrey-3 font-bold mt-1 opacity-60">
                       Due: {project.endDate ? new Date(project.endDate).toLocaleDateString("en-GB", { day: '2-digit', month: 'short' }) : "---"}
                     </span>
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap">
-                   <div className="flex flex-col text-xs font-bold text-white uppercase tracking-tight">
-                    <span>{project.client.name}</span>
-                    <span className="text-[10px] text-zGrey-3 opacity-50 italic font-medium lowercase">mgr: {project.manager.name}</span>
+                  <div className="inline-flex gap-1 flex-col text-sm font-bold text-white uppercase tracking-wide">
+                    <span style={{ wordSpacing: "0.2em" }}>
+                      {project.client.name}
+                    </span>
+
+                    <span className="text-[12px] text-zGrey-3 opacity-70 italic font-medium lowercase">
+                      manager: {project.manager.name}
+                    </span>
                   </div>
+
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-center">
-                  <span className={`px-3 py-1 text-[9px] font-black rounded-full border uppercase italic ${statusStyles[project.status]}`}>
+                  <span className={`px-3 py-1 text-[11px] font-black rounded-full border tracking-wider uppercase italic ${statusStyles[project.status]}`}>
                     {project.status.replace("_", " ")}
                   </span>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-center">
-                  <span className={`px-3 py-1 text-[9px] font-black rounded-full border uppercase italic ${priorityStyles[project.priority]}`}>
+                  <span className={`px-3 py-1 text-[11px] font-black rounded-full border tracking-wider uppercase italic ${priorityStyles[project.priority]}`}>
                     {project.priority}
                   </span>
                 </td>
@@ -191,7 +220,7 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
                     <div className="w-24 bg-zBlack border border-zGrey-2 rounded-full h-1.5 overflow-hidden mb-1">
                       <div className="bg-primaryRed h-full shadow-[0_0_8px_rgba(237,28,36,0.5)]" style={{ width: `${project.progress}%` }}></div>
                     </div>
-                    <span className="text-[10px] font-black text-zGrey-3 font-mono">{project.progress}%</span>
+                    <span className="text-[12px] font-black text-zGrey-3 font-mono">{project.progress}%</span>
                   </div>
                 </td>
                 <td className="px-6 py-4 whitespace-nowrap text-center">

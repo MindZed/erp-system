@@ -53,7 +53,7 @@ export default function NewClientPage() {
           
           {/* Person Name (Primary Identity) */}
           <div className="md:col-span-2">
-            <label htmlFor="name" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
+            <label htmlFor="name" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
               Contact Person Name <span className="text-primaryRed">*</span>
             </label>
             <input
@@ -68,7 +68,7 @@ export default function NewClientPage() {
 
           {/* Company Name (Organizational Association) */}
           <div className="md:col-span-2">
-            <label htmlFor="companyName" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
+            <label htmlFor="companyName" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
               Associated Company Name
             </label>
             <input
@@ -82,7 +82,7 @@ export default function NewClientPage() {
 
           {/* Contact Email Field */}
           <div>
-            <label htmlFor="contactEmail" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
+            <label htmlFor="contactEmail" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
               Direct Email
             </label>
             <input
@@ -96,7 +96,7 @@ export default function NewClientPage() {
 
           {/* Contact Number Field */}
           <div>
-            <label htmlFor="phone" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
+            <label htmlFor="phone" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
               Phone Number
             </label>
             <input
@@ -110,7 +110,7 @@ export default function NewClientPage() {
 
           {/* Status Field */}
           <div className="md:col-span-2">
-            <label htmlFor="status" className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
+            <label htmlFor="status" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block">
               Initial Status
             </label>
             <select
@@ -118,7 +118,7 @@ export default function NewClientPage() {
               name="status"
               required
               defaultValue={ClientStatus.ACTIVE}
-              className="w-full bg-zBlack border border-zGrey-2 rounded-xl p-4 text-sm text-white focus:border-primaryRed outline-none transition-all appearance-none cursor-pointer"
+              className="mt-2 block w-full pl-5 pr-14 py-4 border border-zGrey-2 rounded-xl text-white bg-zBlack focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 selection:bg-primaryRed"
             >
               {Object.values(ClientStatus).map((status) => (
                 <option key={status} value={status} className="bg-zGrey-1">
