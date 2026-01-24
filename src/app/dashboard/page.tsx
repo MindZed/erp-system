@@ -125,7 +125,7 @@ export default async function DashboardPage() {
     return (
         <div className="p-8 bg-zBlack min-h-screen text-white">
             <header className="mb-8">
-                <h1 className="text-4xl font-black uppercase italic inline-flex gap-3">
+                <h1 className="text-4xl font-black uppercase inline-flex gap-3">
                     <span>System</span>
                     <span className="text-primaryRed">Control</span>
                 </h1>

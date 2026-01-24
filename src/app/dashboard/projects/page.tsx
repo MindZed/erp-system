@@ -87,7 +87,7 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
             <span className="text-zGrey-3 text-3xl">({projects.length})</span>
           </h1>
 
-          <p className="text-zGrey-3 text-[12px] font-black uppercase tracking-widest mt-2 italic">
+          <p className="text-zGrey-3 text-[12px] font-black uppercase tracking-widest mt-2">
             Tactical Execution & Deliverable Tracking
           </p>
         </div>

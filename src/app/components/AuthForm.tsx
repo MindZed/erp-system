@@ -53,7 +53,7 @@ export default function AuthForm({ isSignUp = false, onSubmit }: AuthFormProps) 
           id="email"
           name="email"
           required
-          placeholder="ENTER REGISTERED EMAIL"
+          placeholder="Enter Registered Email"
           className={inputClasses}
         />
       </div>

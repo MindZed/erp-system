@@ -71,7 +71,7 @@ export default async function UsersListPage({ searchParams }: UsersListPageProps
           <h1 className="inline-flex gap-3 text-3xl font-bold uppercase tracking-wide leading-none">
             User <span className="text-primaryRed">Action</span> ({users.length})
           </h1>
-          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-widest mt-2">
+          <p className="text-zGrey-3 text-[12px] font-black uppercase tracking-widest mt-2">
             System Access & Hierarchy Control
           </p>
         </div>

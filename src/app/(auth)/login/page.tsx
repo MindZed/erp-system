@@ -82,7 +82,7 @@ export default function LoginPage() {
           <h2 className="text-4xl font-black tracking-wide text-white">
             Mind<span className="text-primaryRed">Zed</span>
           </h2>
-          <div className="mt-2 flex items-center justify-center gap-2 text-[9px] font-black uppercase tracking-[0.4em] text-gray-500 italic">
+          <div className="mt-2 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.4em] text-gray-500">
             <span className="h-[1px] w-8 bg-white/10"></span>
             ERP Access Portal
             <span className="h-[1px] w-8 bg-white/10"></span>
@@ -102,7 +102,7 @@ export default function LoginPage() {
           <div className="mt-8 flex items-center justify-between px-2">
             <button 
               type="button"
-              className="text-[9px] font-black uppercase tracking-widest text-gray-500 transition-colors hover:text-white"
+              className="cursor-pointer text-[10px] font-black uppercase tracking-widest text-gray-500 transition-colors hover:text-white"
             >
               Forgot Password?
             </button>
