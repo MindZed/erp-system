@@ -37,7 +37,7 @@ export default function AuthForm({ isSignUp = false, onSubmit }: AuthFormProps) 
             id="name"
             name="name"
             required
-            placeholder="ENTER FULL NAME"
+            placeholder="Enter Full Name"
             className={inputClasses}
           />
         </div>
@@ -83,7 +83,7 @@ export default function AuthForm({ isSignUp = false, onSubmit }: AuthFormProps) 
           active:scale-[0.98]
         "
       >
-        {isSignUp ? 'Generate Account' : 'Authorize Entry'}
+        {isSignUp ? 'Create Account' : 'Authorize Entry'}
       </button>
     </form>
   );
