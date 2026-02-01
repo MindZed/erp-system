@@ -40,6 +40,7 @@ export default function LoginPage() {
   if (status === 'loading') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zBlack text-primaryRed">
+      <div className="flex min-h-screen items-center justify-center bg-zBlack text-primaryRed">
         <div className="flex flex-col items-center gap-4">
           <div className="h-12 w-12 animate-spin rounded-full border-4 border-white/10 border-t-primaryRed"></div>
           <p className="text-[10px] font-black uppercase tracking-[0.3em] animate-pulse">Initializing System...</p>
@@ -52,6 +53,8 @@ export default function LoginPage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zBlack p-4">
         <div className="w-full max-w-sm rounded-[2rem] border border-white/10 bg-zGrey-1 p-8 text-center shadow-2xl">
+      <div className="flex min-h-screen items-center justify-center bg-zBlack p-4">
+        <div className="w-full max-w-sm rounded-[2rem] border border-white/10 bg-zGrey-1 p-8 text-center shadow-2xl">
           <div className="mb-6 flex justify-center text-primaryRed">
             <RiShieldKeyholeLine className="text-5xl" />
           </div>
@@ -59,6 +62,7 @@ export default function LoginPage() {
           <p className="mb-8 text-xs font-medium text-zGrey-3">Logged in as: {session.user?.email}</p>
 
           <div className="flex flex-col gap-3">
+            <Link href="/dashboard" className="rounded-xl bg-white py-4 text-[10px] font-black uppercase tracking-widest text-zBlack transition-all hover:bg-gray-200">
             <Link href="/dashboard" className="rounded-xl bg-white py-4 text-[10px] font-black uppercase tracking-widest text-zBlack transition-all hover:bg-gray-200">
               Return to Command Center
             </Link>
@@ -72,6 +76,9 @@ export default function LoginPage() {
   }
 
   return (
+    <div className="relative flex min-h-screen items-center justify-center bg-zBlack px-4 overflow-hidden">
+      {/* Dynamic Background Blurs - Now identical to Register page */}
+      <div className="absolute top-[-10%] left-[-10%] h-[40%] w-[40%] rounded-full bg-primaryRed/5 blur-[120px]"></div>
     <div className="relative flex min-h-screen items-center justify-center bg-zBlack px-4 overflow-hidden">
       {/* Dynamic Background Blurs - Now identical to Register page */}
       <div className="absolute top-[-10%] left-[-10%] h-[40%] w-[40%] rounded-full bg-primaryRed/5 blur-[120px]"></div>
@@ -91,10 +98,13 @@ export default function LoginPage() {
 
         {/* Form Container - Consistent glassmorphism */}
         <div className="rounded-[2.5rem] border border-white/10 bg-white/[0.02] p-8 backdrop-blur-xl shadow-2xl">
+        {/* Form Container - Consistent glassmorphism */}
+        <div className="rounded-[2.5rem] border border-white/10 bg-white/[0.02] p-8 backdrop-blur-xl shadow-2xl">
           <AuthForm onSubmit={handleLogin} />
 
           {error && (
             <div className="mt-4 flex items-center gap-2 rounded-xl border border-primaryRed/20 bg-primaryRed/10 p-3 text-[10px] font-bold uppercase text-primaryRed italic">
+              <RiInformationLine width={18} height={18} />
               <RiInformationLine width={18} height={18} />
               {error}
             </div>
@@ -104,15 +114,18 @@ export default function LoginPage() {
             <button
               type="button"
               className="cursor-pointer text-[10px] font-black uppercase tracking-widest text-zGrey-3 transition-colors hover:text-white"
+              className="cursor-pointer text-[10px] font-black uppercase tracking-widest text-zGrey-3 transition-colors hover:text-white"
             >
               Forgot Password?
             </button>
+            {/*<Link href="/register" className="cursor-pointer text-[10px] font-black uppercase tracking-widest text-zGrey-3 transition-colors hover:text-white">
             {/*<Link href="/register" className="cursor-pointer text-[10px] font-black uppercase tracking-widest text-zGrey-3 transition-colors hover:text-white">
               Request Access
             </Link>*/}
           </div>
         </div>
 
+        <p className="mt-10 text-center text-[10px] font-medium uppercase tracking-[0.2em] text-zGrey-3 opacity-50">
         <p className="mt-10 text-center text-[10px] font-medium uppercase tracking-[0.2em] text-zGrey-3 opacity-50">
           Secured Tactical Environment &copy; 2026 MindZed Systems
         </p>
