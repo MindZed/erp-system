@@ -1,14 +1,12 @@
-// mindzed/erp-system/erp/src/app/dashboard/admin/users/components/EditUserForm.tsx
+// src/app/dashboard/admin/users/components/EditUserForm.tsx
 
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { UserRole } from "@prisma/client";
-// Import the update action from the actions file
 import { updateUser } from "@/actions/admin/user.actions";
+import toast from "react-hot-toast";
 
-
-// Define the shape of the user data passed from the Server Component
 interface UserData {
   id: string;
   name: string | null;
@@ -16,13 +14,11 @@ interface UserData {
   role: UserRole;
 }
 
-// FIX: Define the ActionState structure explicitly to match the action's contract
 interface ActionState {
   message: string;
   isSuccess: boolean;
 }
 
-// FIX: Initialize state with the correct full structure
 const initialState: ActionState = { 
   message: "",
   isSuccess: false,
@@ -33,107 +29,95 @@ interface EditUserFormProps {
 }
 
 export default function EditUserForm({ initialUser }: EditUserFormProps) {
-
-  // FIX: Cast updateUser to the expected (state, formData) => Promise<State> signature
-  const [state, dispatch] = useActionState(
+  const [state, dispatch, isPending] = useActionState(
     updateUser as (prevState: ActionState, formData: FormData) => Promise<ActionState>, 
     initialState
   );
 
+  useEffect(() => {
+    if (state.message) {
+      if (state.isSuccess) toast.success(state.message);
+      else toast.error(state.message);
+    }
+  }, [state.message, state.isSuccess]);
+
+  const inputClasses = "mt-2 block w-full px-4 py-4 border border-zGrey-2 rounded-xl text-white bg-zBlack focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 [color-scheme:dark]";
+  const labelClasses = "text-[12px] text-zGrey-3 font-black uppercase tracking-[0.1em] ml-1";
+
   return (
     <form
       action={dispatch}
-      className="space-y-4 max-w-lg bg-zGrey-1 p-6 rounded-lg shadow w-1/2"
+      className="w-full max-w-2xl bg-zGrey-1 p-10 rounded-[2.5rem] border border-zGrey-2 shadow-2xl space-y-8"
     >
-      {/* Hidden Field for User ID - Essential for the Server Action to identify the user */}
       <input type="hidden" name="id" value={initialUser.id} />
+      <input type="hidden" name="email" value={initialUser.email || ""} />
 
-      {/* Display Success/Error Message */}
-      {state.message && (
-        <p
-          className={`mb-4 p-3 rounded ${
-            // Use state.isSuccess flag to determine color
-            state.isSuccess
-              ? "bg-green-100 text-green-700"
-              : "bg-red-100 text-red-700"
-          }`}
-        >
-          {state.message}
+      {/* Identity Section */}
+      <div className="space-y-6">
+        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primaryRed mb-4 border-b border-zGrey-2 pb-2">
+            System Identity
+        </h3>
+        
+        <div>
+          <label htmlFor="name" className={labelClasses}>Full Legal Name</label>
+          <input
+            type="text"
+            id="name"
+            name="name"
+            required
+            defaultValue={initialUser.name || ""}
+            className={inputClasses}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="email" className={labelClasses}>Email (Fixed Login ID)</label>
+          <input
+            type="email"
+            id="email"
+            defaultValue={initialUser.email || ""}
+            disabled
+            className={`${inputClasses} opacity-50 cursor-not-allowed border-dashed`}
+          />
+        </div>
+      </div>
+
+      {/* Access Section */}
+      <div className="space-y-6">
+        <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primaryRed mb-4 border-b border-zGrey-2 pb-2">
+            Authorization Level
+        </h3>
+        <div>
+          <label htmlFor="role" className={labelClasses}>Security Tier</label>
+          <select
+            id="role"
+            name="role"
+            required
+            defaultValue={initialUser.role}
+            className={inputClasses}
+          >
+            {Object.values(UserRole).map((role) => (
+              <option className="bg-zGrey-1" key={role} value={role}>
+                {role.charAt(0) + role.slice(1).toLowerCase()}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      <div className="pt-6 border-t border-zGrey-2 space-y-6">
+        <p className="text-[10px] text-white font-black uppercase tracking-widest text-center italic opacity-80">
+          Note: Credentials must be managed by the user via the Recovery Protocol.
         </p>
-      )}
 
-      {/* Name Field */}
-      <div>
-        <label
-          htmlFor="name"
-          className="block text-sm font-medium text-white"
+        <button
+          type="submit"
+          disabled={isPending}
+          className="w-full bg-primaryRed text-white py-5 rounded-2xl text-xs font-black uppercase tracking-[0.3em] hover:bg-red-700 transition-all hover:scale-[1.01] shadow-xl shadow-primaryRed/20 disabled:opacity-50"
         >
-          Full Name
-        </label>
-        <input
-          type="text"
-          id="name"
-          name="name"
-          required
-          defaultValue={initialUser.name || ""}
-          className="mt-1 block w-full px-3 py-2 border border-zGrey-3 rounded-md shadow-sm text-white"
-        />
+          {isPending ? "Applying Protocols..." : "Commit Access Changes"}
+        </button>
       </div>
-
-      {/* Email Field */}
-      <div>
-        <label
-          htmlFor="email"
-          className="block text-sm font-medium text-white"
-        >
-          Email (Login ID)
-        </label>
-        <input
-          type="email"
-          id="email"
-          name="email"
-          required
-          defaultValue={initialUser.email || ""}
-          disabled
-          className="mt-1 block w-full px-3 py-2 border border-zGrey-3 rounded-md shadow-sm text-gray-500 bg-gray-50"
-        />
-        {/* Pass the email value via a hidden field since the visible field is disabled */}
-        <input type="hidden" name="email" value={initialUser.email || ""} />
-      </div>
-
-      {/* Role Dropdown */}
-      <div>
-        <label
-          htmlFor="role"
-          className="block text-sm font-medium text-white"
-        >
-          User Role
-        </label>
-        <select
-          id="role"
-          name="role"
-          required
-          defaultValue={initialUser.role}
-          className="mt-1 block w-full px-3 py-2 border border-zGrey-3 rounded-md shadow-sm text-white"
-        >
-          {Object.values(UserRole).map((role) => (
-            <option className="bg-zGrey-2" key={role} value={role}>
-              {role.charAt(0) + role.slice(1).toLowerCase()}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <p className="text-sm text-gray-500 pt-2 text-center">
-        Note: Password reset must be done separately by {initialUser.name}.
-      </p>
-
-      <button
-        type="submit"
-        className="w-full bg-green-600 text-white py-2 px-4 rounded-md hover:bg-green-700 transition duration-150"
-      >
-        Save Changes
-      </button>
     </form>
   );
 }

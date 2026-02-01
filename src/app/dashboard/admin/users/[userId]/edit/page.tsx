@@ -2,25 +2,21 @@
 
 import prisma from '@/lib/prisma';
 import { auth } from '@/auth';
-import { redirect } from 'next/navigation';
+import { redirect, notFound } from 'next/navigation';
 import { UserRole } from '@prisma/client';
 import Link from 'next/link';
 import EditUserForm from '../../components/EditUserForm'; 
+import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
 
-// Using 'props: any' to bypass compiler type checking, and explicitly resolving the Promise.
 export default async function EditUserPage(props: any) {
-  
-  // FIX: Explicitly resolve props.params to satisfy the Next.js compiler's async expectation.
-  const params = await Promise.resolve(props.params);
+  const params = await props.params;
   const userId = params.userId;
 
-  // 1. Server-side protection (Check for Admin role)
   const session = await auth();
-  if (!session || !session.user || (session.user as any).role !== UserRole.ADMIN) {
+  if (session?.user?.role !== UserRole.ADMIN) {
     redirect('/dashboard'); 
   }
 
-  // 2. Fetch the specific user's data
   const user = await prisma.user.findUnique({
     where: { id: userId }, 
     select: {
@@ -31,31 +27,36 @@ export default async function EditUserPage(props: any) {
     }
   });
 
-  // 3. Handle case where user is not found
-  if (!user) {
-    return (
-      <div className="p-8 text-red-600">
-        <h1 className="text-3xl font-bold mb-4">Error: User Not Found</h1>
-        <p>The user ID {userId} does not exist in the system.</p>
-        <Link href="/dashboard/admin/users" className="text-blue-600 hover:underline mt-4 block">
-            ← Back to User List
-        </Link>
-      </div>
-    );
-  }
+  if (!user) notFound();
 
-  // 4. Pass fetched data to the Client Component form
+  // Split name for branded coloring
+  const nameParts = (user.name || "System User").split(" ");
+  const firstName = nameParts[0];
+  const lastName = nameParts.slice(1).join(" ");
+
   return (
-    <div className="p-8 flex flex-col justify-center items-center">
-      <div className="flex justify-between items-center mb-6 w-full">
-        <h1 className="text-2xl font-bold">EDIT USER: {user.name}</h1>
-        <Link href="/dashboard/admin/users" className="text-blue-600 hover:underline">
-            ← Back to User List
+    <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center">
+      {/* --- BRANDED HEADER --- */}
+      <div className="w-full max-w-2xl mb-12 flex justify-between items-end border-b border-zGrey-2/30 pb-8">
+        <div className="flex flex-col border-l-4 border-primaryRed pl-6">
+          <h1 className="inline-flex gap-3 text-5xl font-black uppercase tracking-wide leading-none">
+            Modify <span className="text-primaryRed">Access</span>
+          </h1>
+          <p className="text-white text-[12px] font-black uppercase tracking-[0.4em] mt-4 opacity-80">
+            Current Subject: {firstName} {lastName}
+          </p>
+        </div>
+
+        <Link
+          href="/dashboard/admin/users"
+          className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest group pb-1"
+        >
+          <MaterialSymbolsArrowBackRounded className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
+          Back to List
         </Link>
       </div>
       
       <EditUserForm initialUser={user} />
-      
     </div>
   );
 }

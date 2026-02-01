@@ -1,3 +1,7 @@
+// src/app/components/dropdown.tsx
+
+"use client";
+
 import React, { useEffect, useRef, useState } from "react";
 import { Down, Up } from "./Svgs/svgs";
 
@@ -5,23 +9,12 @@ type Props = {
   label: string | React.ReactNode;
   labelSvg?: React.ReactNode;
   reactCompo: React.ReactNode;
-  /** alignment of dropdown panel relative to button */
   align?: "left" | "right";
   alignContent?: "left" | "right";
-  /** optional extra classes for the button */
   buttonClassName?: string;
-  /** optional extra classes for the panel */
   panelClassName?: string;
 };
 
-/**
- * DropdownButton
- * - Single-file React + TypeScript component for Next.js
- * - Tailwind-friendly classes (no Tailwind imports required here)
- * - Props: label (string) and reactCompo (React.ReactNode)
- *
- * Usage (brief): import and use <DropdownButton label="Menu" reactCompo={<YourComponent/>} />
- */
 export default function DropdownButton({
   label,
   labelSvg,
@@ -38,8 +31,8 @@ export default function DropdownButton({
   useEffect(() => {
     function handleDocumentClick(e: MouseEvent) {
       if (!wrapperRef.current) return;
-      if (wrapperRef.current.contains(e.target as Node)) return; // clicked inside
-      if (document.querySelector(".modal-open")) return; // modal is open, ignore
+      if (wrapperRef.current.contains(e.target as Node)) return;
+      if (document.querySelector(".modal-open")) return;
       setOpen(false);
     }
     function handleEsc(e: KeyboardEvent) {
@@ -53,53 +46,37 @@ export default function DropdownButton({
     };
   }, []);
 
-  useEffect(() => {
-    if (open) {
-      // when opened, focus the panel's first focusable element if any, else blur
-      const panel = wrapperRef.current?.querySelector("[role='menu']");
-      (panel as HTMLElement | null)?.focus?.();
-    } else {
-      // return focus to button when closed
-      buttonRef.current?.focus?.();
-    }
-  }, [open]);
-
   return (
     <div className="relative inline-block text-left" ref={wrapperRef}>
       <button
         ref={buttonRef}
         type="button"
-        aria-haspopup="true"
-        aria-expanded={open}
         onMouseDown={(e) => {
-          e.preventDefault(); // avoid focus stealing weirdness
-          setOpen((s) => !s); // toggle reliably even if clicking SVG
+          e.preventDefault();
+          setOpen((s) => !s);
         }}
-        className={`flex items-center rounded-3xl px-3 transition outline-0 hover:bg-zGrey-2 ${buttonClassName || "bg-zGrey-1 "
-          }`}
+        // Removed fixed rounded-3xl and px-3 to let the Header pass styles through
+        className={`flex items-center transition outline-0 ${buttonClassName || "bg-zGrey-1 rounded-full px-4"}`}
       >
         {labelSvg}
         {label}
-        {open ? <Up className="h-5 ml-1" /> : <Down className="h-5 ml-1" />}
+        {open ? <Up className="h-4 ml-2 opacity-50" /> : <Down className="h-4 ml-2 opacity-50" />}
       </button>
 
       {open && (
         <div
           role="menu"
           tabIndex={-1}
-          className={`absolute z-50 mt-2 w-42 max-h-80 overflow-auto rounded-xl px-3 bg-zGrey-1 shadow-zGrey-3 outline-0 ${align === "right" ? "right-0" : "left-0"
-            } ${panelClassName}`}
-          onKeyDown={(e) => {
-            // simple keyboard support: close on Enter when focused on the panel root
-            if (e.key === "Enter") setOpen(false);
-          }}
+          // UPDATED: Changed w-42 to min-w-[280px] and removed internal px-3
+          className={`absolute z-[100] mt-3 min-w-[280px] overflow-hidden rounded-[1.5rem] bg-zGrey-1 border border-zGrey-2 shadow-2xl outline-0 animate-in fade-in zoom-in-95 duration-200 ${
+            align === "right" ? "right-0" : "left-0"
+          } ${panelClassName}`}
         >
           <div
-            className={`p-2 flex flex-col gap-2 ${alignContent === "right" ? "justify-end" : "justify-start"
-              }`}
+            className={`flex flex-col ${alignContent === "right" ? "items-end text-right" : "items-start text-left"}`}
             onClick={() => {
-              // ✅ close dropdown 1 second after any option click
-              setTimeout(() => setOpen(false), 1000);
+              // Close faster for better UX
+              setTimeout(() => setOpen(false), 300);
             }}
           >
             {reactCompo}

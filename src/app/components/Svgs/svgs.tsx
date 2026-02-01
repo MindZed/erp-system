@@ -64,6 +64,80 @@ export function MaterialSymbolsDashboard2Rounded(
   );
 }
 
+export function MaterialSymbolsPersonOutline(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+      <path fill="currentColor" d="M12 11q-1.45 0-2.475-1.025T8.5 7.5t1.025-2.475T12 4t2.475 1.025T15.5 7.5t-1.025 2.475T12 11m0 9q-2.7 0-5.025-1.162T3.35 15.65q-.175-.25-.063-.513t.388-.412q1.55-1.025 3.325-1.575T12 12.6t5.013.55t3.312 1.575q.275.15.388.413t-.063.512q-1.3 2.15-3.625 3.313T12 20m0-2q1.9 0 3.513-.812t2.587-2.188q-1.275-.825-2.825-1.263T12 13.3t-3.275.438t-2.825 1.262q.975 1.375 2.588 2.188T12 18m0-9q.625 0 1.063-.437T13.5 7.5t-.437-1.062T12 6t-1.062.438T10.5 7.5t.438 1.063T12 9m0 9m0-1.5"/>
+    </svg>
+  )
+}
+
+export function RiUser3Fill(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg 
+      viewBox="0 0 24 24" 
+      fill="currentColor" 
+      height="1em" 
+      width="1em" 
+      {...props}
+    >
+      <path d="M20 22h-2v-2a3 3 0 0 0-3-3H9a3 3 0 0 0-3 3v2H4v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2zm-8-9a6 6 0 1 1 0-12 6 6 0 0 1 0 12zm0-2a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" />
+    </svg>
+  );
+}
+
+export function MaterialSymbolsArrowBackRounded(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+      <path fill="currentColor" d="m7.825 13l4.9 4.9q.275.275.275.7t-.275.7q-.275.275-.7.275t-.7-.275l-6.6-6.6q-.15-.15-.213-.325T4.45 12q0-.2.063-.375t.212-.325l6.6-6.6q.275-.275.7-.275t.7.275q.275.275.275.7t-.275.7L7.825 11H19q.425 0 .713.288T20 12q0 .425-.288.713T19 13z"></path>
+    </svg>
+  );
+}
+
+// --- LARGE ACCOUNT CIRCLE SYMBOL ---
+export function MaterialSymbolsAccountCircle(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+      <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10s10-4.48 10-10S17.52 2 12 2m0 4c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6m0 14c-2.03 0-4.43-.82-6.14-2.88a9.947 9.947 0 0 1 12.28 0C16.43 19.18 14.03 20 12 20"/>
+    </svg>
+  );
+}
+
+export function MaterialSymbolsSearchRounded(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+      <path fill="currentColor" d="M9.5 16q-2.725 0-4.612-1.887T3 9.5t1.888-4.612T9.5 3t4.613 1.888T16 9.5q0 1.1-.35 2.075T14.7 13.3l5.6 5.6q.275.275.275.7t-.275.7t-.7.275t-.7-.275l-5.6-5.6q-.75.6-1.725.95T9.5 16m0-2q1.875 0 3.188-1.312T14 9.5t-1.312-3.187T9.5 5T6.313 6.313T5 9.5t1.313 3.188T9.5 14"/>
+    </svg>
+  );
+}
+
+// --- EXIT / LOGOUT SYMBOL ---
+export function MaterialSymbolsExitToAppRounded(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+      <path fill="currentColor" d="M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h7v2H5v14h7v2zm11-4l-1.4-1.4l2.6-2.6H9v-2h8.2l-2.6-2.6L16 7l5 5z"/>
+    </svg>
+  );
+}
+
+// --- LOGOUT ICON (FOR TERMINATING SESSION) ---
+export function MaterialSymbolsLogoutRounded(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+      <path fill="currentColor" d="M5 21q-.825 0-1.412-.587T3 19V5q0-.825.588-1.412T5 3h7v2H5v14h7v2zm11-4l-1.4-1.4l2.6-2.6H9v-2h8.2l-2.6-2.6L16 7l5 5z"/>
+    </svg>
+  );
+}
+
+// --- SETTINGS/CUSTOMIZE ICON ---
+export function MaterialSymbolsDashboardCustomizeOutline(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+      <path fill="currentColor" d="M3 11V3h8v8zm2-6v2h4V5zm8 6V3h8v8zm2-6v2h4V5zM3 21v-8h8v8zm2-6v2h4v-2zm10 6v-3h-3v-2h3v-3h2v3h3v2h-3v3z"/>
+    </svg>
+  );
+}
+
 export function Fa7SolidHandBackFist(props: SVGProps<SVGSVGElement>) {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512" {...props}>
@@ -169,7 +243,59 @@ export function BasilAdd(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export const BasilRefreshOutline = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+    <path fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19.722 9.444a7 7 0 1 0-1.428 6.556m1.428-6.556v-4.667m0 4.667h-4.667" />
+  </svg>
+);
+
 
 export function MdiDeleteOutline(props: SVGProps<SVGSVGElement>) {
 	return (<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" {...props}><path fill="currentColor" d="M6 19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7H6zM8 9h8v10H8zm7.5-5l-1-1h-5l-1 1H5v2h14V4z"></path></svg>);
 }
+
+// --- CALENDAR SYMBOL (MINIMALIST) ---
+export function MindzedCalendarIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em" {...props}>
+      <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+      <line x1="16" y1="2" x2="16" y2="6"></line>
+      <line x1="8" y1="2" x2="8" y2="6"></line>
+      <line x1="3" y1="10" x2="21" y2="10"></line>
+    </svg>
+  );
+}
+
+// --- PASSWORD VIEW (EYE OPEN) ---
+export function MindzedEyeOpen(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em" {...props}>
+      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+      <circle cx="12" cy="12" r="3" fill="currentColor" fillOpacity="0.2" />
+    </svg>
+  );
+}
+
+// --- PASSWORD HIDE (EYE CLOSED/BLINKING) ---
+export function MindzedEyeClosed(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" height="1em" width="1em" {...props}>
+      <path d="M1 12s4 8 11 8 11-8 11-8" />
+      <line x1="12" y1="20" x2="12" y2="17" />
+      <line x1="5" y1="17.5" x2="7" y2="15" />
+      <line x1="19" y1="17.5" x2="17" y2="15" />
+    </svg>
+  );
+}
+
+export const RiShieldKeyholeLine = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" height="1em" width="1em" {...props}>
+    <path d="M12 1l8.227 4.836A1 1 0 0121 6.72V12a9 9 0 01-18 0V6.72a1 1 0 01.773-.984L12 1zm0 2.145L5 6.257V12a7 7 0 1014 0V6.257L12 3.145zM12 17a2 2 0 110-4 2 2 0 010 4z" />
+  </svg>
+);
+
+export const RiInformationLine = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg viewBox="0 0 24 24" fill="currentColor" height="1em" width="1em" {...props}>
+    <path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2a8 8 0 100-16 8 8 0 000 16zM11 7h2v2h-2V7zm0 4h2v6h-2v-6z" />
+  </svg>
+);

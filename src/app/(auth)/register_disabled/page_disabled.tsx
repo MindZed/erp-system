@@ -1,75 +1,95 @@
+<<<<<<< HEAD:src/app/(auth)/register_disabled/page_disabled.tsx
 
 // "use client";
+=======
+// src/app/(auth)/register/page.tsx
+/*
+"use client";
+>>>>>>> 45f78a1b2c60c9750f52ad8ec43f402e4ee2ccb5:src/app/(auth)/register/page.tsx
 
-// import { useState } from "react";
+import { useState } from "react";
+import Link from "next/link";
+import AuthForm from "@/app/components/AuthForm";
+import { RiInformationLine } from "@/app/components/Svgs/svgs";
 
-// export default function RegisterPage() {
-//   const [message, setMessage] = useState("");
+export default function RegisterPage() {
+  const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
 
-//   async function handleSubmit(e: any) {
-//     e.preventDefault();
+  async function handleRegister(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setIsError(false);
+    setMessage("");
 
-//     const formData = new FormData(e.target);
+    const formData = new FormData(e.currentTarget);
 
-//     const res = await fetch("/api/register", {
-//       method: "POST",
-//       body: formData,
-//     });
+    const res = await fetch("/api/register", {
+      method: "POST",
+      body: formData,
+    });
 
-//     const data = await res.json();
-//     setMessage(data.message);
-//   }
+    const data = await res.json();
+    
+    if (!res.ok) {
+      setIsError(true);
+      setMessage(data.message || "Access request denied.");
+    } else {
+      setIsError(false);
+      setMessage("Account initialized. Redirecting to login...");
+      // Optional: router.push('/login') after a delay
+    }
+  }
 
-//   return (
-//     <div className="min-h-screen flex items-center justify-center bg-zBlack text-white">
-//       <form
-//         onSubmit={handleSubmit}
-//         className="bg-zGrey-2 p-6 rounded-lg border border-zGrey-3 w-full max-w-md space-y-4"
-//       >
-//         <h2 className="text-2xl font-bold mb-4 text-center">Create Account</h2>
+  return (
+    <div className="relative flex min-h-screen items-center justify-center bg-zBlack px-4 overflow-hidden">
+      <div className="absolute top-[-10%] left-[-10%] h-[40%] w-[40%] rounded-full bg-primaryRed/5 blur-[120px]"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] h-[40%] w-[40%] rounded-full bg-blue-500/5 blur-[120px]"></div>
 
-//         {message && <p className="text-center text-zAccent">{message}</p>}
+      <div className="z-10 w-full max-w-md">
+        // Brand Header
+        <div className="mb-10 text-center">
+          <h2 className="text-4xl font-black tracking-wide text-white">
+            Mind<span className="text-primaryRed">Zed</span>
+          </h2>
+          <div className="mt-2 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.4em] text-zGrey-3">
+            <span className="h-[1px] w-8 bg-zGrey-2"></span>
+            Personnel Registration
+            <span className="h-[1px] w-8 bg-zGrey-2"></span>
+          </div>
+        </div>
 
-//         <input
-//           type="text"
-//           name="name"
-//           placeholder="Your Name"
-//           required
-//           className="w-full px-3 py-2 rounded bg-zGrey-3 border border-zGrey-4"
-//         />
+        // Form Container
+        <div className="rounded-[2.5rem] border border-white/10 bg-white/[0.02] p-8 backdrop-blur-xl shadow-2xl">
+          <AuthForm isSignUp={true} onSubmit={handleRegister} />
 
-//         <input
-//           type="email"
-//           name="email"
-//           placeholder="Email"
-//           required
-//           className="w-full px-3 py-2 rounded bg-zGrey-3 border border-zGrey-4"
-//         />
+          {message && (
+            <div className={`mt-4 flex items-center gap-2 rounded-xl border p-3 text-[10px] font-bold uppercase italic ${
+              isError 
+              ? "border-primaryRed/20 bg-primaryRed/10 text-primaryRed" 
+              : "border-green-500/20 bg-green-500/10 text-green-400"
+            }`}>
+              <RiInformationLine width={16} height={16} />
+              {message}
+            </div>
+          )}
 
-//         <input
-//           type="password"
-//           name="password"
-//           placeholder="Password"
-//           required
-//           className="w-full px-3 py-2 rounded bg-zGrey-3 border border-zGrey-4"
-//         />
+          // Action Links
+          <div className="mt-8 text-center">
+            <p className="text-[10px] font-black uppercase tracking-widest text-zGrey-3">
+              Already have clearance?{" "}
+              <Link href="/login" className="text-primaryRed hover:underline ml-1">
+                Authorize Entry
+              </Link>
+            </p>
+          </div>
+        </div>
 
-//         <select
-//           name="role"
-//           className="w-full px-3 py-2 rounded bg-zGrey-3 border border-zGrey-4"
-//         >
-//           <option value="ADMIN">Admin</option>
-//           <option value="MANAGER">Manager</option>
-//           <option value="EMPLOYEE">Employee</option>
-//         </select>
-
-//         <button
-//           type="submit"
-//           className="w-full py-2 bg-zAccent rounded text-black font-bold"
-//         >
-//           Register
-//         </button>
-//       </form>
-//     </div>
-//   );
-// }
+        // Footer info
+        <p className="mt-10 text-center text-[10px] font-medium uppercase tracking-[0.2em] text-zGrey-3 opacity-50">
+          Secured Tactical Environment &copy; 2026 MindZed Systems
+        </p>
+      </div>
+    </div>
+  );
+}
+*/

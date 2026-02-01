@@ -21,25 +21,34 @@ model User {
   name           String?
   email          String?   @unique
   emailVerified  DateTime? @map("emailVerified")
-  image          String?
-  hashedPassword String? // For credentials login
+  image          String?   // Profile Picture URL
+  hashedPassword String? 
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  // Permissions (from previous steps)
+  // Permissions
   role UserRole @default(EMPLOYEE)
 
-  // Auth Relations (required by adapter)
-  accounts Account[]
-  sessions Session[]
+  // --- START: New Profile Fields ---
+  bio           String?   @db.Text
+  mobile        String?
+  cvUrl         String?   // External link (Drive/S3)
+  skills        String[]  // Prisma Scalar List for easy tagging
+  joinedAt      DateTime  @default(now())
+  // --- END: New Profile Fields ---
 
-  // New: Project/Task Relations
+  // Auth Relations
+  accounts      Account[]
+  sessions      Session[]
+  auditLogs     AuditLog[]
+
+  // Project/Task Relations
   managedProjects Project[]    @relation("ManagedProjects")
   createdProjects Project[]    @relation("CreatedProjects")
   taskMemberships TaskMember[]
   createdTasks    Task[]       @relation("CreatedTasks")
 
-  // Subtask relations for tracking
+  // Subtask relations
   createdSubtasks    Subtask[] @relation("CreatedSubtasks")
   assignedSubtasks   Subtask[] @relation("AssignedSubtasks")
   assignedBySubtasks Subtask[] @relation("AssignedBySubtasks")
@@ -54,16 +63,31 @@ enum UserRole {
 // --- CLIENT MODEL ---
 model Client {
   id           String       @id @default(cuid())
-  name         String       @unique
-  contactEmail String?
-  phone        String?
+  name         String       // This is the PERSON (e.g., John Doe)
+  companyName  String?      // This is the BUSINESS (e.g., Acme Corp)
+  contactEmail String?      // General business email
+  phone        String?      // General business phone
   status       ClientStatus @default(ACTIVE)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  // --- START: New Corporate & Professional Fields ---
+  industry     String?
+  website      String?
+  address      String?      @db.Text
+  gstId        String?      // Tax/GST Identification Number
+  companySize  String?      // e.g., "1-10", "11-50", "50+"
+  
+  // Key Stakeholders
+  ceoName      String?
+  pocName      String?      // Primary Point of Contact Name
+  pocEmail     String?      // Specific POC email
+  pocMobile    String?      // Specific POC mobile
+  // --- END: New Corporate & Professional Fields ---
 
-  // New: Project Relations
-  projects Project[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  // Project Relations
+  projects     Project[]
 }
 
 enum ClientStatus {
@@ -88,6 +112,12 @@ model Project {
   status       ProjectStatus @default(PENDING)
   statusReason String?       @map("status_reason")
   priority     Priority      @default(MEDIUM)
+
+  // ✅ fields for Archiving & Deletion logic
+  isArchived   Boolean   @default(false)
+  deletedAt    DateTime?
+  deletedBy    String?   // User ID
+  deleteReason String?
 
   // Dates
   startDate DateTime? @map("start_date") @db.Date
@@ -212,6 +242,24 @@ model Subtask {
   @@index([assignedToId])
   @@index([taskId])
   @@map("Subtask")
+}
+
+// ✅ AuditLog to track archieve projects.
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String
+  userRole   String
+  action     String   
+  targetId   String   
+  details    String?  
+  timestamp  DateTime @default(now())
+
+  // ✅ ADD THIS RELATION FIELD
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@map("AuditLog")
+  @@index([userId])
+  @@index([targetId])
 }
 
 // --- NextAuth Required Adapter Models (No changes) ---

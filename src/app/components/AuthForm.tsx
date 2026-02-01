@@ -11,74 +11,79 @@ interface AuthFormProps {
 }
 
 export default function AuthForm({ isSignUp = false, onSubmit }: AuthFormProps) {
+  // Centralized Tailwind classes for consistency
+  const inputClasses = `
+    w-full bg-white/5 border border-white/10 rounded-xl px-4 py-4 
+    text-sm text-white placeholder:text-zGrey-3 outline-none 
+    transition-all focus:border-primaryRed focus:bg-white/10
+  `;
+
+  const labelClasses = "block text-[10px] font-black uppercase tracking-[0.2em] text-zGrey-3 mb-2 ml-1";
+
   return (
-    <form
-      onSubmit={onSubmit}
-      className="space-y-4 bg-white p-8 rounded-lg shadow-md text-gray-900"
-    >
-      <h2 className="text-2xl font-bold text-center text-gray-800">
-        {isSignUp ? 'Sign Up' : 'Sign In'}
+    <form onSubmit={onSubmit} className="space-y-5">
+      <h2 className="text-xl font-black uppercase tracking-widest text-white text-center mb-8">
+        {isSignUp ? 'Initialize Profile' : 'Identity Verification'}
       </h2>
 
       {/* Name Field (only for sign up) */}
       {isSignUp && (
-        <div>
-          <label
-            htmlFor="name"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Name
+        <div className="animate-in fade-in slide-in-from-top-2 duration-300">
+          <label htmlFor="name" className={labelClasses}>
+            Legal Name
           </label>
           <input
             type="text"
             id="name"
             name="name"
             required
-            className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900"
+            placeholder="Enter Full Name"
+            className={inputClasses}
           />
         </div>
       )}
 
       {/* Email Field */}
       <div>
-        <label
-          htmlFor="email"
-          className="block text-sm font-medium text-gray-700"
-        >
-          Email
+        <label htmlFor="email" className={labelClasses}>
+          Authentication ID
         </label>
         <input
           type="email"
           id="email"
           name="email"
           required
-          className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900"
+          placeholder="Enter Registered Email"
+          className={inputClasses}
         />
       </div>
 
       {/* Password Field */}
       <div>
-        <label
-          htmlFor="password"
-          className="block text-sm font-medium text-gray-700"
-        >
-          Password
+        <label htmlFor="password" className={labelClasses}>
+          Access Password
         </label>
         <input
           type="password"
           id="password"
           name="password"
           required
-          className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm text-gray-900"
+          placeholder="Enter Secure Password"
+          className={inputClasses}
         />
       </div>
 
       {/* Submit Button */}
       <button
         type="submit"
-        className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+        className="
+          w-full mt-6 bg-primaryRed text-white py-4 rounded-xl 
+          text-[11px] font-black uppercase tracking-[0.3em] 
+          transition-all hover:bg-red-700 hover:shadow-[0_0_20px_rgba(225,29,72,0.4)]
+          active:scale-[0.98]
+        "
       >
-        {isSignUp ? 'Create Account' : 'Sign In'}
+        {isSignUp ? 'Create Account' : 'Authorize Entry'}
       </button>
     </form>
   );

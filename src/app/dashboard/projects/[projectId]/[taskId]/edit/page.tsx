@@ -6,22 +6,36 @@ import Link from "next/link";
 import EditTaskForm from "../components/EditTaskForm";
 
 interface EditTaskPageProps {
-  params: {
+  params: Promise<{
     projectId: string;
     taskId: string;
-  };
+  }>;
 }
 
 export default async function EditTaskPage({ params }: EditTaskPageProps) {
+<<<<<<< HEAD
   const { projectId, taskId } = params;
+=======
+  const { projectId, taskId } = await params;
+>>>>>>> 45f78a1b2c60c9750f52ad8ec43f402e4ee2ccb5
 
   const session = await auth();
   const userRole = (session?.user as any)?.role as UserRole;
 
+<<<<<<< HEAD
   if (userRole !== UserRole.ADMIN && userRole !== UserRole.MANAGER) {
     redirect(`/dashboard/projects/${projectId}`);
   }
 
+=======
+  if (!session?.user || (userRole !== UserRole.ADMIN && userRole !== UserRole.MANAGER)) {
+    redirect(`/dashboard/projects/${projectId}`);
+  }
+
+  // --------------------------------------------------
+  // FETCH TASK + PROJECT MANAGER
+  // --------------------------------------------------
+>>>>>>> 45f78a1b2c60c9750f52ad8ec43f402e4ee2ccb5
   const task = await prisma.task.findUnique({
     where: { id: taskId },
     select: {
@@ -33,7 +47,16 @@ export default async function EditTaskPage({ params }: EditTaskPageProps) {
       startDate: true,
       endDate: true,
       projectId: true,
+<<<<<<< HEAD
       members: { select: { userId: true } },
+=======
+      members: {
+        select: { userId: true },
+      },
+      project: {
+        select: { managerId: true }, // 🔑 IMPORTANT
+      },
+>>>>>>> 45f78a1b2c60c9750f52ad8ec43f402e4ee2ccb5
     },
   });
 
@@ -51,6 +74,7 @@ export default async function EditTaskPage({ params }: EditTaskPageProps) {
     );
   }
 
+<<<<<<< HEAD
   const project = await prisma.project.findUnique({
     where: { id: projectId },
     select: { managerId: true },
@@ -68,7 +92,33 @@ export default async function EditTaskPage({ params }: EditTaskPageProps) {
   });
 
   const assignedUserIds = task.members.map((m) => m.userId);
+=======
+  // --------------------------------------------------
+  // FETCH ASSIGNABLE USERS
+  // Employees + ONLY this project's manager
+  // --------------------------------------------------
+  const users = await prisma.user.findMany({
+    where: {
+      OR: [
+        { role: UserRole.EMPLOYEE },
+        { id: task.project.managerId }, // ✅ ONLY this manager
+      ],
+    },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+    },
+    orderBy: { name: "asc" },
+  });
+>>>>>>> 45f78a1b2c60c9750f52ad8ec43f402e4ee2ccb5
 
+  // Assigned users (for multi-select default)
+  const assignedUserIds = task.members.map((m) => m.userId);
+
+  // --------------------------------------------------
+  // RENDER
+  // --------------------------------------------------
   return (
     <div className="p-8 bg-zBlack min-h-screen text-white">
       <div className="flex justify-between items-center mb-6">
@@ -85,8 +135,16 @@ export default async function EditTaskPage({ params }: EditTaskPageProps) {
 
       <div className="flex justify-center">
         <EditTaskForm
+<<<<<<< HEAD
           initialTask={{ ...task, assignedUserIds }}
           allUsers={allUsers}
+=======
+          initialTask={{
+            ...task,
+            assignedUserIds,
+          }}
+          allUsers={users}
+>>>>>>> 45f78a1b2c60c9750f52ad8ec43f402e4ee2ccb5
           projectId={projectId}
         />
       </div>

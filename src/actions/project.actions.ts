@@ -55,8 +55,23 @@ const checkAuth = async () => {
   return { id: session.user.id!, role: role as UserRole };
 };
 
+//--------------------------------------------------------------------------------------------------
+// Helper to record actions in the Audit Log
+async function recordAudit(userId: string, role: string, action: string, targetId: string, details: string) {
+  await prisma.auditLog.create({
+    data: {
+      userId,
+      userRole: role,
+      action,
+      targetId,
+      details,
+    },
+  });
+}
+
+//-------------------------------------------------------------------------------------------------
 // ====================================================
-// 1. PROJECT FORM INIT DATA
+// 1. PROJECT FORM INIT DATA (FIXED)
 // ====================================================
 export async function getProjectFormInitData() {
   const { id: currentUserId, role: currentUserRole } = await checkAuth();
@@ -67,8 +82,9 @@ export async function getProjectFormInitData() {
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
+    // ✅ ONLY MANAGERS
     prisma.user.findMany({
-      where: { OR: [{ role: "ADMIN" }, { role: "MANAGER" }] },
+      where: { role: "MANAGER" },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
@@ -81,47 +97,17 @@ export async function getProjectFormInitData() {
   };
 }
 
-// ====================================================
-// 2. TASK FORM INIT DATA
-// ====================================================
-export async function getTaskFormInitData() {
-  const session = await auth();
-  const role = (session?.user as any)?.role;
 
-  // Allow ONLY manager + employee
-  const allowedRoles = [UserRole.MANAGER, UserRole.EMPLOYEE];
-
-  if (!session || !session.user || !allowedRoles.includes(role)) {
-    throw new Error("Not Authorized: Only Manager or Employee can create subtasks.");
-  }
-
-  const currentUserId = session.user.id;
-
-  const assignableUsersRaw = await prisma.user.findMany({
-    where: {
-      role: {
-        in: [UserRole.MANAGER, UserRole.EMPLOYEE],
-      },
-    },
-    select: { id: true, name: true, role: true },
-    orderBy: { name: "asc" },
-  });
-
-  const assignableUsers = assignableUsersRaw.map((u) => ({
-    id: u.id,
-    name: u.name ?? "Unnamed User",
-    role: u.role,
-  }));
-
-  return { assignableUsers, currentUserId };
-}
-
-
+//---------------------------------------------------------------------------------------------------
 
 // ====================================================
 // 3. PROJECT CRUD
 // ====================================================
 
+/*-------------------------------------------------------------------------------------------
+ * 3.1 CREATE PROJECT
+ * Standard creation logic with RBAC checks and Audit Logging.
+ ------------------------------------------------------------------------------------------*/
 export async function createProject(
   prevState: ActionState,
   formData: FormData
@@ -144,46 +130,64 @@ export async function createProject(
       };
     }
 
-    // --- RBAC Logic ---
-    if (currentUserRole === UserRole.MANAGER) managerId = currentUserId;
-    if (currentUserRole === UserRole.ADMIN && !managerId)
+    if (currentUserRole === UserRole.MANAGER) {
       managerId = currentUserId;
-    if (!managerId)
-      return { message: "Error: A Project Manager is required." };
+    }
 
-    await prisma.project.create({
-      data: {
-        name: name.trim(),
-        description: cleanString(description),
-        clientId,
-        managerId,
-        createdById: currentUserId,
-        startDate: cleanString(startDate) ? new Date(startDate) : null,
-        endDate: cleanString(endDate) ? new Date(endDate) : null,
-        priority,
-        progress: 0,
-        status: ProjectStatus.ACTIVE,
-        statusReason: null,
-      },
+    if (!managerId) {
+      return { message: "Error: A Project Manager is required." };
+    }
+
+    const manager = await prisma.user.findUnique({
+      where: { id: managerId },
+      select: { role: true },
     });
+
+    if (!manager || manager.role !== UserRole.MANAGER) {
+      return { message: "Error: Only MANAGER users can be assigned." };
+    }
+
+    // ✅ Transaction: Create Project + Log
+    await prisma.$transaction([
+      prisma.project.create({
+        data: {
+          name: name.trim(),
+          description: description.trim() || null,
+          clientId,
+          managerId,
+          createdById: currentUserId,
+          startDate: startDate ? new Date(startDate) : null,
+          endDate: endDate ? new Date(endDate) : null,
+          priority,
+          progress: 0,
+          status: ProjectStatus.PENDING,
+          statusReason: null,
+        },
+      }),
+      prisma.auditLog.create({
+        data: {
+          userId: currentUserId,
+          userRole: currentUserRole,
+          action: "PROJECT_CREATE",
+          targetId: "NEW", // Placeholder as ID is generated during transaction
+          details: `Created new project: "${name}" for Client ID: ${clientId}`,
+        },
+      }),
+    ]);
 
     revalidatePath("/dashboard/projects");
     return { message: `Project "${name}" created successfully!` };
   } catch (error: any) {
     console.error("CREATE_PROJECT_ERROR", error);
-
-    if (error.message?.includes("Not Authorized")) {
-      return { message: "Error: Not authorized." };
-    }
-
-    if (error.code === "P2002") {
-      return { message: "Error: Duplicate project name." };
-    }
-
+    if (error.code === "P2002") return { message: "Error: Duplicate project name." };
     return { message: "Error: Unexpected error creating project." };
   }
 }
 
+/*-------------------------------------------------------------------------------------------
+ * 3.2 UPDATE PROJECT
+ * Updates project details; Includes Audit Logging for all changes.
+ -------------------------------------------------------------------------------------------*/
 export async function updateProject(
   projectId: string,
   prevState: ActionState,
@@ -210,36 +214,45 @@ export async function updateProject(
 
     const existingProject = await prisma.project.findUnique({
       where: { id: projectId },
-      select: { managerId: true },
+      select: { managerId: true, name: true },
     });
 
-    if (
-      currentUserRole === UserRole.MANAGER &&
-      managerId !== existingProject?.managerId &&
-      managerId !== currentUserId
-    ) {
-      return { message: "Error: Unauthorized reassignment." };
+    if (!existingProject) return { message: "Error: Project not found." };
+
+    if (currentUserRole === UserRole.MANAGER && existingProject.managerId !== currentUserId) {
+      return { message: "Error: Unauthorized update." };
     }
 
-    await prisma.project.update({
-      where: { id: projectId },
-      data: {
-        name: name.trim(),
-        description: cleanString(description),
-        clientId,
-        managerId,
-        startDate: cleanString(startDate) ? new Date(startDate) : null,
-        endDate: cleanString(endDate) ? new Date(endDate) : null,
-        priority,
-        status,
-        statusReason: cleanString(statusReason),
-        progress: isNaN(progress)
-          ? 0
-          : Math.max(0, Math.min(100, progress)),
-      },
-    });
+    // ✅ Transaction: Update Project + Log
+    await prisma.$transaction([
+      prisma.project.update({
+        where: { id: projectId },
+        data: {
+          name: name.trim(),
+          description: description.trim() || null,
+          clientId,
+          managerId,
+          startDate: startDate ? new Date(startDate) : null,
+          endDate: endDate ? new Date(endDate) : null,
+          priority,
+          status,
+          statusReason: statusReason.trim() || null,
+          progress: isNaN(progress) ? 0 : Math.max(0, Math.min(100, progress)),
+        },
+      }),
+      prisma.auditLog.create({
+        data: {
+          userId: currentUserId,
+          userRole: currentUserRole,
+          action: "PROJECT_UPDATE",
+          targetId: projectId,
+          details: `Updated project details for "${name}". Status: ${status}, Progress: ${progress}%`,
+        },
+      }),
+    ]);
 
     revalidatePath("/dashboard/projects");
+    revalidatePath(`/dashboard/projects/${projectId}`);
     return { message: `Project "${name}" updated successfully!` };
   } catch (error) {
     console.error("UPDATE_PROJECT_ERROR", error);
@@ -247,32 +260,233 @@ export async function updateProject(
   }
 }
 
+/*---------------------------------------------------------------------------------------
+ * 3.3 DELETE / ARCHIVE PROJECT
+ * Safe deletion strategy with mandatory Audit Logging.
+ ----------------------------------------------------------------------------------------*/
 export async function deleteProject(
-  projectId: string
+  projectId: string,
+  reason: string,
+  isPermanent: boolean = false
 ): Promise<DeleteActionResult> {
   try {
-    await checkAuth();
+    const { id: currentUserId, role: currentUserRole } = await checkAuth();
 
     const project = await prisma.project.findUnique({
       where: { id: projectId },
-      select: { name: true },
+      select: { name: true, isArchived: true, status: true },
     });
 
-    await prisma.project.delete({ where: { id: projectId } });
-    revalidatePath("/dashboard/projects");
+    if (!project) return { success: false, message: "Error: Project not found." };
 
-    return {
-      success: true,
-      message: `Project "${project?.name}" deleted successfully.`,
-    };
+    if (project.status === ProjectStatus.COMPLETED && currentUserRole !== UserRole.ADMIN) {
+      return { 
+        success: false, 
+        message: "Error: Completed projects can only be archived by an Admin." 
+      };
+    }
+
+    if (isPermanent) {
+      if (currentUserRole !== UserRole.ADMIN) {
+        return { success: false, message: "Error: Only Admins can permanently delete records." };
+      }
+      if (!project.isArchived) {
+        return { success: false, message: "Error: Project must be archived before permanent deletion." };
+      }
+
+      await prisma.$transaction([
+        prisma.auditLog.create({
+          data: {
+            userId: currentUserId,
+            userRole: currentUserRole,
+            action: "PROJECT_PERMANENT_DELETE",
+            targetId: projectId,
+            details: `PERMANENT WIPE: Project "${project.name}" removed from database. Reason: ${reason}`,
+          },
+        }),
+        prisma.project.delete({ where: { id: projectId } }),
+      ]);
+
+      revalidatePath("/dashboard/projects");
+      revalidatePath("/dashboard/projects/archive");
+      return { success: true, message: `Project "${project.name}" permanently deleted.` };
+    }
+
+    await prisma.$transaction([
+      prisma.auditLog.create({
+        data: {
+          userId: currentUserId,
+          userRole: currentUserRole,
+          action: "PROJECT_ARCHIVE",
+          targetId: projectId,
+          details: `ARCHIVED: "${project.name}". Reason: ${reason}`,
+        },
+      }),
+      prisma.project.update({
+        where: { id: projectId },
+        data: {
+          isArchived: true,
+          deletedAt: new Date(),
+          deletedBy: currentUserId,
+          deleteReason: reason,
+        },
+      }),
+    ]);
+
+    revalidatePath("/dashboard/projects");
+    return { success: true, message: `Project "${project.name}" archived successfully.` };
+
   } catch (error) {
     console.error("DELETE_PROJECT_ERROR", error);
-    return { success: false, message: "Error deleting project." };
+    return { success: false, message: "Error: An unexpected error occurred." };
   }
 }
 
+/*-------------------------------------------------------------------------------------------
+ * 3.4 GET ARCHIVED PROJECTS
+ ------------------------------------------------------------------------------------------*/
+export async function getArchivedProjects(filters?: { search?: string }) {
+  await checkAuth(); 
+  
+  const { search } = filters || {};
+
+  const whereClause: any = {
+    isArchived: true,
+    ...(search && {
+      OR: [
+        { name: { contains: search, mode: 'insensitive' } },
+        { deleteReason: { contains: search, mode: 'insensitive' } },
+        { 
+          client: { 
+            name: { contains: search, mode: 'insensitive' } 
+          } 
+        },
+      ]
+    })
+  };
+
+  try {
+    const projects = await prisma.project.findMany({
+      where: whereClause,
+      include: {
+        client: { select: { name: true } },
+        manager: { select: { id: true, name: true } },
+      },
+      orderBy: { deletedAt: "desc" },
+    });
+
+    return projects;
+  } catch (error) {
+    console.error("GET_ARCHIVED_PROJECTS_ERROR", error);
+    return [];
+  }
+}
+
+/*-------------------------------------------------------------------------------------------
+ * 3.5 RESTORE PROJECT
+ ------------------------------------------------------------------------------------------*/
+export async function restoreProject(projectId: string): Promise<DeleteActionResult> {
+  try {
+    const { id: currentUserId, role: currentUserRole } = await checkAuth();
+
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { name: true, isArchived: true },
+    });
+
+    if (!project) return { success: false, message: "Error: Project not found." };
+    if (!project.isArchived) return { success: false, message: "Error: Project is already active." };
+
+    await prisma.$transaction([
+      prisma.auditLog.create({
+        data: {
+          userId: currentUserId,
+          userRole: currentUserRole,
+          action: "PROJECT_RESTORE",
+          targetId: projectId,
+          details: `RESTORED: Project "${project.name}" moved back to active list.`,
+        },
+      }),
+      prisma.project.update({
+        where: { id: projectId },
+        data: {
+          isArchived: false,
+          deletedAt: null,
+          deletedBy: null,
+          deleteReason: null,
+        },
+      }),
+    ]);
+
+    revalidatePath("/dashboard/projects");
+    revalidatePath("/dashboard/projects/archive");
+    
+    return { success: true, message: `Project "${project.name}" restored successfully.` };
+  } catch (error) {
+    console.error("RESTORE_PROJECT_ERROR", error);
+    return { success: false, message: "Error: Failed to restore project." };
+  }
+}
+
+//-------------------------------------------------------------------------------------------------
+// ====================================================
+// 2. TASK FORM INIT DATA (FIXED)
+// ====================================================
+// ====================================================
+// 2. TASK FORM INIT DATA (UX-FIXED)
+// ====================================================
+export async function getTaskFormInitData(projectId: string) {
+  const session = await auth();
+  const role = (session?.user as any)?.role as UserRole;
+
+  if (
+    !session?.user ||
+    (role !== UserRole.MANAGER && role !== UserRole.EMPLOYEE)
+  ) {
+    throw new Error("Not Authorized");
+  }
+
+  const currentUserId = session.user.id;
+
+  // 🔑 Get the project manager
+  const project = await prisma.project.findUnique({
+    where: { id: projectId },
+    select: { managerId: true },
+  });
+
+  if (!project) {
+    throw new Error("Project not found");
+  }
+
+  // ✅ Employees + ONLY this project's manager
+  const assignableUsers = await prisma.user.findMany({
+    where: {
+      OR: [
+        { role: UserRole.EMPLOYEE },
+        { id: project.managerId },
+      ],
+    },
+    select: {
+      id: true,
+      name: true,
+    },
+    orderBy: { name: "asc" },
+  });
+
+  return {
+    assignableUsers,
+    currentUserId,
+  };
+}
+
+
+
+
 // ====================================================
 // 4. TASK CRUD (Admins + Managers only)
+// ====================================================
+// ====================================================
+// CREATE TASK (Admins + Managers only)
 // ====================================================
 
 export async function createTask(
@@ -281,7 +495,7 @@ export async function createTask(
   formData: FormData
 ): Promise<ActionState> {
   try {
-    // 🔥 ADMIN + MANAGER ONLY
+    // 🔐 AUTH: Admin + Manager only
     const session = await auth();
     const role = (session?.user as any)?.role as UserRole;
 
@@ -303,7 +517,44 @@ export async function createTask(
       return { message: "Error: Task Name is required." };
     }
 
-    // STEP 1: create task
+    // --------------------------------------------------
+    // 🔑 PROJECT CONTEXT (VERY IMPORTANT)
+    // --------------------------------------------------
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { managerId: true },
+    });
+
+    if (!project) {
+      return { message: "Error: Project not found." };
+    }
+
+    // --------------------------------------------------
+    // 🔒 VALIDATE ASSIGNEES (Employees + Project Manager)
+    // --------------------------------------------------
+    if (assignedUserIds.length > 0) {
+      const allowedUsers = await prisma.user.findMany({
+        where: {
+          OR: [
+            { role: UserRole.EMPLOYEE },
+            { id: project.managerId }, // ONLY this project's manager
+          ],
+        },
+        select: { id: true },
+      });
+
+      const allowedIds = new Set(allowedUsers.map((u) => u.id));
+
+      for (const uid of assignedUserIds) {
+        if (!allowedIds.has(uid)) {
+          return { message: "Error: Invalid assignee selected." };
+        }
+      }
+    }
+
+    // --------------------------------------------------
+    // STEP 1: CREATE TASK
+    // --------------------------------------------------
     const task = await prisma.task.create({
       data: {
         name: name.trim(),
@@ -317,7 +568,9 @@ export async function createTask(
       },
     });
 
-    // STEP 2: create task members
+    // --------------------------------------------------
+    // STEP 2: CREATE TASK MEMBERS
+    // --------------------------------------------------
     if (assignedUserIds.length > 0) {
       await prisma.taskMember.createMany({
         data: assignedUserIds.map((uid) => ({
@@ -447,7 +700,7 @@ export async function deleteTask(
   }
 }
 
-
+//-------------------------------------------------------------------------------------------------
 
 // ====================================================
 // UNIVERSAL AUTH FUNCTION
