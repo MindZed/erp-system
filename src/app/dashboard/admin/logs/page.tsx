@@ -106,7 +106,7 @@ export default async function GlobalAuditPage(props: any) {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <div
-                      className="text-md font-bold group-hover:text-primaryRed transition-colors"
+                      className="text-md group-hover:text-primaryRed transition-colors"
                       style={{ wordSpacing: "0.2em" }}
                     >
                       {log.user?.name || "Unknown"}
@@ -118,7 +118,7 @@ export default async function GlobalAuditPage(props: any) {
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap">
                     <span
-                      className={`px-2 py-1 text-[12px] font-black border rounded-md uppercase tracking-wide ${getActionStyle(
+                      className={`px-2 py-1 text-[12px] font-black border rounded-md uppercase tracking-widest ${getActionStyle(
                         log.action
                       )}`}
                       style={{ wordSpacing: "0.4em" }}
