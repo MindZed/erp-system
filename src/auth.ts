@@ -1,5 +1,3 @@
-// src/auth.ts
-
 import NextAuth from "next-auth";
 import type { NextAuthConfig } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
@@ -7,9 +5,9 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { UserRole } from "@prisma/client";
+import { recordAudit } from "@/lib/audit";
 
 export const authOptions: NextAuthConfig = {
-  // ✅ CAST IS REQUIRED due to duplicated @auth/core between packages
   adapter: PrismaAdapter(prisma) as any,
 
   providers: [
@@ -34,6 +32,13 @@ export const authOptions: NextAuthConfig = {
         });
 
         if (!user || !user.hashedPassword) {
+          await recordAudit(
+            "SYSTEM",
+            "GUEST",
+            "AUTH_FAILURE",
+            "LOGIN_FORM",
+            `Failed login attempt: Email ${credentials.email} not found.`
+          );
           throw new Error("Invalid Email or Password!");
         }
 
@@ -43,6 +48,13 @@ export const authOptions: NextAuthConfig = {
         );
 
         if (!valid) {
+          await recordAudit(
+            user.id,
+            user.role,
+            "AUTH_FAILURE",
+            user.id,
+            `Failed login attempt: Incorrect password for ${user.email}.`
+          );
           throw new Error("Invalid Email or Password!");
         }
 
@@ -59,6 +71,41 @@ export const authOptions: NextAuthConfig = {
 
   pages: {
     signIn: "/login",
+  },
+
+  // --- 🛡️ HARDENED EVENT MONITORING ---
+  events: {
+    async signIn({ user }) {
+      if (user?.id) {
+        await recordAudit(
+          user.id,
+          (user as any).role || "UNKNOWN",
+          "AUTH_SIGN_IN",
+          user.id,
+          `User ${user.email} successfully established a secure session.`
+        );
+      }
+    },
+
+    async signOut(message) {
+      // 🕵️ TACTICAL FIX: During signOut, the session is often null.
+      // We extract data from the 'token' which is the last object to be cleared.
+      const token = ("token" in message ? message.token : null) as any;
+      const session = ("session" in message ? message.session : null) as any;
+
+      const userId = token?.id || session?.user?.id;
+      const userRole = token?.role || session?.user?.role || "UNKNOWN";
+
+      if (userId) {
+        await recordAudit(
+          userId,
+          userRole,
+          "AUTH_SIGN_OUT",
+          "SESSION",
+          `User session terminated. Extraction complete.`
+        );
+      }
+    },
   },
 
   callbacks: {

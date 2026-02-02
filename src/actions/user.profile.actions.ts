@@ -6,6 +6,8 @@ import prisma from "@/lib/prisma";
 import { UserRole } from "@prisma/client";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { recordAudit } from "@/lib/audit"; // 1. TACTICAL IMPORT
 
 interface ProfileFormState {
   message: string;
@@ -14,16 +16,17 @@ interface ProfileFormState {
 
 /**
  * UPDATES USER PROFESSIONAL PROFILE
- * Strictly Build-Safe & ESLint-Safe
  */
 export async function updateProfileDetails(
   prevState: ProfileFormState,
   formData: FormData
 ): Promise<ProfileFormState> {
   const session = await auth();
-  
-  // 1. Authentication & ID Check
-  if (!session?.user?.id) {
+  const currentUser = session?.user;
+  const currentRole = currentUser?.role as UserRole | undefined;
+
+  // 1. Authentication Check
+  if (!currentUser?.id) {
     return { message: "Error: You must be logged in.", isSuccess: false };
   }
 
@@ -34,11 +37,20 @@ export async function updateProfileDetails(
   const skillsRaw = formData.get("skills") as string;
 
   // 2. Authorization (RBAC)
-  const isSelf = session.user.id === userId;
-  const isAdmin = (session.user as { role: UserRole }).role === UserRole.ADMIN;
+  const isSelf = currentUser.id === userId;
+  const isAdmin = currentRole === UserRole.ADMIN;
 
   if (!isSelf && !isAdmin) {
-    return { message: "Error: Not authorized to edit this profile.", isSuccess: false };
+    // TACTICAL LOG: Record the unauthorized breach attempt
+    await recordAudit(
+      currentUser.id,
+      currentRole || "UNKNOWN",
+      "SECURITY_UNAUTHORIZED_ACCESS",
+      "USER_PROFILE_GATE",
+      `User attempted to modify unauthorized profile (Target ID: ${userId}).`
+    );
+    
+    redirect("/unauthorized");
   }
 
   try {
@@ -47,14 +59,13 @@ export async function updateProfileDetails(
       ? skillsRaw.split(",").map((s) => s.trim()).filter((s) => s !== "") 
       : [];
 
-    // 4. Update Transaction (Database + Audit Log)
+    // 4. Update Transaction (Database + Centralized Audit Log)
     await prisma.$transaction(async (tx) => {
       const updatedUser = await tx.user.update({
         where: { id: userId },
         data: {
           bio: bio?.trim() || null,
           mobile: mobile?.trim() || null,
-          // Users update their bio; Admins can update the CV Link and skills
           ...(isAdmin && {
             cvUrl: cvUrl?.trim() || null,
             skills: skillsArray,
@@ -62,26 +73,30 @@ export async function updateProfileDetails(
         },
       });
 
-      await tx.auditLog.create({
-        data: {
-          userId: session.user.id as string,
-          userRole: (session.user as { role: UserRole }).role,
-          action: "USER_UPDATE",
-          targetId: userId,
-          details: isSelf 
-            ? "User updated their own professional profile details." 
-            : `Admin updated profile for user: ${updatedUser.name || updatedUser.email}`,
-        },
-      });
+      // 3. CENTRALIZED LOGGING
+      await recordAudit(
+        currentUser.id,
+        currentRole!,
+        "USER_PROFILE_UPDATE",
+        userId,
+        isSelf 
+          ? "User updated their own professional profile details." 
+          : `Admin updated profile for user: ${updatedUser.name || updatedUser.email}`
+      );
     });
 
     revalidatePath("/dashboard/profile");
+    // If Admin updated someone else, revalidate that specific user's view too
+    if (!isSelf) revalidatePath(`/dashboard/admin/users/${userId}`);
+
     return { message: "Success: Profile updated successfully.", isSuccess: true };
 
   } catch (error) {
+    if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) throw error;
+    
     console.error("PROFILE_UPDATE_ERROR", error);
     return { 
-      message: `Error: Failed to update profile. ${Date.now()}`, 
+      message: "Error: Failed to update profile record.", 
       isSuccess: false 
     };
   }

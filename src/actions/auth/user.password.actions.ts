@@ -7,10 +7,11 @@ import bcrypt from "bcryptjs";
 import { auth } from "@/auth"; 
 import { randomInt } from "crypto";
 import { sendPasswordResetEmail } from "@/lib/mail";
+import { recordAudit } from "@/lib/audit";
+import { UserRole } from "@prisma/client";
 
 /**
  * 1. AUTHENTICATED UPDATE (Logged-in users only)
- * For updating password via profile settings.
  */
 export async function updatePassword(prevState: any, formData: FormData) {
   try {
@@ -31,19 +32,27 @@ export async function updatePassword(prevState: any, formData: FormData) {
       where: { email: session.user.email },
     });
 
-    if (!user) {
-      return { isSuccess: false, message: "User not found." };
-    }
+    if (!user) return { isSuccess: false, message: "User not found." };
 
     const isValid = await bcrypt.compare(currentPassword, user.hashedPassword || "");
-    if (!isValid) {
-      return { isSuccess: false, message: "Current password is incorrect." };
-    }
+    if (!isValid) return { isSuccess: false, message: "Current password is incorrect." };
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
-    await prisma.user.update({
-      where: { email: session.user.email },
-      data: { hashedPassword },
+
+    // ✅ SUCCESS GATE: Update and Log
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { email: session.user.email as string },
+        data: { hashedPassword },
+      });
+
+      await recordAudit(
+        session.user.id as string,
+        (session.user as any).role as UserRole,
+        "PASSWORD_UPDATE",
+        session.user.id as string,
+        "User successfully updated their password via profile settings."
+      );
     });
 
     return { isSuccess: true, message: "✅ Password updated successfully." };
@@ -55,37 +64,24 @@ export async function updatePassword(prevState: any, formData: FormData) {
 
 /**
  * 2. REQUEST OTP (Forgot Password Flow)
- * Generates OTP and dispatches via Resend.
+ * (No Logging here as per instructions - only on success/completion)
  */
 export async function requestPasswordReset(email: string) {
+  // ... (Existing code remains same)
   try {
     const user = await prisma.user.findUnique({ where: { email } });
-    
-    // Security: Return success even if user doesn't exist to prevent email harvesting
-    if (!user) {
-      return { isSuccess: true, message: "If an account exists, a clearance code has been sent." };
-    }
+    if (!user) return { isSuccess: true, message: "If an account exists, a clearance code has been sent." };
 
     const otp = randomInt(100000, 999999).toString();
-    const expires = new Date(Date.now() + 15 * 60 * 1000); // 15 Minute window
+    const expires = new Date(Date.now() + 15 * 60 * 1000);
 
-    // Save to DB (Transactional)
     await prisma.$transaction([
       prisma.passwordResetToken.deleteMany({ where: { email } }),
-      prisma.passwordResetToken.create({
-        data: { email, token: otp, expires },
-      }),
+      prisma.passwordResetToken.create({ data: { email, token: otp, expires } }),
     ]);
 
-    // Dispatch via Resend Mailer
     const mailRes = await sendPasswordResetEmail(email, otp);
-
-    if (!mailRes.success) {
-      return { isSuccess: false, message: "System failed to dispatch email. Please try again later." };
-    }
-
-    // Still log for local debugging
-    console.log(`[TACTICAL DISPATCH] OTP for ${email}: ${otp}`); 
+    if (!mailRes.success) return { isSuccess: false, message: "System failed to dispatch email." };
 
     return { isSuccess: true, message: "Clearance code dispatched to registered email." };
   } catch (error) {
@@ -96,7 +92,6 @@ export async function requestPasswordReset(email: string) {
 
 /**
  * 3. OVERRIDE PASSWORD (Forgot Password Completion)
- * Validates OTP and sets the new password.
  */
 export async function resetPasswordWithOtp(formData: FormData) {
   try {
@@ -104,7 +99,6 @@ export async function resetPasswordWithOtp(formData: FormData) {
     const otp = formData.get("otp") as string;
     const newPassword = formData.get("newPassword") as string;
 
-    // 1. Validate Token identity and expiration
     const resetToken = await prisma.passwordResetToken.findUnique({
       where: { token: otp },
     });
@@ -113,19 +107,27 @@ export async function resetPasswordWithOtp(formData: FormData) {
       return { isSuccess: false, message: "Invalid or expired clearance code." };
     }
 
-    // 2. Hash and Update credentials
     const hashedPassword = await bcrypt.hash(newPassword, 12);
     
-    await prisma.$transaction([
-      prisma.user.update({
+    // ✅ SUCCESS GATE: Database update completed, now record the audit
+    await prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({
         where: { email },
         data: { hashedPassword },
-      }),
-      // Burn the token immediately after successful use
-      prisma.passwordResetToken.delete({
-        where: { token: otp },
-      }),
-    ]);
+      });
+
+      // Token clean-up
+      await tx.passwordResetToken.delete({ where: { token: otp } });
+
+      // LOGGING: User is not in session, so we identify by email/id from the update result
+      await recordAudit(
+        user.id,
+        user.role,
+        "PASSWORD_FORGOT_RESET",
+        user.id,
+        `Password reset successfully via OTP verification for: ${email}`
+      );
+    });
 
     return { isSuccess: true, message: "Clearance granted. Credentials have been updated." };
   } catch (error) {

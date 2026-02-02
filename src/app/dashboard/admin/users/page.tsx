@@ -22,6 +22,7 @@ interface UsersListPageProps {
 
 export default async function UsersListPage({ searchParams }: UsersListPageProps) {
   const session = await auth();
+  const user = session?.user;
   const currentUserId = session?.user?.id;
   const { status, name, message, action, search, role } = await searchParams;
 

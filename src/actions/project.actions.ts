@@ -3,6 +3,9 @@
 "use server";
 
 import prisma from "@/lib/prisma";
+import { redirect } from "next/navigation";
+import { isManagerOrAdmin } from "@/lib/rbac";
+import { recordAudit } from "@/lib/audit";
 import {
   UserRole,
   ProjectStatus,
@@ -41,23 +44,40 @@ const cleanString = (value: FormDataEntryValue | null): string | null => {
 };
 
 // ====================================================
-// 0. RBAC CHECK
+// 0. RBAC CHECK (TACTICAL REFINEMENT WITH LOGGING)
 // ====================================================
 const checkAuth = async () => {
   const session = await auth();
-  const role = (session?.user as any)?.role;
-  const allowedRoles = [UserRole.ADMIN, UserRole.MANAGER];
+  const user = session?.user;
+  const role = user?.role;
 
-  if (!session || !session.user || !allowedRoles.includes(role)) {
-    throw new Error("Not Authorized: Access Denied");
+  // TACTICAL TYPE GUARD: Verify session and management clearance
+  if (!user || !role || !isManagerOrAdmin(role)) {
+    
+    // TACTICAL LOG: Record the unauthorized breach attempt
+    if (user?.id) {
+      await recordAudit(
+        user.id,
+        role || "UNKNOWN",
+        "SECURITY_UNAUTHORIZED_ACCESS",
+        "SYSTEM_GATE",
+        `User attempted to bypass UI gates to access Project Management Sectors.`
+      );
+    }
+
+    // Extraction to unauthorized sector
+    redirect("/unauthorized");
   }
 
-  return { id: session.user.id!, role: role as UserRole };
+  return { 
+    id: user.id!, 
+    role: role as UserRole 
+  };
 };
 
 //--------------------------------------------------------------------------------------------------
 // Helper to record actions in the Audit Log
-async function recordAudit(userId: string, role: string, action: string, targetId: string, details: string) {
+/*async function recordAudit(userId: string, role: string, action: string, targetId: string, details: string) {
   await prisma.auditLog.create({
     data: {
       userId,
@@ -67,7 +87,7 @@ async function recordAudit(userId: string, role: string, action: string, targetI
       details,
     },
   });
-}
+}*/
 
 //-------------------------------------------------------------------------------------------------
 // ====================================================

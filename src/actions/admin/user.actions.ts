@@ -7,6 +7,7 @@ import bcrypt from 'bcryptjs';
 import { UserRole } from '@prisma/client';
 import { redirect } from 'next/navigation';
 import { auth, signOut } from "@/auth";
+import { recordAudit } from "@/lib/audit"; // 1. TACTICAL IMPORT
 
 // --- Types ---
 interface UserFormState {
@@ -19,22 +20,33 @@ interface DeleteActionResult {
   message: string;
 }
 
-// --- RBAC CHECK (Friend's Logic) ---
-// Throws an error if the user is not authenticated or not an ADMIN.
+/**
+ * TACTICAL RBAC CHECK (USER SECTOR)
+ * Strictly Admin-only. Records breach attempts and extracts to /unauthorized.
+ */
 const checkAuth = async () => {
   const session = await auth();
-  const role = (session?.user as any)?.role;
-  const allowedAuth = [UserRole.ADMIN];
+  const user = session?.user;
+  const role = user?.role as UserRole | undefined;
 
-  if (!session || !session.user || !allowedAuth.includes(role)) {
-    throw new Error("Not Authorized: Access Denied");
+  // STRICT RULE: Only ADMIN can touch user records
+  if (!user || !role || role !== UserRole.ADMIN) {
+    // 2. TACTICAL LOG: Record the unauthorized breach attempt
+    if (user?.id) {
+      await recordAudit(
+        user.id,
+        role || "UNKNOWN",
+        "SECURITY_UNAUTHORIZED_ACCESS",
+        "ADMIN_USER_GATE",
+        `User attempted unauthorized access to ADMIN User Management sector.`
+      );
+    }
+    
+    redirect("/unauthorized");
   }
-  return session.user;
+
+  return { id: user.id!, role };
 };
-// --- End RBAC Check ---
-
-
-// src/actions/admin/user.actions.ts
 
 // ====================================================
 // 1. CREATE USER
@@ -44,27 +56,21 @@ export async function createUser(
   prevState: UserFormState,
   formData: FormData
 ): Promise<UserFormState> {
-  // 1. Check permissions immediately
-  let currentAdmin;
   try {
-    currentAdmin = await checkAuth();
-  } catch (error) {
-    return { message: "Error: You are not authorized to create users.", isSuccess: false };
-  }
+    // Check permissions via the new Gate
+    const currentAdmin = await checkAuth();
 
-  const name = formData.get("name") as string;
-  const email = formData.get("email") as string;
-  const password = formData.get("password") as string;
-  const role = formData.get("role") as UserRole;
+    const name = formData.get("name") as string;
+    const email = formData.get("email") as string;
+    const password = formData.get("password") as string;
+    const role = formData.get("role") as UserRole;
 
-  if (!email || !password || !name || !role) {
-    return { message: "Error: All fields are required.", isSuccess: false };
-  }
+    if (!email || !password || !name || !role) {
+      return { message: "Error: All fields are required.", isSuccess: false };
+    }
 
-  try {
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    // ✅ Transaction: Create User + Log
     await prisma.$transaction(async (tx) => {
       const newUser = await tx.user.create({
         data: {
@@ -75,30 +81,28 @@ export async function createUser(
         },
       });
 
-      await tx.auditLog.create({
-        data: {
-          userId: currentAdmin.id,
-          userRole: currentAdmin.role,
-          action: "USER_CREATE",
-          targetId: newUser.id,
-          details: `Created new user: "${name.trim()}" (${email.trim()}) with role: ${role}`,
-        },
-      });
+      // 3. CENTRALIZED LOGGING
+      await recordAudit(
+        currentAdmin.id,
+        currentAdmin.role,
+        "USER_CREATE",
+        newUser.id,
+        `Created new user: "${name.trim()}" (${email.trim()}) with role: ${role}`
+      );
     });
 
     return {
-      message: `Success: New user '${name.trim()}' created successfully. (ID: ${Date.now()})`,
+      message: `Success: New user '${name.trim()}' created successfully.`,
       isSuccess: true,
     };
   } catch (error) {
-    console.error("CREATE_USER_ERROR", error);
-    if ((error as Error).message.includes("NEXT_REDIRECT")) throw error;
+    if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) throw error;
     
+    console.error("CREATE_USER_ERROR", error);
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
-      return { message: `Error: A user with this email already exists. ${Date.now()}`, isSuccess: false };
+      return { message: "Error: A user with this email already exists.", isSuccess: false };
     }
-
-    return { message: `Failed to create user due to an unexpected error. ${Date.now()}`, isSuccess: false };
+    return { message: "Failed to create user due to an unexpected error.", isSuccess: false };
   }
 }
 
@@ -110,44 +114,39 @@ export async function updateUser(
   prevState: UserFormState,
   formData: FormData
 ): Promise<UserFormState> {
-  let currentAdmin;
+  
   try {
-    currentAdmin = await checkAuth();
-  } catch (error) {
-    throw new Error("Not Authorized: Access Denied");
-  }
+    const currentAdmin = await checkAuth();
 
-  const userId = formData.get("id") as string;
-  const name = formData.get("name") as string;
-  const email = formData.get("email") as string;
-  const role = formData.get("role") as UserRole;
+    const userId = formData.get("id") as string;
+    const name = formData.get("name") as string;
+    const email = formData.get("email") as string;
+    const role = formData.get("role") as UserRole;
 
-  if (!userId || !email || !name || !role) {
-    return { message: "Error: Missing required fields for update.", isSuccess: false };
-  }
+    if (!userId || !email || !name || !role) {
+      return { message: "Error: Missing required fields for update.", isSuccess: false };
+    }
 
-  try {
-    // ✅ Transaction: Update User + Log
-    await prisma.$transaction([
-      prisma.user.update({
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
         where: { id: userId },
         data: { name: name.trim(), email: email.trim(), role },
-      }),
-      prisma.auditLog.create({
-        data: {
-          userId: currentAdmin.id,
-          userRole: currentAdmin.role,
-          action: "USER_UPDATE",
-          targetId: userId,
-          details: `Updated user profile for "${name.trim()}". New Role: ${role}`,
-        },
-      }),
-    ]);
+      });
+
+      // 3. CENTRALIZED LOGGING
+      await recordAudit(
+        currentAdmin.id,
+        currentAdmin.role,
+        "USER_UPDATE",
+        userId,
+        `Updated user profile for "${name.trim()}". New Role: ${role}`
+      );
+    });
 
     redirect(`/dashboard/admin/users?status=success&name=${encodeURIComponent(name.trim())}&action=updated`);
   } catch (error) {
+    if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) throw error;
     console.error("UPDATE_USER_ERROR", error);
-    if ((error as Error).message.includes("NEXT_REDIRECT")) throw error;
     
     const errMsg = (error && typeof error === "object" && "code" in error && error.code === "P2002") 
       ? "User already exists." 
@@ -162,19 +161,14 @@ export async function updateUser(
 // ====================================================
 
 export async function deleteUser(userId: string): Promise<DeleteActionResult> {
-  let currentUser;
   try {
-    currentUser = await checkAuth();
-  } catch (error) {
-    return { success: false, message: "Not Authorized: Access Denied" };
-  }
+    const currentAdmin = await checkAuth();
 
-  if (!userId) {
-    redirect(`/dashboard/admin/users?status=error&message=${encodeURIComponent("Missing User ID for deletion.")}`);
-  }
+    if (!userId) {
+       redirect(`/dashboard/admin/users?status=error&message=${encodeURIComponent("Missing User ID.")}`);
+    }
 
-  try {
-    const isSelfDeletion = currentUser.id === userId;
+    const isSelfDeletion = currentAdmin.id === userId;
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -183,21 +177,20 @@ export async function deleteUser(userId: string): Promise<DeleteActionResult> {
     
     if (!user) return { success: false, message: "User not found" };
 
-    // ✅ Transaction: Log + Delete
-    await prisma.$transaction([
-      prisma.auditLog.create({
-        data: {
-          userId: currentUser.id,
-          userRole: currentUser.role,
-          action: "USER_DELETE",
-          targetId: userId,
-          details: `DELETED: User "${user.name}" (${user.email}). ${isSelfDeletion ? "Self-deletion performed." : ""}`,
-        },
-      }),
-      prisma.user.delete({
+    await prisma.$transaction(async (tx) => {
+      // 3. CENTRALIZED LOGGING
+      await recordAudit(
+        currentAdmin.id,
+        currentAdmin.role,
+        "USER_DELETE",
+        userId,
+        `DELETED: User "${user.name}" (${user.email}). ${isSelfDeletion ? "Self-deletion performed." : ""}`
+      );
+
+      await tx.user.delete({
         where: { id: userId },
-      }),
-    ]);
+      });
+    });
 
     if (isSelfDeletion) {
       await signOut({ redirectTo: "/login", redirect: true });
@@ -205,9 +198,9 @@ export async function deleteUser(userId: string): Promise<DeleteActionResult> {
 
     redirect(`/dashboard/admin/users?status=success&name=${encodeURIComponent(user.name || "User")}&action=deleted`);
   } catch (error) {
-    if ((error as Error).message.includes("NEXT_REDIRECT")) throw error;
+    if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) throw error;
 
     console.error("DELETE_USER_ERROR", error);
-    redirect(`/dashboard/admin/users?status=error&message=${encodeURIComponent("Failed to delete user. Check for related records.")}`);
+    redirect(`/dashboard/admin/users?status=error&message=${encodeURIComponent("Failed to delete user.")}`);
   }
 }

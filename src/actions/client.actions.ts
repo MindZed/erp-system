@@ -1,3 +1,5 @@
+// src/actions/client.actions.ts
+
 "use server";
 
 import prisma from "@/lib/prisma";
@@ -5,6 +7,7 @@ import { ClientStatus, UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
+import { recordAudit } from "@/lib/audit"; // 1. TACTICAL IMPORT
 
 interface ClientFormState {
   message: string;
@@ -15,21 +18,35 @@ interface DeleteActionResult {
   message: string;
 }
 
+/**
+ * TACTICAL RBAC CHECK (CLIENT SECTOR)
+ * Now records breach attempts and extracts to /unauthorized.
+ */
 const checkAuth = async () => {
   const session = await auth();
   const user = session?.user as { id: string; role: UserRole } | undefined;
   const allowedAuth: UserRole[] = [UserRole.ADMIN, UserRole.MANAGER];
 
   if (!session || !user || !allowedAuth.includes(user.role)) {
-    throw new Error("Not Authorized: Access Denied");
+    // 2. TACTICAL LOG: Record the unauthorized breach attempt
+    if (user?.id) {
+      await recordAudit(
+        user.id,
+        user.role || "UNKNOWN",
+        "SECURITY_UNAUTHORIZED_ACCESS",
+        "CLIENT_GATE",
+        `User attempted to access restricted Client management sector.`
+      );
+    }
+    
+    redirect("/unauthorized");
   }
 
   return { id: user.id, role: user.role };
 };
 
 /**
- * CREATE CLIENT (FAST ENTRY)
- * Now includes companyName for organizational association.
+ * CREATE CLIENT
  */
 export async function createClient(
   prevState: ClientFormState,
@@ -41,7 +58,7 @@ export async function createClient(
     const currentUser = await checkAuth();
 
     const name = formData.get("name") as string;
-    const companyName = formData.get("companyName") as string; // NEW: Company association
+    const companyName = formData.get("companyName") as string;
     const contactEmail = formData.get("contactEmail") as string;
     const phone = formData.get("phone") as string;
     const status = formData.get("status") as ClientStatus;
@@ -54,7 +71,7 @@ export async function createClient(
       const client = await tx.client.create({
         data: {
           name: name.trim(),
-          companyName: companyName?.trim() || null, // SAVING COMPANY
+          companyName: companyName?.trim() || null,
           contactEmail: contactEmail?.trim() || null,
           phone: phone?.trim() || null,
           status: status,
@@ -63,15 +80,14 @@ export async function createClient(
 
       newClientId = client.id;
 
-      await tx.auditLog.create({
-        data: {
-          userId: currentUser.id,
-          userRole: currentUser.role,
-          action: "CLIENT_CREATE",
-          targetId: client.id,
-          details: `Registered contact: "${name.trim()}" representing "${companyName || "N/A"}"`,
-        },
-      });
+      // 3. CENTRALIZED LOGGING
+      await recordAudit(
+        currentUser.id,
+        currentUser.role,
+        "CLIENT_CREATE",
+        client.id,
+        `Registered contact: "${name.trim()}" representing "${companyName || "N/A"}"`
+      );
     });
 
     revalidatePath("/dashboard/clients");
@@ -89,8 +105,7 @@ export async function createClient(
 }
 
 /**
- * UPDATE CLIENT (QUICK EDIT)
- * Synchronized with the Edit Form to handle Company Name.
+ * UPDATE CLIENT
  */
 export async function updateClient(
   prevState: ClientFormState,
@@ -101,7 +116,7 @@ export async function updateClient(
     const currentUser = await checkAuth();
 
     const name = formData.get("name") as string;
-    const companyName = formData.get("companyName") as string; // NEW: Company association
+    const companyName = formData.get("companyName") as string;
     const email = formData.get("email") as string;
     const phone = formData.get("phone") as string;
     const status = formData.get("status") as ClientStatus;
@@ -110,29 +125,28 @@ export async function updateClient(
       return { message: "Error: Missing required fields for update." };
     }
 
-    await prisma.$transaction([
-      prisma.client.update({
+    await prisma.$transaction(async (tx) => {
+      await tx.client.update({
         where: { id: clientId },
         data: {
           name: name.trim(),
-          companyName: companyName?.trim() || null, // SAVING COMPANY
+          companyName: companyName?.trim() || null,
           contactEmail: email.trim(),
           phone: phone,
           status: status,
         },
-      }),
-      prisma.auditLog.create({
-        data: {
-          userId: currentUser.id,
-          userRole: currentUser.role,
-          action: "CLIENT_UPDATE",
-          targetId: clientId,
-          details: `Updated info for contact "${name.trim()}". Status: ${status}`,
-        },
-      }),
-    ]);
+      });
 
-    // REVALIDATION: Refresh List, Profile, and Edit Page
+      // 3. CENTRALIZED LOGGING
+      await recordAudit(
+        currentUser.id,
+        currentUser.role,
+        "CLIENT_UPDATE",
+        clientId,
+        `Updated info for contact "${name.trim()}". Status: ${status}`
+      );
+    });
+
     revalidatePath("/dashboard/clients");
     revalidatePath(`/dashboard/clients/${clientId}`);
     revalidatePath(`/dashboard/clients/${clientId}/edit`);
@@ -163,20 +177,20 @@ export async function deleteClient(
     
     if (!client) return { success: false, message: "Client not found." };
 
-    await prisma.$transaction([
-      prisma.auditLog.create({
-        data: {
-          userId: currentUser.id,
-          userRole: currentUser.role,
-          action: "CLIENT_DELETE",
-          targetId: clientId,
-          details: `DELETED: Contact "${client.name}".`,
-        },
-      }),
-      prisma.client.delete({
+    await prisma.$transaction(async (tx) => {
+      // 3. CENTRALIZED LOGGING
+      await recordAudit(
+        currentUser.id,
+        currentUser.role,
+        "CLIENT_DELETE",
+        clientId,
+        `DELETED: Contact "${client.name}".`
+      );
+
+      await tx.client.delete({
         where: { id: clientId },
-      }),
-    ]);
+      });
+    });
 
     revalidatePath("/dashboard/clients");
     redirect(

@@ -1,21 +1,31 @@
-// src/app/dashboard/admin/layout.tsx
-
 import { auth } from "@/auth";
-import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
-import React from "react";
+import { UserRole } from "@prisma/client";
+import { recordAudit } from "@/lib/audit";
 
-const Adminlayout = async ({ children }: { children: React.ReactNode }) => {
-    
-    const session = await auth();
-    const role = (session?.user as any)?.role;
-    const allowedRoles = [UserRole.ADMIN];
+export default async function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const session = await auth();
+  const user = session?.user;
 
-    if(!session || !session.user || !allowedRoles.includes(role)){
-        redirect("/dashboard");
+  // TACTICAL CHECK: Verify ADMIN clearance
+  if (user?.role !== UserRole.ADMIN) {
+    // 2. TACTICAL LOG: Record the breach attempt if a user ID exists
+    if (user?.id) {
+      await recordAudit(
+        user.id,
+        user.role || "UNKNOWN",
+        "SECURITY_UNAUTHORIZED_ACCESS",
+        "ADMIN_SECTOR",
+        `User attempted to breach the Admin Layout Perimeter.`
+      );
     }
-  return <>
-  {children}</>;
-};
+    // Immediate extraction to Unauthorized sector
+    redirect("/unauthorized");
+  }
 
-export default Adminlayout;
+  return <>{children}</>;
+}

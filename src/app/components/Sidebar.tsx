@@ -48,6 +48,12 @@ const sidebarItems = [
     requiredRole: UserRole.ADMIN,
     icon: <JamMenu className="h-5 mr-3" />,
   },
+  {
+    name: "Security Logs",
+    href: "/dashboard/admin/security",
+    requiredRole: UserRole.ADMIN,
+    icon: <JamMenu className="h-5 mr-3" />,
+  },
 ];
 
 const isVisible = (linkRole: UserRole | null, userRole: UserRole): boolean => {

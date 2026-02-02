@@ -1,3 +1,5 @@
+// src/actions/admin/audit.actions.ts
+
 "use server";
 
 import prisma from "@/lib/prisma";
@@ -5,65 +7,48 @@ import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { recordAudit } from "@/lib/audit";
 
-/**
- * Fetches audit logs with complex filtering:
- * 1. Category: PROJECT_, USER_, CLIENT_
- * 2. Action Type: CREATE, UPDATE, DELETE, ARCHIVE, RESTORE
- * 3. Search: String match on details or user name
- */
-export async function getAuditLogs(
-  category?: string,
-  actionType?: string,
-  search?: string
-) {
+const checkAdminAuth = async () => {
   const session = await auth();
-  if (!session?.user) redirect("/login");
+  const user = session?.user;
+  const role = (user as any)?.role;
 
-  const userRole = (session.user as any).role;
-  if (userRole !== UserRole.ADMIN) redirect("/dashboard");
+  if (!user || role !== UserRole.ADMIN) {
+    if (!user) redirect("/login");
+    redirect("/unauthorized");
+  }
+  return { id: user.id!, role: role as UserRole };
+};
 
+export async function getAuditLogs(category?: string, actionType?: string, search?: string) {
+  await checkAdminAuth();
   try {
-    const where: any = {};
-
-    // 1. Filter by Category (e.g., "PROJECT_")
-    if (category && category !== "ALL") {
-      where.action = { startsWith: category };
-    }
-
-    // 2. Filter by Action Type (e.g., "UPDATE")
+    const where: any = {
+      NOT: [
+        { action: { startsWith: "AUTH_" } },
+        { action: { startsWith: "SECURITY_" } },
+        { action: { startsWith: "PASSWORD_" } },
+      ]
+    };
+    if (category && category !== "ALL") where.action = { ...where.action, startsWith: category };
     if (actionType && actionType !== "ALL") {
-      if (category && category !== "ALL") {
-        // Combined filter: "PROJECT_UPDATE"
-        where.action = category + actionType;
-      } else {
-        // Global type filter: Ends with "UPDATE"
-        where.action = { endsWith: actionType };
-      }
+      if (category && category !== "ALL") where.action = category + actionType;
+      else where.action = { ...where.action, endsWith: actionType };
     }
-
-    // 3. Search by Text (matches details OR the name of the user who did it)
     if (search) {
-      where.AND = [
-        ...(where.action ? [{ action: where.action }] : []),
-        {
-          OR: [
-            { details: { contains: search, mode: "insensitive" } },
-            { user: { name: { contains: search, mode: "insensitive" } } },
-          ],
-        },
-      ];
-      // Note: We move the action filter inside AND if OR is used to keep query logic clean
-      delete where.action; 
+      where.AND = [{
+        OR: [
+          { details: { contains: search, mode: "insensitive" } },
+          { user: { name: { contains: search, mode: "insensitive" } } },
+        ],
+      }];
     }
-
     return await prisma.auditLog.findMany({
       where,
-      include: {
-        user: { select: { name: true, email: true } },
-      },
+      include: { user: { select: { name: true, email: true } } },
       orderBy: { timestamp: "desc" },
-      take: 200, // Safety limit
+      take: 200, 
     });
   } catch (error) {
     console.error("FETCH_AUDIT_LOGS_ERROR:", error);
@@ -71,39 +56,65 @@ export async function getAuditLogs(
   }
 }
 
-/**
- * Wipes the audit log table.
- * Restricted to ADMIN only.
- * Leaves one final log entry to identify who cleared the history.
- */
-export async function clearAllAuditLogs() {
-  const session = await auth();
-  const userId = session?.user?.id;
-  const userRole = (session?.user as any)?.role;
-
-  if (userRole !== UserRole.ADMIN) {
-    throw new Error("Unauthorized: Only Admins can clear logs.");
-  }
-
+export async function getSecurityTrails(type: string = "ALL", action: string = "ALL", query: string = "") {
+  await checkAdminAuth();
   try {
-    // 1. Delete all existing logs
-    await prisma.auditLog.deleteMany({});
+    // 1. Always restrict to security-related actions
+    const baseSecurityFilter = {
+      OR: [
+        { action: { startsWith: "AUTH_" } },
+        { action: { startsWith: "SECURITY_" } },
+        { action: { startsWith: "PASSWORD_" } },
+        { action: "SYSTEM_LOGS_CLEARED" }
+      ]
+    };
 
-    // 2. Create the "Last Witness" log so the wipe itself is tracked
-    await prisma.auditLog.create({
-      data: {
-        userId: userId as string,
-        userRole: UserRole.ADMIN,
-        action: "SYSTEM_LOGS_CLEARED",
-        targetId: "SYSTEM",
-        details: "The administrator permanently cleared all system audit logs.",
-      },
+    const where: any = { AND: [baseSecurityFilter] };
+
+    // 2. Add Tab Filter
+    if (type !== "ALL") {
+      where.AND.push({ action: { startsWith: type } });
+    }
+
+    // 3. Add Dropdown Action Filter
+    if (action !== "ALL") {
+       if (type !== "ALL") where.AND.push({ action: type + action });
+       else where.AND.push({ action: { contains: action } });
+    }
+
+    // 4. Add Search Query
+    if (query) {
+      where.AND.push({
+        OR: [
+          { details: { contains: query, mode: "insensitive" } },
+          { user: { name: { contains: query, mode: "insensitive" } } },
+          { user: { email: { contains: query, mode: "insensitive" } } },
+        ],
+      });
+    }
+
+    return await prisma.auditLog.findMany({
+      where,
+      include: { user: { select: { name: true, email: true } } },
+      orderBy: { timestamp: "desc" },
+      take: 200,
     });
+  } catch (error) {
+    console.error("FETCH_SECURITY_TRAILS_ERROR:", error);
+    return [];
+  }
+}
 
+export async function clearAllAuditLogs() {
+  try {
+    const currentAdmin = await checkAdminAuth();
+    await prisma.auditLog.deleteMany({});
+    await recordAudit(currentAdmin.id, currentAdmin.role, "SYSTEM_LOGS_CLEARED", "SYSTEM", "The administrator permanently cleared all system audit logs.");
     revalidatePath("/dashboard/admin/logs");
+    revalidatePath("/dashboard/admin/security");
     return { success: true };
   } catch (error) {
-    console.error("CLEAR_LOGS_ERROR", error);
+    if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) throw error;
     return { success: false };
   }
 }
