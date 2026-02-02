@@ -6,7 +6,7 @@ import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
 import { UserRole } from '@prisma/client';
 import { redirect } from 'next/navigation';
-import { auth } from "@/auth";
+import { auth, signOut } from "@/auth";
 
 // --- Types ---
 interface UserFormState {
@@ -34,6 +34,8 @@ const checkAuth = async () => {
 // --- End RBAC Check ---
 
 
+// src/actions/admin/user.actions.ts
+
 // ====================================================
 // 1. CREATE USER
 // ====================================================
@@ -43,8 +45,9 @@ export async function createUser(
   formData: FormData
 ): Promise<UserFormState> {
   // 1. Check permissions immediately
+  let currentAdmin;
   try {
-    await checkAuth();
+    currentAdmin = await checkAuth();
   } catch (error) {
     return { message: "Error: You are not authorized to create users.", isSuccess: false };
   }
@@ -58,53 +61,44 @@ export async function createUser(
     return { message: "Error: All fields are required.", isSuccess: false };
   }
 
-  if (
-    typeof email !== "string" ||
-    typeof password !== "string" ||
-    typeof name !== "string"
-  ) {
-    return { message: "Error: Invalid field format.", isSuccess: false };
-  }
-
   try {
     const hashedPassword = await bcrypt.hash(password, 12);
 
-    await prisma.user.create({
-      data: {
-        email: email.trim(),
-        name: name.trim(),
-        hashedPassword,
-        role,
-      },
+    // ✅ Transaction: Create User + Log
+    await prisma.$transaction(async (tx) => {
+      const newUser = await tx.user.create({
+        data: {
+          email: email.trim(),
+          name: name.trim(),
+          hashedPassword,
+          role,
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          userId: currentAdmin.id,
+          userRole: currentAdmin.role,
+          action: "USER_CREATE",
+          targetId: newUser.id,
+          details: `Created new user: "${name.trim()}" (${email.trim()}) with role: ${role}`,
+        },
+      });
     });
 
-    // Success flow (returns message/state to the form)
     return {
-      message: `Success: New user '${name.trim()}' created successfully.`,
+      message: `Success: New user '${name.trim()}' created successfully. (ID: ${Date.now()})`,
       isSuccess: true,
     };
   } catch (error) {
     console.error("CREATE_USER_ERROR", error);
-
-    if ((error as Error).message.includes("NEXT_REDIRECT")) {
-      throw error;
-    }
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      error.code === "P2002"
-    ) {
-      return {
-        message: "Error: A user with this email already exists.",
-        isSuccess: false,
-      };
+    if ((error as Error).message.includes("NEXT_REDIRECT")) throw error;
+    
+    if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
+      return { message: `Error: A user with this email already exists. ${Date.now()}`, isSuccess: false };
     }
 
-    return {
-      message: "Failed to create user due to an unexpected error.",
-      isSuccess: false,
-    };
+    return { message: `Failed to create user due to an unexpected error. ${Date.now()}`, isSuccess: false };
   }
 }
 
@@ -116,9 +110,9 @@ export async function updateUser(
   prevState: UserFormState,
   formData: FormData
 ): Promise<UserFormState> {
-  // 1. Check permissions immediately
+  let currentAdmin;
   try {
-    await checkAuth();
+    currentAdmin = await checkAuth();
   } catch (error) {
     throw new Error("Not Authorized: Access Denied");
   }
@@ -133,43 +127,33 @@ export async function updateUser(
   }
 
   try {
-    await prisma.user.update({
-      where: { id: userId },
-      data: { name: name.trim(), email: email.trim(), role },
-    });
+    // ✅ Transaction: Update User + Log
+    await prisma.$transaction([
+      prisma.user.update({
+        where: { id: userId },
+        data: { name: name.trim(), email: email.trim(), role },
+      }),
+      prisma.auditLog.create({
+        data: {
+          userId: currentAdmin.id,
+          userRole: currentAdmin.role,
+          action: "USER_UPDATE",
+          targetId: userId,
+          details: `Updated user profile for "${name.trim()}". New Role: ${role}`,
+        },
+      }),
+    ]);
 
-    // Success flow (redirects with status flag)
-    redirect(
-      `/dashboard/admin/users?status=success&name=${encodeURIComponent(
-        name.trim()
-      )}&action=updated`
-    );
+    redirect(`/dashboard/admin/users?status=success&name=${encodeURIComponent(name.trim())}&action=updated`);
   } catch (error) {
     console.error("UPDATE_USER_ERROR", error);
-
-    // Check for NEXT_REDIRECT signal and re-throw it.
-    if ((error as Error).message.includes("NEXT_REDIRECT")) {
-      throw error;
-    }
-
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      error.code === "P2002"
-    ) {
-      redirect(
-        `/dashboard/admin/users?status=error&message=${encodeURIComponent(
-          "User already exists."
-        )}`
-      );
-    }
-
-    redirect(
-      `/dashboard/admin/users?status=error&message=${encodeURIComponent(
-        "Update failed."
-      )}`
-    );
+    if ((error as Error).message.includes("NEXT_REDIRECT")) throw error;
+    
+    const errMsg = (error && typeof error === "object" && "code" in error && error.code === "P2002") 
+      ? "User already exists." 
+      : "Update failed.";
+    
+    redirect(`/dashboard/admin/users?status=error&message=${encodeURIComponent(errMsg)}`);
   }
 }
 
@@ -178,52 +162,52 @@ export async function updateUser(
 // ====================================================
 
 export async function deleteUser(userId: string): Promise<DeleteActionResult> {
-  // 1. Check permissions immediately
+  let currentUser;
   try {
-    await checkAuth();
+    currentUser = await checkAuth();
   } catch (error) {
     return { success: false, message: "Not Authorized: Access Denied" };
   }
 
   if (!userId) {
-    // If no ID, immediately redirect to error state
-    redirect(
-      `/dashboard/admin/users?status=error&message=${encodeURIComponent(
-        "Missing User ID for deletion."
-      )}`
-    );
+    redirect(`/dashboard/admin/users?status=error&message=${encodeURIComponent("Missing User ID for deletion.")}`);
   }
 
   try {
-    // Fetch user name BEFORE deletion (for the success message)
+    const isSelfDeletion = currentUser.id === userId;
+
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { name: true },
+      select: { name: true, email: true },
     });
-    const userName = user?.name || "User";
+    
+    if (!user) return { success: false, message: "User not found" };
 
-    await prisma.user.delete({
-      where: { id: userId },
-    });
+    // ✅ Transaction: Log + Delete
+    await prisma.$transaction([
+      prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          userRole: currentUser.role,
+          action: "USER_DELETE",
+          targetId: userId,
+          details: `DELETED: User "${user.name}" (${user.email}). ${isSelfDeletion ? "Self-deletion performed." : ""}`,
+        },
+      }),
+      prisma.user.delete({
+        where: { id: userId },
+      }),
+    ]);
 
-    // SUCCESS: Throw redirect signal on success
-    redirect(
-      `/dashboard/admin/users?status=success&name=${encodeURIComponent(
-        userName
-      )}&action=deleted`
-    );
-  } catch (error) {
-    // Check for Next.js redirect error and re-throw it.
-    if ((error as Error).message.includes("NEXT_REDIRECT")) {
-      throw error;
+    if (isSelfDeletion) {
+      await signOut({ redirectTo: "/login", redirect: true });
     }
 
+    redirect(`/dashboard/admin/users?status=success&name=${encodeURIComponent(user.name || "User")}&action=deleted`);
+  } catch (error) {
+    if ((error as Error).message.includes("NEXT_REDIRECT")) throw error;
+
     console.error("DELETE_USER_ERROR", error);
-    // FAILURE: Redirect to error state
-    redirect(
-      `/dashboard/admin/users?status=error&message=${encodeURIComponent(
-        "Failed to delete user. Check for active sessions or related records."
-      )}`
-    );
+    redirect(`/dashboard/admin/users?status=error&message=${encodeURIComponent("Failed to delete user. Check for related records.")}`);
   }
 }

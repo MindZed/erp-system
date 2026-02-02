@@ -29,4 +29,27 @@ body {
 }
 
 
+/* Inverts the calendar icon in dark inputs */
+input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    cursor: pointer;
+}
 
+/* Force the calendar popup to use dark theme colors */
+input[type="date"] {
+    color-scheme: dark;
+}
+
+/* Remove default password toggle in Edge/Chrome */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
+.eye-transition {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.eye-transition:active {
+  transform: scale(0.8);
+}

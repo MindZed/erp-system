@@ -1,4 +1,4 @@
-// mindzed/erp-system/erp-system-02abb7b4465004ac728e062c9a31c5e4ef5ac40a/prisma/schema.prisma
+// mindzed/erp-system/erp/prisma/schema.prisma
 
 // --- CONFIGURATION ---
 
@@ -17,27 +17,41 @@ generator client {
 
 // User model (System employees/team members)
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String?   @unique
-  emailVerified DateTime? @map("emailVerified")
-  image         String?
-  hashedPassword String? // For credentials login
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id             String    @id @default(cuid())
+  name           String?
+  email          String?   @unique
+  emailVerified  DateTime? @map("emailVerified")
+  image          String?   // Profile Picture URL
+  hashedPassword String? 
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
-  // Permissions (from previous steps)
-  role          UserRole  @default(EMPLOYEE)
+  // Permissions
+  role UserRole @default(EMPLOYEE)
 
-  // Auth Relations (required by adapter)
-  accounts Account[]
-  sessions Session[]
-  
-  // New: Project/Task Relations
-  managedProjects Project[] @relation("ManagedProjects")
-  createdProjects Project[] @relation("CreatedProjects")
-  assignedTasks   Task[]    @relation("AssignedTasks")
-  createdTasks    Task[]    @relation("CreatedTasks")
+  // --- START: New Profile Fields ---
+  bio           String?   @db.Text
+  mobile        String?
+  cvUrl         String?   // External link (Drive/S3)
+  skills        String[]  // Prisma Scalar List for easy tagging
+  joinedAt      DateTime  @default(now())
+  // --- END: New Profile Fields ---
+
+  // Auth Relations
+  accounts      Account[]
+  sessions      Session[]
+  auditLogs     AuditLog[]
+
+  // Project/Task Relations
+  managedProjects Project[]    @relation("ManagedProjects")
+  createdProjects Project[]    @relation("CreatedProjects")
+  taskMemberships TaskMember[]
+  createdTasks    Task[]       @relation("CreatedTasks")
+
+  // Subtask relations
+  createdSubtasks    Subtask[] @relation("CreatedSubtasks")
+  assignedSubtasks   Subtask[] @relation("AssignedSubtasks")
+  assignedBySubtasks Subtask[] @relation("AssignedBySubtasks")
 }
 
 enum UserRole {
@@ -48,17 +62,32 @@ enum UserRole {
 
 // --- CLIENT MODEL ---
 model Client {
-  id        String    @id @default(cuid())
-  name      String    @unique 
-  contactEmail String?
-  phone     String?
-  status    ClientStatus @default(ACTIVE)
+  id           String       @id @default(cuid())
+  name         String       // This is the PERSON (e.g., John Doe)
+  companyName  String?      // This is the BUSINESS (e.g., Acme Corp)
+  contactEmail String?      // General business email
+  phone        String?      // General business phone
+  status       ClientStatus @default(ACTIVE)
+
+  // --- START: New Corporate & Professional Fields ---
+  industry     String?
+  website      String?
+  address      String?      @db.Text
+  gstId        String?      // Tax/GST Identification Number
+  companySize  String?      // e.g., "1-10", "11-50", "50+"
   
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  
-  // New: Project Relations
-  projects  Project[]
+  // Key Stakeholders
+  ceoName      String?
+  pocName      String?      // Primary Point of Contact Name
+  pocEmail     String?      // Specific POC email
+  pocMobile    String?      // Specific POC mobile
+  // --- END: New Corporate & Professional Fields ---
+
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  // Project Relations
+  projects     Project[]
 }
 
 enum ClientStatus {
@@ -66,6 +95,7 @@ enum ClientStatus {
   ON_HOLD
   INACTIVE
 }
+
 // --- END CLIENT MODEL ---
 
 // ----------------------------------------------------
@@ -73,38 +103,44 @@ enum ClientStatus {
 // ----------------------------------------------------
 
 model Project {
-  id          String         @id @default(cuid())
-  name        String         @unique
+  id          String  @id @default(cuid())
+  name        String  @unique
   description String?
-  
+
   // New Fields based on requirements (Progress, Status Reason, Priority)
-  progress    Int            @default(0) // Percentage 0-100
-  status      ProjectStatus  @default(PENDING)
-  statusReason String?        @map("status_reason")
-  priority    Priority       @default(MEDIUM) 
-  
+  progress     Int           @default(0) // Percentage 0-100
+  status       ProjectStatus @default(PENDING)
+  statusReason String?       @map("status_reason")
+  priority     Priority      @default(MEDIUM)
+
+  // ✅ fields for Archiving & Deletion logic
+  isArchived   Boolean   @default(false)
+  deletedAt    DateTime?
+  deletedBy    String?   // User ID
+  deleteReason String?
+
   // Dates
-  startDate   DateTime?      @map("start_date") @db.Date
-  endDate     DateTime?      @map("end_date") @db.Date
+  startDate DateTime? @map("start_date") @db.Date
+  endDate   DateTime? @map("end_date") @db.Date
 
   // Relations
-  clientId    String
-  client      Client         @relation(fields: [clientId], references: [id])
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id])
 
-  managerId   String
-  manager     User           @relation("ManagedProjects", fields: [managerId], references: [id])
-  
+  managerId String
+  manager   User   @relation("ManagedProjects", fields: [managerId], references: [id])
+
   // Created By (Required for all Projects)
-  createdById String         @map("created_by_id")
-  createdBy   User           @relation("CreatedProjects", fields: [createdById], references: [id])
+  createdById String @map("created_by_id")
+  createdBy   User   @relation("CreatedProjects", fields: [createdById], references: [id])
 
-  tasks       Task[]
+  tasks Task[]
 
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  @@map("Project")
   @@index([createdById]) // Index for createdBy to facilitate lookups
+  @@map("Project")
 }
 
 // Statuses based on your explicit list (plus PENDING as a start state)
@@ -117,7 +153,7 @@ enum ProjectStatus {
   CANCELLED
 }
 
-enum Priority { // New Enum for Priority
+enum Priority {
   LOW
   MEDIUM
   HIGH
@@ -125,35 +161,34 @@ enum Priority { // New Enum for Priority
 }
 
 model Task {
-  id          String     @id @default(cuid())
+  id          String  @id @default(cuid())
   name        String
   description String?
-  
+
   // Status and Reason
-  status      TaskStatus @default(PENDING)
+  status       TaskStatus @default(PENDING)
   statusReason String?    @map("status_reason")
-  
+
   // Dates
-  startDate   DateTime?  @map("start_date") @db.Date
-  endDate     DateTime?  @map("end_date") @db.Date
-  
+  startDate DateTime? @map("start_date") @db.Date
+  endDate   DateTime? @map("end_date") @db.Date
+
   // Relations
-  projectId   String
-  project     Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
-  assignedToId String?     @map("assigned_to_id")
-  assignedTo   User?       @relation("AssignedTasks", fields: [assignedToId], references: [id])
-  
+  members TaskMember[]
+
   // Created By (Optional for Tasks, as creation might be complex)
-  createdById  String?     @map("created_by_id")
-  createdBy    User?       @relation("CreatedTasks", fields: [createdById], references: [id])
+  createdById String? @map("created_by_id")
+  createdBy   User?   @relation("CreatedTasks", fields: [createdById], references: [id])
 
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  subtasks  Subtask[] // relation to Subtask
 
-  @@map("Task")
-  @@index([assignedToId])
   @@index([createdById])
+  @@map("Task")
 }
 
 enum TaskStatus {
@@ -161,6 +196,70 @@ enum TaskStatus {
   IN_PROGRESS
   COMPLETED
   ON_HOLD
+}
+
+model TaskMember {
+  id String @id @default(cuid())
+
+  taskId String
+  userId String
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([taskId, userId]) // Prevents duplicates
+  @@index([taskId])
+  @@index([userId])
+}
+
+model Subtask {
+  id           String     @id @default(cuid())
+  name         String     @db.VarChar(255)
+  description  String?
+  startDate    DateTime?  @map("start_date") @db.Date
+  endDate      DateTime?  @map("end_date") @db.Date
+  status       TaskStatus @default(PENDING)
+  statusReason String?
+
+  // Relations
+  taskId String @map("task_id")
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  // Tracking fields
+  createdById String @map("created_by_id")
+  createdBy   User   @relation("CreatedSubtasks", fields: [createdById], references: [id], onDelete: Restrict)
+
+  assignedToId String @map("assigned_to_id")
+  assignedTo   User   @relation("AssignedSubtasks", fields: [assignedToId], references: [id], onDelete: Restrict)
+
+  assignedById String? @map("assigned_by_id")
+  assignedBy   User?   @relation("AssignedBySubtasks", fields: [assignedById], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([createdById])
+  @@index([assignedToId])
+  @@index([taskId])
+  @@map("Subtask")
+}
+
+// ✅ AuditLog to track archieve projects.
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String
+  userRole   String
+  action     String   
+  targetId   String   
+  details    String?  
+  timestamp  DateTime @default(now())
+
+  // ✅ ADD THIS RELATION FIELD
+  user       User     @relation(fields: [userId], references: [id])
+
+  @@map("AuditLog")
+  @@index([userId])
+  @@index([targetId])
 }
 
 // --- NextAuth Required Adapter Models (No changes) ---
@@ -191,7 +290,7 @@ model Session {
   expires      DateTime
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+
   @@map("Session")
 }
 
@@ -202,4 +301,14 @@ model VerificationToken {
 
   @@unique([identifier, token])
   @@map("VerificationToken")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  email     String
+  token     String   @unique // This will be the 6-digit OTP
+  expires   DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([email, token])
 }

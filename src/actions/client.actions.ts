@@ -1,12 +1,10 @@
-// src/actions/client.actions.ts
-
 "use server";
 
 import prisma from "@/lib/prisma";
-import { ClientStatus } from "@prisma/client";
-import { UserRole } from "@prisma/client";
+import { ClientStatus, UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { revalidatePath } from "next/cache";
 
 interface ClientFormState {
   message: string;
@@ -19,149 +17,176 @@ interface DeleteActionResult {
 
 const checkAuth = async () => {
   const session = await auth();
-  const role = (session?.user as any)?.role;
-  const allowedAuth = [UserRole.ADMIN, UserRole.MANAGER];
+  const user = session?.user as { id: string; role: UserRole } | undefined;
+  const allowedAuth: UserRole[] = [UserRole.ADMIN, UserRole.MANAGER];
 
-  if (!session || !session.user || !allowedAuth.includes(role)) {
+  if (!session || !user || !allowedAuth.includes(user.role)) {
     throw new Error("Not Authorized: Access Denied");
   }
-  return session.user;
+
+  return { id: user.id, role: user.role };
 };
 
+/**
+ * CREATE CLIENT (FAST ENTRY)
+ * Now includes companyName for organizational association.
+ */
 export async function createClient(
   prevState: ClientFormState,
   formData: FormData
 ): Promise<ClientFormState> {
+  let newClientId: string | null = null;
+
   try {
-    await checkAuth();
+    const currentUser = await checkAuth();
 
     const name = formData.get("name") as string;
+    const companyName = formData.get("companyName") as string; // NEW: Company association
     const contactEmail = formData.get("contactEmail") as string;
     const phone = formData.get("phone") as string;
     const status = formData.get("status") as ClientStatus;
 
     if (!name || name.trim().length === 0) {
-      return { message: "Error: Client name is required." };
+      return { message: "Error: Person name is required." };
     }
 
-    // This part should now be type-safe after the migration
-    await prisma.client.create({
-      data: {
-        name: name.trim(),
-        contactEmail: contactEmail.trim() || null,
-        phone: phone.trim() || null,
-        status: status,
-      },
+    await prisma.$transaction(async (tx) => {
+      const client = await tx.client.create({
+        data: {
+          name: name.trim(),
+          companyName: companyName?.trim() || null, // SAVING COMPANY
+          contactEmail: contactEmail?.trim() || null,
+          phone: phone?.trim() || null,
+          status: status,
+        },
+      });
+
+      newClientId = client.id;
+
+      await tx.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          userRole: currentUser.role,
+          action: "CLIENT_CREATE",
+          targetId: client.id,
+          details: `Registered contact: "${name.trim()}" representing "${companyName || "N/A"}"`,
+        },
+      });
     });
 
-    // redirect("/dashboard/clients");
-    return { message: `Success: New client ${name} created fucksesfully` };
-  } catch (error) {
-    console.error("CREATE_CLIENT_ERROR", error);
-
-    // Handle unique constraint violation error (P2002)
-    if (
-      error &&
-      typeof error === "object" &&
-      "code" in error &&
-      error.code === "P2002"
-    ) {
-      return { message: "Error: A client with this name already exists." };
+    revalidatePath("/dashboard/clients");
+    
+    if (newClientId) {
+      redirect(`/dashboard/clients/${newClientId}?status=success&action=created`);
     }
 
+    return { message: "Success: New client created successfully" };
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) throw error;
+    console.error("CREATE_CLIENT_ERROR", error);
     return { message: "Failed to create client due to an unexpected error." };
   }
 }
 
+/**
+ * UPDATE CLIENT (QUICK EDIT)
+ * Synchronized with the Edit Form to handle Company Name.
+ */
 export async function updateClient(
   prevState: ClientFormState,
   formData: FormData
 ): Promise<ClientFormState> {
+  const clientId = formData.get("id") as string;
   try {
-    await checkAuth();
+    const currentUser = await checkAuth();
 
-    const userId = formData.get("id") as string;
     const name = formData.get("name") as string;
+    const companyName = formData.get("companyName") as string; // NEW: Company association
     const email = formData.get("email") as string;
     const phone = formData.get("phone") as string;
     const status = formData.get("status") as ClientStatus;
 
-    if (!userId || !email || !name || !status) {
+    if (!clientId || !name || !status) {
       return { message: "Error: Missing required fields for update." };
     }
 
-    await prisma.client.update({
-      where: { id: userId },
-      data: {
-        name: name.trim(),
-        contactEmail: email.trim(),
-        phone: phone,
-        status: status,
-      },
-    });
+    await prisma.$transaction([
+      prisma.client.update({
+        where: { id: clientId },
+        data: {
+          name: name.trim(),
+          companyName: companyName?.trim() || null, // SAVING COMPANY
+          contactEmail: email.trim(),
+          phone: phone,
+          status: status,
+        },
+      }),
+      prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          userRole: currentUser.role,
+          action: "CLIENT_UPDATE",
+          targetId: clientId,
+          details: `Updated info for contact "${name.trim()}". Status: ${status}`,
+        },
+      }),
+    ]);
+
+    // REVALIDATION: Refresh List, Profile, and Edit Page
+    revalidatePath("/dashboard/clients");
+    revalidatePath(`/dashboard/clients/${clientId}`);
+    revalidatePath(`/dashboard/clients/${clientId}/edit`);
 
     redirect(
-      `/dashboard/clients?status=success&name=${encodeURIComponent(
-        name.trim()
-      )}&action=updated`
+      `/dashboard/clients?status=success&name=${encodeURIComponent(name.trim())}&action=updated`
     );
   } catch (error) {
+    if ((error as Error).message.includes("NEXT_REDIRECT")) throw error;
     console.error("UPDATE_CLIENT_ERROR", error);
-
-    // Check for NEXT_REDIRECT signal and re-throw it.
-    if ((error as Error).message.includes("NEXT_REDIRECT")) {
-      throw error;
-    }
-
-    redirect(
-      `/dashboard/clients?status=error&message=${encodeURIComponent(
-        "Update failed."
-      )}`
-    );
+    redirect(`/dashboard/clients?status=error&message=${encodeURIComponent("Update failed.")}`);
   }
 }
 
+/**
+ * DELETE CLIENT
+ */
 export async function deleteClient(
-  userId: string
+  clientId: string
 ): Promise<DeleteActionResult> {
   try {
-    await checkAuth();
+    const currentUser = await checkAuth();
 
-    if (!userId) {
-      redirect(
-        `/dashboard/clients?status=error&message=${encodeURIComponent(
-          "Missing Client ID for deletion."
-        )}`
-      );
-    }
-
-    const user = await prisma.client.findUnique({
-      where: { id: userId },
+    const client = await prisma.client.findUnique({
+      where: { id: clientId },
       select: { name: true },
     });
-    const userName = user?.name || "Client";
+    
+    if (!client) return { success: false, message: "Client not found." };
 
-    await prisma.client.delete({
-      where: { id: userId },
-    });
+    await prisma.$transaction([
+      prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          userRole: currentUser.role,
+          action: "CLIENT_DELETE",
+          targetId: clientId,
+          details: `DELETED: Contact "${client.name}".`,
+        },
+      }),
+      prisma.client.delete({
+        where: { id: clientId },
+      }),
+    ]);
 
+    revalidatePath("/dashboard/clients");
     redirect(
-      `/dashboard/clients?status=success&name=${encodeURIComponent(
-        userName
-      )}&action=deleted`
+      `/dashboard/clients?status=success&name=${encodeURIComponent(client.name)}&action=deleted`
     );
   } catch (error) {
-    console.log(error);
-
-    if ((error as Error).message.includes("NEXT_REDIRECT")) {
-      throw error;
-    }
-
+    if ((error as Error).message.includes("NEXT_REDIRECT")) throw error;
     console.error("DELETE_CLIENT_ERROR", error);
     redirect(
-      `/dashboard/clients?status=error&message=${encodeURIComponent(
-        "Failed to delete user. Check for active sessions or related records."
-      )}`
+      `/dashboard/clients?status=error&message=${encodeURIComponent("Deletion failed.")}`
     );
   }
 }

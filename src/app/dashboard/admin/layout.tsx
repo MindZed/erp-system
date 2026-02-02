@@ -1,3 +1,5 @@
+// src/app/dashboard/admin/layout.tsx
+
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";

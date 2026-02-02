@@ -1,199 +1,185 @@
 // src/app/dashboard/admin/users/new/page.tsx
+
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState, useEffect } from "react";
 import { createUser } from "@/actions/admin/user.actions";
-import Link from "next/link";
+import LinkNext from "next/link";
 import { UserRole } from "@prisma/client";
-import { useEffect, useRef, useState } from "react"; // Import necessary hooks
+import {
+  MaterialSymbolsArrowBackRounded,
+  MindzedEyeOpen,
+  MindzedEyeClosed
+} from "@/app/components/Svgs/svgs";
+import toast from "react-hot-toast";
 
 const initialState = {
   message: "",
-  isSuccess: false, // Server Action returns this flag
+  isSuccess: false,
 };
 
-// --- CLIENT COMPONENT FOR DISMISSIBLE MESSAGE ---
-function SuccessMessage({
-  message,
-  clearForm,
-}: {
-  message: string;
-  clearForm: () => void;
-}) {
-  const [isVisible, setIsVisible] = useState(true);
-  
-  const handleDismiss = () => {
-    setIsVisible(false);
-    // We clear the form *only* on success, which the parent handles
-  };
-  // After 5 seconds, automatically dismiss the message
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (isVisible) {
-        handleDismiss();
-      }
-    }, 5000);
-    return () => clearTimeout(timer);
-  }, [isVisible]);
-
-
-  if (!isVisible || !message) return null;
-
-  return (
-    <div className="mb-6 p-3 rounded-md border border-green-200 bg-green-100 text-green-700 flex justify-between items-center">
-      <p className="font-semibold">{message}</p>
-
-      {/* The dismiss button (Cross symbol) */}
-      <button
-        onClick={handleDismiss}
-        className="ml-4 p-1 rounded-full hover:bg-green-200 transition"
-        aria-label="Dismiss notification"
-      >
-        <svg
-          className="w-4 h-4"
-          fill="currentColor"
-          viewBox="0 0 20 20"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            fillRule="evenodd"
-            d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-            clipRule="evenodd"
-          />
-        </svg>
-      </button>
-    </div>
-  );
-}
-
-// --- MAIN PAGE COMPONENT ---
 export default function NewUserPage() {
   const formRef = useRef<HTMLFormElement>(null);
-  const [state, dispatch] = useActionState(createUser, initialState);
+  const [state, dispatch, isPending] = useActionState(createUser, initialState);
 
-  // Logic to show a popup and clear the form on success
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPasswordError, setShowPasswordError] = useState(false);
+
+  const passwordsMismatch =
+    password.length > 0 &&
+    confirmPassword.length > 0 &&
+    password !== confirmPassword;
+
   useEffect(() => {
-    if (state.isSuccess) {
-      // Clear the form fields immediately on success
+    if (state.message && state.isSuccess) {
+      toast.success(state.message.split(" (ID:")[0]);
       formRef.current?.reset();
+
+      queueMicrotask(() => {
+        setPassword("");
+        setConfirmPassword("");
+      });
+    } else if (state.message && !state.isSuccess) {
+      toast.error(state.message);
     }
-    // We intentionally ignore state.message here and let the SuccessMessage component handle display
-  }, [state.isSuccess]);
+  }, [state.message, state.isSuccess]);
+
+
+  // Updated inputClasses with pr-14 to clear space for the absolute icon
+  const inputClasses = "mt-2 block w-full pl-5 pr-14 py-4 border border-zGrey-2 rounded-xl text-white bg-zBlack focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 selection:bg-primaryRed";
+  const labelClasses = "text-[12px] text-zGrey-3 font-black uppercase tracking-[0.1em] ml-1";
 
   return (
-    <div className="p-8 flex flex-col justify-center items-center">
-      <div className="flex justify-between items-center mb-6 w-full">
-        <h1 className="text-2xl font-bold">Add New System User</h1>
-        <Link
+    <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center">
+
+      {/* --- BRANDED HEADER --- */}
+      <div className="w-full max-w-2xl mb-12 flex justify-between items-end border-b border-zGrey-2/30 pb-8">
+        <div className="flex flex-col border-l-4 border-primaryRed pl-6">
+          <h1 className="inline-flex gap-4 text-5xl font-black uppercase tracking-wide leading-none">
+            Onboard <span className="text-primaryRed">User</span>
+          </h1>
+          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.3em] mt-4 opacity-80">
+            Provision System Access
+          </p>
+          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.3em] mt-4 opacity-80">
+            Assign Security Role
+          </p>
+        </div>
+
+        <LinkNext
           href="/dashboard/admin/users"
-          className="text-blue-200 hover:underline"
+          className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest group pb-1"
         >
-          ← Back to List
-        </Link>
+          <MaterialSymbolsArrowBackRounded className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
+          Back to Staff
+        </LinkNext>
       </div>
 
-      {/* 1. Display success message using the new component */}
-      {state.isSuccess && state.message && (
-        <SuccessMessage
-          message={state.message}
-          clearForm={() => formRef.current?.reset()}
-        />
-      )}
-
-      {/* 2. Display error message */}
-      {!state.isSuccess && state.message && (
-        <p className="mb-4 p-3 rounded bg-red-100 text-red-700">
-          {state.message}
-        </p>
-      )}
-
-      {/* The form uses the ref */}
+      {/* --- ONBOARDING FORM --- */}
       <form
         ref={formRef}
         action={dispatch}
-        className="space-y-4 max-w-lg bg-zGrey-1 p-6 rounded-lg shadow w-1/2"
+        onSubmit={(e) => {
+          if (password !== confirmPassword) {
+            e.preventDefault();
+            setShowPasswordError(true);
+            return;
+          }
+        }}
+        className="w-full max-w-2xl bg-zGrey-1 p-10 rounded-[2.5rem] border border-zGrey-2 shadow-2xl space-y-8"
       >
-        {/* Name Field */}
-        <div>
-          <label
-            htmlFor="name"
-            className="block text-sm font-medium text-white"
-          >
-            Full Name
-          </label>
-          <input
-            type="text"
-            id="name"
-            name="name"
-            required
-            className="mt-1 block w-full px-3 py-2 border border-zGrey-3 rounded-md shadow-sm text-white"
-          />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+          <div className="md:col-span-2">
+            <label className={labelClasses}>Full Legal Name</label>
+            <input type="text" name="name" required placeholder="Enter Full Name" className={`${inputClasses} placeholder:italic`} />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className={labelClasses}>System Login ID (Email)</label>
+            <input type="email" name="email" required placeholder="Enter Login ID (Email)" className={`${inputClasses} placeholder:italic`} />
+          </div>
+
+          <div className="md:col-span-2">
+            <label className={labelClasses}>Security Authorization Role</label>
+            <select name="role" defaultValue={UserRole.EMPLOYEE} className={inputClasses}>
+              {Object.values(UserRole).map((role) => (
+                <option key={role} value={role} className="bg-zGrey-1">{role.charAt(0) + role.slice(1).toLowerCase()}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* --- PASSWORD FIELD --- */}
+          <div className="relative">
+            <label className={labelClasses}>Secret Password</label>
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                name="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={`${inputClasses} ${showPasswordError && passwordsMismatch ? "border-primaryRed" : ""}`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-5 top-1/2 -translate-y-1/2 text-zGrey-3 hover:text-primaryRed transition-colors mt-1"
+              >
+                {showPassword ? <MindzedEyeOpen className="h-5 w-5" /> : <MindzedEyeClosed className="h-5 w-5" />}
+              </button>
+            </div>
+          </div>
+
+          {/* --- CONFIRM PASSWORD FIELD --- */}
+          <div className="relative">
+            <label className={labelClasses}>Confirm Secret</label>
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                onBlur={() => {
+                  if (password && confirmPassword && password !== confirmPassword) {
+                    setShowPasswordError(true);
+                  }
+                }}
+                className={`${inputClasses} ${showPasswordError && passwordsMismatch ? "border-primaryRed" : ""}`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-5 top-1/2 -translate-y-1/2 text-zGrey-3 hover:text-primaryRed transition-colors mt-1"
+              >
+                {showPassword ? <MindzedEyeOpen className="h-5 w-5" /> : <MindzedEyeClosed className="h-5 w-5" />}
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Email Field */}
-        <div>
-          <label
-            htmlFor="email"
-            className="block text-sm font-medium text-white"
-          >
-            Email (Login ID)
-          </label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            required
-            className="mt-1 block w-full px-3 py-2 border border-zGrey-3 rounded-md shadow-sm text-white"
-          />
-        </div>
+        {showPasswordError && passwordsMismatch && (
+          <p className="text-[10px] font-black uppercase text-primaryRed tracking-widest text-center italic animate-pulse">
+            Integrity Error: Passwords do not match
+          </p>
+        )}
 
-        {/* Password Field */}
-        <div>
-          <label
-            htmlFor="password"
-            className="block text-sm font-medium text-white"
+        <div className="pt-6 border-t border-zGrey-2">
+          <button
+            type="submit"
+            disabled={isPending}
+            className="w-full bg-primaryRed text-white py-5 rounded-2xl text-xs font-black uppercase tracking-[0.2em] hover:bg-red-700 transition-all hover:scale-[1.01] shadow-xl shadow-primaryRed/20 disabled:opacity-50"
           >
-            Initial Password
-          </label>
-          <input
-            type="password"
-            id="password"
-            name="password"
-            required
-            className="mt-1 block w-full px-3 py-2 border border-zGrey-3 rounded-md shadow-sm text-white"
-          />
+            {isPending ? "Synchronizing Credentials..." : "Finalize System Onboarding"}
+          </button>
         </div>
-
-        {/* Role Dropdown */}
-        <div>
-          <label
-            htmlFor="role"
-            className="block text-sm font-medium text-white"
-          >
-            User Role
-          </label>
-          <select
-            id="role"
-            name="role"
-            required
-            defaultValue={UserRole.EMPLOYEE}
-            className="mt-1 block w-full px-3 py-2 border border-zGrey-3 rounded-md shadow-sm text-white"
-          >
-            {Object.values(UserRole).map((role) => (
-              <option className="bg-zGrey-2" key={role} value={role}>
-                {role.charAt(0) + role.slice(1).toLowerCase()}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <button
-          type="submit"
-          className="w-full bg-active/50 font-semibold text-lg text-white py-2 px-4 rounded-md hover:bg-active hover:text-green-900 hover:scale-[1.02] transition duration-150"
-        >
-          Create User
-        </button>
       </form>
+
+      <p className="mt-12 text-[10px] font-black uppercase tracking-[0.4em] text-white opacity-80 text-center">
+        MindZed Security Protocol • Account Provisioning v3.2
+      </p>
     </div>
   );
 }

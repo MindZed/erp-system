@@ -1,77 +1,72 @@
-// mindzed/erp-system/erp/src/app/dashboard/projects/components/ProjectNotificationBar.tsx
-'use client'; 
+//src/app/dashboard/projects/components/ProjectNotificationBar.tsx
 
-import { useState } from 'react'; 
-import { useRouter, usePathname } from 'next/navigation'; 
+"use client";
 
-// Define the required props structure
-interface NotificationProps {
-    status?: string;
-    name?: string;
-    message?: string;
-    action?: string; 
+import { useEffect } from "react";
+import toast from "react-hot-toast";
+
+interface ProjectNotificationBarProps {
+  status?: string;
+  name?: string;
+  message?: string;
+  action?: string;
 }
 
-export default function ProjectNotificationBar({ status, name, message, action }: NotificationProps) {
-    
-    const [isVisible, setIsVisible] = useState(true);
-    const router = useRouter(); 
-    const pathname = usePathname(); 
-    
-    if (!status) return null;
-    // Logic for generating the message content
-    const generateContent = () => {
-        const entityName = name ? `'${decodeURIComponent(name)}'` : 'Item';
-        
-        if (status === 'success') {
-            if (action === 'deleted') {
-                return `Success: ${entityName} has been permanently deleted.`;
-            } else if (action === 'updated') {
-                 return `Success: ${entityName} updated successfully.`;
-            } else if (action === 'created') {
-                return `Success: New ${entityName} created successfully.`;
-            }
-        } else if (status === 'error') {
-            return message ? `Error: ${decodeURIComponent(message)}` : 'An error occurred.';
-        }
-        return 'Action status received.';
-    };
+export default function ProjectNotificationBar({
+  status,
+  name,
+  message,
+  action,
+}: ProjectNotificationBarProps) {
+  
+  // 1. DERIVED LOGIC: Only show if it's a system result (success/error)
+  // This prevents project filters (like status=ACTIVE) from triggering the bar.
+  const isSystemMessage = status === "success" || status === "error";
 
-    // Logic for styling
-    const getStyles = () => {
-        if (status === 'success') {
-            return 'bg-green-100 text-green-700 border-green-200';
-        }
-        if (status === 'error') {
-            return 'bg-red-100 text-red-700 border-red-200';
-        }
-        return 'bg-gray-100 text-gray-700';
-    };
+  // 2. GENERATE TEXT: Create a readable message
+  const getDisplayMessage = () => {
+    if (message) return decodeURIComponent(message);
     
-    // Function to dismiss the alert and clear the URL
-    const dismissAlert = () => {
-        setIsVisible(false);
-        // Clean the URL parameters when the user dismisses the alert
-        // Uses the current pathname (list or detail) as the base URL
-        router.replace(pathname, { scroll: false });
-    };
+    const entity = name ? `'${decodeURIComponent(name)}'` : "Project";
+    if (status === "success") {
+      if (action === "deleted") return `${entity} has been permanently removed.`;
+      if (action === "updated") return `${entity} details updated successfully.`;
+      if (action === "created") return `New ${entity} initialized successfully.`;
+      return "Action completed successfully.";
+    }
+    return "An unexpected error occurred.";
+  };
 
-    if (!isVisible) return null;
+  const displayMessage = getDisplayMessage();
 
-    return (
-        <div className={`mb-6 p-3 rounded-md border flex items-center justify-between ${getStyles()}`}>
-            <p className="font-semibold">{generateContent()}</p>
-            
-            {/* The actual dismiss button (Cross symbol) */}
-            <button 
-                onClick={dismissAlert} 
-                className={`ml-4 p-1 rounded-full ${status === 'success' ? 'hover:bg-green-200' : 'hover:bg-red-200'} transition`}
-                aria-label="Dismiss notification"
-            >
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
-                    <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-            </button>
-        </div>
-    );
+  // 3. TOAST TRIGGER: Run once when the component mounts with a valid message
+  useEffect(() => {
+    if (!isSystemMessage) return;
+
+    if (status === "success") {
+      toast.success(displayMessage, { id: "project-toast" }); // 'id' prevents duplicates
+    } else if (status === "error") {
+      toast.error(displayMessage, { id: "project-toast" });
+    }
+  }, [isSystemMessage, status, displayMessage]);
+
+  // 4. RENDER: If it's not a success/error status, return nothing
+  if (!isSystemMessage) return null;
+
+  return (
+    <div className={`mb-6 p-4 rounded-2xl border flex items-center justify-between animate-in fade-in slide-in-from-top-2 duration-300 ${
+      status === "success" 
+        ? "bg-green-500/10 border-green-500/20 text-green-400" 
+        : "bg-primaryRed/10 border-primaryRed/20 text-primaryRed"
+    }`}>
+      <div className="flex flex-col gap-1">
+        <p className="text-[10px] font-black uppercase tracking-widest opacity-60">
+          System Notification — {action || status}
+        </p>
+        <p className="text-xs font-bold italic">
+          {displayMessage}
+        </p>
+      </div>
+    </div>
+  );
 }
