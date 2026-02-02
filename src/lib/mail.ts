@@ -7,7 +7,7 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 export const sendPasswordResetEmail = async (email: string, token: string) => {
   try {
     const { data, error } = await resend.emails.send({
-      from: 'MindZed Systems <onboarding@resend.dev>', 
+      from: 'MindZed Systems <security@mindzed.tech>', 
       to: email,
       subject: 'TACTICAL OVERRIDE: Clearance Code',
       html: `
