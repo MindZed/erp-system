@@ -302,3 +302,13 @@ model VerificationToken {
   @@unique([identifier, token])
   @@map("VerificationToken")
 }
+
+model PasswordResetToken {
+  id        String   @id @default(cuid())
+  email     String
+  token     String   @unique // This will be the 6-digit OTP
+  expires   DateTime
+  createdAt DateTime @default(now())
+
+  @@unique([email, token])
+}

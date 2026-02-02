@@ -299,3 +299,27 @@ export const RiInformationLine = (props: React.SVGProps<SVGSVGElement>) => (
     <path d="M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm0-2a8 8 0 100-16 8 8 0 000 16zM11 7h2v2h-2V7zm0 4h2v6h-2v-6z" />
   </svg>
 );
+
+export const RiCheckboxCircleFill = ({ width = 24, height = 24, ...props }: React.SVGProps<SVGSVGElement>) => (
+  <svg 
+    viewBox="0 0 24 24" 
+    fill="currentColor" 
+    width={width} 
+    height={height} 
+    {...props}
+  >
+    <path d="M12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2ZM17.2929 9.70711L11 16L6.70711 11.7071L8.12132 10.2929L11 13.1716L15.8787 8.29289L17.2929 9.70711Z"></path>
+  </svg>
+);
+
+export const RiCloseLine = ({ width = 24, height = 24, ...props }: React.SVGProps<SVGSVGElement>) => (
+  <svg 
+    viewBox="0 0 24 24" 
+    fill="currentColor" 
+    width={width} 
+    height={height} 
+    {...props}
+  >
+    <path d="M12.0007 10.5865L16.9504 5.63672L18.3646 7.05093L13.4149 12.0007L18.3646 16.9504L16.9504 18.3646L12.0007 13.4149L7.05093 18.3646L5.63672 16.9504L10.5865 12.0007L5.63672 7.05093L7.05093 5.63672L12.0007 10.5865Z"></path>
+  </svg>
+);

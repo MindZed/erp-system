@@ -6,13 +6,15 @@ import { useState } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import AuthForm from '@/app/components/AuthForm'; 
+import AuthForm from '@/app/components/AuthForm';
+import ForgotPasswordModal from '@/app/components/ForgotPasswordModal'; 
 import { RiShieldKeyholeLine, RiInformationLine } from '@/app/components/Svgs/svgs';
 
 export default function LoginPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -73,7 +75,7 @@ export default function LoginPage() {
 
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-zBlack px-4 overflow-hidden">
-      {/* Dynamic Background Blurs - Now identical to Register page */}
+      {/* Dynamic Background Blurs - Identical to Register page */}
       <div className="absolute top-[-10%] left-[-10%] h-[40%] w-[40%] rounded-full bg-primaryRed/5 blur-[120px]"></div>
       <div className="absolute bottom-[-10%] right-[-10%] h-[40%] w-[40%] rounded-full bg-blue-500/5 blur-[120px]"></div>
 
@@ -103,6 +105,7 @@ export default function LoginPage() {
           <div className="mt-8 flex items-center justify-between px-2">
             <button 
               type="button"
+              onClick={() => setIsModalOpen(true)}
               className="cursor-pointer text-[10px] font-black uppercase tracking-widest text-zGrey-3 transition-colors hover:text-white"
             >
               Forgot Password?
@@ -117,6 +120,7 @@ export default function LoginPage() {
           Secured Tactical Environment &copy; 2026 MindZed Systems
         </p>
       </div>
+      <ForgotPasswordModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </div>
   );
 }
