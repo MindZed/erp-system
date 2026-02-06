@@ -246,16 +246,17 @@ model Subtask {
 
 // ✅ AuditLog to track archieve projects.
 model AuditLog {
-  id         String   @id @default(cuid())
-  userId     String
-  userRole   String
-  action     String   
-  targetId   String   
-  details    String?  
-  timestamp  DateTime @default(now())
+  id             String   @id @default(cuid())
+  userId         String?  // Made optional with '?'
+  userRole       String
+  action         String
+  targetId       String
+  details        String?
+  timestamp      DateTime @default(now())
+  userNameAtTime String?
 
-  // ✅ ADD THIS RELATION FIELD
-  user       User     @relation(fields: [userId], references: [id])
+  // SetNull ensures logs aren't deleted when the user is removed
+  user           User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   @@map("AuditLog")
   @@index([userId])

@@ -160,6 +160,8 @@ export async function updateUser(
 // 3. DELETE USER
 // ====================================================
 
+// src/actions/admin/user.actions.ts
+
 export async function deleteUser(userId: string): Promise<DeleteActionResult> {
   try {
     const currentAdmin = await checkAuth();
@@ -170,6 +172,7 @@ export async function deleteUser(userId: string): Promise<DeleteActionResult> {
 
     const isSelfDeletion = currentAdmin.id === userId;
 
+    // Fetch user details first so we can log them before they vanish
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { name: true, email: true },
@@ -178,26 +181,38 @@ export async function deleteUser(userId: string): Promise<DeleteActionResult> {
     if (!user) return { success: false, message: "User not found" };
 
     await prisma.$transaction(async (tx) => {
-      // 3. CENTRALIZED LOGGING
+      // 1. DISCONNECT OLD LOGS
+      // This is your safety net. It orphans existing logs so they don't block the delete.
+      await tx.auditLog.updateMany({
+        where: { userId: userId },
+        data: { userId: null } 
+      });
+
+      // 2. LOG THE DELETION EVENT
+      // Note: We use 'userId' as the targetId HERE because the user 
+      // record still exists for this microsecond.
       await recordAudit(
         currentAdmin.id,
         currentAdmin.role,
         "USER_DELETE",
-        userId,
+        userId, // We keep the targetId here for the history record
         `DELETED: User "${user.name}" (${user.email}). ${isSelfDeletion ? "Self-deletion performed." : ""}`
       );
 
+      // 3. ACTUAL DELETION
       await tx.user.delete({
         where: { id: userId },
       });
     });
 
+    // 4. POST-DELETION LOGIC
     if (isSelfDeletion) {
       await signOut({ redirectTo: "/login", redirect: true });
     }
 
     redirect(`/dashboard/admin/users?status=success&name=${encodeURIComponent(user.name || "User")}&action=deleted`);
   } catch (error) {
+    // Standard Next.js Redirect handling
     if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) throw error;
 
     console.error("DELETE_USER_ERROR", error);
