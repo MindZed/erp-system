@@ -1,11 +1,14 @@
-//src/app/dashboard/admin/logs/components/ClearLogsButton.tsx
-
+// src/app/dashboard/admin/logs/components/ClearLogsButton.tsx
 "use client";
 
 import { useState } from "react";
 import { clearAllAuditLogs } from "@/actions/admin/audit.actions";
 
-export default function ClearLogsButton() {
+interface ClearLogsButtonProps {
+  logType?: "AUDIT" | "SECURITY" | "ALL";
+}
+
+export default function ClearLogsButton({ logType = "AUDIT" }: ClearLogsButtonProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [loading, setLoading] = useState(false);
@@ -13,11 +16,13 @@ export default function ClearLogsButton() {
   const handleClear = async () => {
     if (confirmText !== "DELETE") return;
     setLoading(true);
-    await clearAllAuditLogs();
+    await clearAllAuditLogs(logType);
     setIsOpen(false);
     setConfirmText("");
     setLoading(false);
   };
+
+  const labelText = logType === "SECURITY" ? "Security Logs" : logType === "ALL" ? "All Logs" : "Audit Logs";
 
   return (
     <>
@@ -30,7 +35,7 @@ export default function ClearLogsButton() {
                    hover:border-red-500
                    transition-colors"
       >
-        Clear Audit Logs
+        Clear {labelText}
       </button>
 
       {/* 🔥 Danger Modal */}
@@ -40,7 +45,7 @@ export default function ClearLogsButton() {
 
             {/* Title */}
             <h2 className="text-2xl font-extrabold text-red-500 uppercase mb-3">
-              Clear Audit History
+              Clear {labelText} History
             </h2>
 
             {/* Warning text */}
@@ -48,7 +53,7 @@ export default function ClearLogsButton() {
               This action is{" "}
               <span className="text-red-500 font-bold">PERMANENT</span>.
               <br />
-              All audit records will be deleted and{" "}
+              All {labelText.toLowerCase()} records will be deleted and{" "}
               <span className="text-red-400 font-semibold">
                 cannot be recovered
               </span>.

@@ -39,7 +39,8 @@ export default async function SecurityTrailsPage(props: any) {
         </div>
         <div className="flex gap-3 pt-2">
           <SyncButton />
-          <ClearLogsButton />
+          {/* ✅ UPDATED: Passing logType="SECURITY" */}
+          <ClearLogsButton logType="SECURITY" />
         </div>
       </div>
 

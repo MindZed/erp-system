@@ -29,6 +29,7 @@ export async function getAuditLogs(category?: string, actionType?: string, searc
         { action: { startsWith: "AUTH_" } },
         { action: { startsWith: "SECURITY_" } },
         { action: { startsWith: "PASSWORD_" } },
+        { action: "SECURITY_LOGS_CLEARED" },
       ]
     };
     if (category && category !== "ALL") where.action = { ...where.action, startsWith: category };
@@ -65,7 +66,8 @@ export async function getSecurityTrails(type: string = "ALL", action: string = "
         { action: { startsWith: "AUTH_" } },
         { action: { startsWith: "SECURITY_" } },
         { action: { startsWith: "PASSWORD_" } },
-        { action: "SYSTEM_LOGS_CLEARED" }
+        { action: "SYSTEM_LOGS_CLEARED" },
+        { action: "SECURITY_LOGS_CLEARED" }
       ]
     };
 
@@ -105,11 +107,33 @@ export async function getSecurityTrails(type: string = "ALL", action: string = "
   }
 }
 
-export async function clearAllAuditLogs() {
+export async function clearAllAuditLogs(logType: "AUDIT" | "SECURITY" | "ALL" = "ALL") {
   try {
     const currentAdmin = await checkAdminAuth();
-    await prisma.auditLog.deleteMany({});
-    await recordAudit(currentAdmin.id, currentAdmin.role, "SYSTEM_LOGS_CLEARED", "SYSTEM", "The administrator permanently cleared all system audit logs.");
+    
+    let deleteWhere: any = {};
+    const securityPrefixes = [
+      { action: { startsWith: "AUTH_" } },
+      { action: { startsWith: "SECURITY_" } },
+      { action: { startsWith: "PASSWORD_" } },
+      { action: "SECURITY_LOGS_CLEARED" }
+    ];
+
+    if (logType === "SECURITY") {
+      deleteWhere = { OR: securityPrefixes };
+    } else if (logType === "AUDIT") {
+      deleteWhere = { NOT: { OR: securityPrefixes } };
+    }
+
+    await prisma.auditLog.deleteMany({ where: deleteWhere });
+    
+    const actionName = logType === "SECURITY" ? "SECURITY_LOGS_CLEARED" : "SYSTEM_LOGS_CLEARED";
+    const detailsText = logType === "SECURITY" 
+      ? "The administrator permanently cleared all security logs."
+      : "The administrator permanently cleared all system audit logs.";
+
+    await recordAudit(currentAdmin.id, currentAdmin.role, actionName, "SYSTEM", detailsText);
+    
     revalidatePath("/dashboard/admin/logs");
     revalidatePath("/dashboard/admin/security");
     return { success: true };

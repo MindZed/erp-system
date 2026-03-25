@@ -3,7 +3,7 @@
 import { getAuditLogs } from "@/actions/admin/audit.actions";
 import Link from "next/link";
 import AuditSearchFilter from "./components/AuditSearchFilter";
-import ClearLogsButton from "./components/ClearLogsButton"; // ✅ Added import
+import ClearLogsButton from "./components/ClearLogsButton";
 
 export default async function GlobalAuditPage(props: any) {
   const searchParams = await props.searchParams;
@@ -42,9 +42,9 @@ export default async function GlobalAuditPage(props: any) {
           <p className="text-gray-400 text-md mt-1">Monitor all administrative and lifecycle actions.</p>
         </div>
 
-        {/* ✅ CLEAR LOGS BUTTON (Top Right) */}
+        {/* ✅ CLEAR LOGS BUTTON (Top Right) - FIXED PROP */}
         <div className="pt-2">
-          <ClearLogsButton />
+          <ClearLogsButton logType="AUDIT" />
         </div>
       </div>
 
