@@ -12,9 +12,13 @@ const clashDisplay = localFont({
   weight: "200 300 400 500 600 700 800",
 });
 
-export const metadata: Metadata = {
-  title: "Mindzed Infinity",
-  description: "Built with Love",
+export const metadata = {
+  title: "MindZed Infinity",
+  description: "Enterprise Resource Planning System",
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/favicon.ico",
+  },
 };
 
 export default function RootLayout({
