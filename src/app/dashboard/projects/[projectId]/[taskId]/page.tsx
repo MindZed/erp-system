@@ -9,6 +9,7 @@ import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
 import SubtaskForm from "./components/SubtaskForm";
 import { AkarIconsEdit, MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
 import MissionLog from "./components/MissionLog";
+import KanbanBoard from "./components/KanbanBoard";
 
 const formatEnum = (value: string) =>
   value
@@ -23,9 +24,14 @@ const taskStatusStyles: Record<string, string> = {
   ON_HOLD: "border-orange-500 text-orange-400 bg-orange-500/10",
 };
 
-export default async function TaskDetailPage({ params }: any) {
+// ✅ ADDED searchParams TO PROPS
+export default async function TaskDetailPage({ params, searchParams }: any) {
   const resolvedParams = await Promise.resolve(params);
   const { projectId, taskId } = resolvedParams;
+  
+  // ✅ EXTRACT VIEW MODE FROM URL
+  const resolvedSearchParams = searchParams ? await Promise.resolve(searchParams) : {};
+  const isBoardView = resolvedSearchParams?.view === "board";
 
   const session = await auth();
   if (!session?.user) redirect("/login");
@@ -175,7 +181,7 @@ export default async function TaskDetailPage({ params }: any) {
         {/* --- LEFT SIDE: SUBTASKS --- */}
         <div className="xl:col-span-2 space-y-8">
 
-          {/* ✅ Subtask Form (Wrapper logic moved into the component itself) */}
+          {/* Subtask Form */}
           {(userRole === UserRole.MANAGER || userRole === UserRole.EMPLOYEE) && (
             <SubtaskForm
               taskId={taskId}
@@ -186,80 +192,115 @@ export default async function TaskDetailPage({ params }: any) {
               currentUserRole={userRole}
               taskStartDate={task.startDate}
               taskEndDate={task.endDate}
-              startCollapsed={true} // ⬅️ THIS ACTIVATES THE TOGGLE MODE
+              startCollapsed={true}
             />
           )}
 
-          {/* Subtasks Table */}
+          {/* --- SUBTASKS SECTION --- */}
           <div>
             <div className="flex justify-between items-end mb-6 border-b border-zGrey-2 pb-4 mt-8">
-              <h2 className="text-xl font-black uppercase tracking-wide text-white">
-                Sub-Operations
-              </h2>
-              <p className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">
-                Total Nodes: <span className="text-primaryRed">{task.subtasks.length}</span>
-              </p>
-            </div>
-
-            <div className="bg-zGrey-1 border border-zGrey-2 shadow-2xl overflow-hidden rounded-2xl">
-              {task.subtasks.length === 0 ? (
-                <p className="p-10 text-center text-zGrey-3 text-xs font-black uppercase tracking-widest" style={{ wordSpacing: "0.3em" }}>
-                  No sub-operations detected.
+              <div>
+                <h2 className="text-xl font-black uppercase tracking-wide text-white">
+                  Sub-Operations
+                </h2>
+                <p className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mt-1">
+                  Total Nodes: <span className="text-primaryRed">{task.subtasks.length}</span>
                 </p>
-              ) : (
-                <table className="min-w-full divide-y divide-zGrey-2">
-                  <thead className="bg-zGrey-2/50 text-[9px] text-zGrey-3 uppercase font-black tracking-widest">
-                    <tr>
-                      <th className="px-6 py-4 text-left">Node Designation</th>
-                      <th className="px-6 py-4 text-left">Operator</th>
-                      <th className="px-6 py-4 text-left">Condition</th>
-                      <th className="px-6 py-4 text-center">Execute</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-zBlack/40 divide-y divide-zGrey-2/50">
-                    {task.subtasks.map((st: any) => (
-                      <tr key={st.id} className="hover:bg-zGrey-2/20 transition-all">
-                        <td className="px-6 py-4">
-                          <span className="text-[11px] font-black uppercase tracking-wide text-white block">
-                            {st.name}
-                          </span>
-                        </td>
+              </div>
 
-                        <td className="px-6 py-4">
-                          <span className="text-[9px] bg-zGrey-1 border border-zGrey-2 text-zGrey-3 font-black uppercase tracking-widest px-2 py-1 rounded">
-                            {st.assignedTo?.name || "Unassigned"}
-                          </span>
-                        </td>
-
-                        <td className="px-6 py-4">
-                          <span className={`px-2.5 py-1 text-[8px] font-black rounded border uppercase tracking-widest ${taskStatusStyles[st.status]}`}>
-                            {formatEnum(st.status)}
-                          </span>
-                        </td>
-
-                        <td className="px-6 py-4 text-center">
-                          <div className="flex justify-center items-center gap-2">
-                            <Link
-                              href={`/dashboard/projects/${projectId}/${taskId}/${st.id}/edit`}
-                              className="flex items-center justify-center p-2 bg-zBlack border border-zGrey-2 text-zGrey-3 rounded hover:text-primaryRed hover:border-primaryRed transition-all"
-                            >
-                              <AkarIconsEdit className="h-4 w-4" />
-                            </Link>
-
-                            <DeleteTargetButton
-                              target="subtask"
-                              targetId={st.id}
-                              parentId={taskId}
-                              className="flex items-center justify-center p-2 bg-zBlack border border-zGrey-2 text-zGrey-3 rounded hover:text-primaryRed hover:border-primaryRed transition-all"
-                            />
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+              {/* ✅ NEW: VIEW MODE TOGGLE */}
+              <div className="flex items-center bg-zBlack border border-zGrey-2 rounded-lg p-1">
+                <Link
+                  href={`/dashboard/projects/${projectId}/${taskId}?view=list`}
+                  className={`px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md transition-all ${
+                    !isBoardView 
+                      ? "bg-zGrey-1 text-white shadow-md border border-zGrey-2" 
+                      : "text-zGrey-3 hover:text-white"
+                  }`}
+                >
+                  List
+                </Link>
+                <Link
+                  href={`/dashboard/projects/${projectId}/${taskId}?view=board`}
+                  className={`px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md transition-all ${
+                    isBoardView 
+                      ? "bg-zGrey-1 text-white shadow-md border border-zGrey-2" 
+                      : "text-zGrey-3 hover:text-white"
+                  }`}
+                >
+                  Board
+                </Link>
+              </div>
             </div>
+
+            {/* ✅ CONDITIONAL RENDER: BOARD OR TABLE */}
+            {isBoardView ? (
+              <KanbanBoard 
+                taskId={taskId} 
+                projectId={projectId} 
+                initialSubtasks={task.subtasks} 
+              />
+            ) : (
+              <div className="bg-zGrey-1 border border-zGrey-2 shadow-2xl overflow-hidden rounded-2xl">
+                {task.subtasks.length === 0 ? (
+                  <p className="p-10 text-center text-zGrey-3 text-xs font-black uppercase tracking-widest" style={{ wordSpacing: "0.3em" }}>
+                    No sub-operations detected.
+                  </p>
+                ) : (
+                  <table className="min-w-full divide-y divide-zGrey-2">
+                    <thead className="bg-zGrey-2/50 text-[9px] text-zGrey-3 uppercase font-black tracking-widest">
+                      <tr>
+                        <th className="px-6 py-4 text-left">Node Designation</th>
+                        <th className="px-6 py-4 text-left">Operator</th>
+                        <th className="px-6 py-4 text-left">Condition</th>
+                        <th className="px-6 py-4 text-center">Execute</th>
+                      </tr>
+                    </thead>
+                    <tbody className="bg-zBlack/40 divide-y divide-zGrey-2/50">
+                      {task.subtasks.map((st: any) => (
+                        <tr key={st.id} className="hover:bg-zGrey-2/20 transition-all">
+                          <td className="px-6 py-4">
+                            <span className="text-[11px] font-black uppercase tracking-wide text-white block">
+                              {st.name}
+                            </span>
+                          </td>
+
+                          <td className="px-6 py-4">
+                            <span className="text-[9px] bg-zGrey-1 border border-zGrey-2 text-zGrey-3 font-black uppercase tracking-widest px-2 py-1 rounded">
+                              {st.assignedTo?.name || "Unassigned"}
+                            </span>
+                          </td>
+
+                          <td className="px-6 py-4">
+                            <span className={`px-2.5 py-1 text-[8px] font-black rounded border uppercase tracking-widest ${taskStatusStyles[st.status]}`}>
+                              {formatEnum(st.status)}
+                            </span>
+                          </td>
+
+                          <td className="px-6 py-4 text-center">
+                            <div className="flex justify-center items-center gap-2">
+                              <Link
+                                href={`/dashboard/projects/${projectId}/${taskId}/${st.id}/edit`}
+                                className="flex items-center justify-center p-2 bg-zBlack border border-zGrey-2 text-zGrey-3 rounded hover:text-primaryRed hover:border-primaryRed transition-all"
+                              >
+                                <AkarIconsEdit className="h-4 w-4" />
+                              </Link>
+
+                              <DeleteTargetButton
+                                target="subtask"
+                                targetId={st.id}
+                                parentId={taskId}
+                                className="flex items-center justify-center p-2 bg-zBlack border border-zGrey-2 text-zGrey-3 rounded hover:text-primaryRed hover:border-primaryRed transition-all"
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

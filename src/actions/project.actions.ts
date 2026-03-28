@@ -14,6 +14,7 @@ import {
 } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
+import { pusherServer } from "@/lib/pusher";
 
 interface ActionState {
   message: string;
@@ -220,6 +221,22 @@ export async function updateProject(
 
     if (currentUserRole === UserRole.MANAGER && existingProject.managerId !== currentUserId) {
       return { message: "Error: Unauthorized update." };
+    }
+
+    // 🛑 PROJECT COMPLETION GATE: Check if trying to mark as completed
+    if (status === ProjectStatus.COMPLETED) {
+      const pendingTasks = await prisma.task.count({
+        where: {
+          projectId: projectId,
+          status: { not: TaskStatus.COMPLETED }
+        }
+      });
+
+      if (pendingTasks > 0) {
+        return { 
+          message: `Error: Cannot complete mission. ${pendingTasks} tasks are still active.` 
+        };
+      }
     }
 
     await prisma.$transaction([
@@ -589,6 +606,22 @@ export async function updateTask(
       if (tStart && tEnd && tEnd < tStart) return { message: `Error: Task deadline cannot be earlier than its commencement date.` };
     }
 
+    // 🛑 TASK COMPLETION GATE: Check if trying to mark as completed
+    if (status === TaskStatus.COMPLETED) {
+      const pendingSubtasks = await prisma.subtask.count({
+        where: {
+          taskId: taskId,
+          status: { not: TaskStatus.COMPLETED }
+        }
+      });
+
+      if (pendingSubtasks > 0) {
+        return { 
+          message: `Error: Cannot close node. ${pendingSubtasks} sub-operations are still active.` 
+        };
+      }
+    }
+
     await prisma.task.update({
       where: { id: taskId },
       data: { name: name.trim(), description, startDate, endDate, status, statusReason },
@@ -837,5 +870,40 @@ export async function deleteSubtask(subtaskId: string): Promise<DeleteResult> {
   } catch (err) {
     console.error("DELETE_SUBTASK_ERROR", err);
     return { success: false, message: "Error: Failed to delete subtask." };
+  }
+}
+
+
+// ====================================================
+// BULK UPDATE SUBTASK STATUSES (KANBAN DEPLOYMENT)
+// ====================================================
+export async function updateBulkSubtaskStatus(
+  projectId: string,
+  taskId: string,
+  updates: { id: string; status: TaskStatus }[]
+) {
+  try {
+    const session = await auth();
+    if (!session?.user) return { success: false, message: "Authentication required." };
+
+    // 🔥 The Prisma Transaction: Saves 1 or 100 cards simultaneously
+    const transactions = updates.map((update) =>
+      prisma.subtask.update({
+        where: { id: update.id },
+        data: { status: update.status },
+      })
+    );
+
+    await prisma.$transaction(transactions);
+
+    await pusherServer.trigger(`task-${taskId}`, 'board-updated', {});
+
+    // Wipe the server cache so the standard Table View gets the new data instantly
+    revalidatePath(`/dashboard/projects/${projectId}/${taskId}`);
+
+    return { success: true, message: "Configurations deployed successfully." };
+  } catch (error) {
+    console.error("BULK_UPDATE_ERROR:", error);
+    return { success: false, message: "System failure: Could not deploy configurations." };
   }
 }
