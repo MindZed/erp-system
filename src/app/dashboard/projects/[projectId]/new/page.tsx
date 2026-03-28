@@ -6,9 +6,10 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
+import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
 
 export const metadata = {
-  title: "Create New Task | MindZed ERP",
+  title: "Initialize Task | MindZed ERP",
   description: "Add a new task to a project in the ERP system.",
 };
 
@@ -16,9 +17,6 @@ export default async function NewTaskPage(props: any) {
   const params = await Promise.resolve(props.params);
   const { projectId } = params;
 
-  // --------------------------
-  // AUTH CHECK (Admin + Manager only)
-  // --------------------------
   const session = await auth();
   const userRole = (session?.user as any)?.role as UserRole;
 
@@ -31,15 +29,13 @@ export default async function NewTaskPage(props: any) {
 
   const currentUserId = session.user.id;
 
-  // --------------------------
-  // FETCH PROJECT (WITH MANAGER)
-  // --------------------------
   const project = await prisma.project.findUnique({
     where: { id: projectId },
     select: {
       id: true,
       name: true,
-      managerId: true, // 🔑 IMPORTANT
+      managerId: true,
+      endDate: true, // ✅ FETCHED PROJECT DEADLINE
     },
   });
 
@@ -47,22 +43,14 @@ export default async function NewTaskPage(props: any) {
     redirect("/dashboard/projects");
   }
 
-  // --------------------------
-  // FETCH ASSIGNABLE USERS
-  // Employees + ONLY this project's manager
-  // --------------------------
   const users = await prisma.user.findMany({
     where: {
       OR: [
         { role: UserRole.EMPLOYEE },
-        { id: project.managerId }, // ✅ ONLY this manager
+        { id: project.managerId },
       ],
     },
-    select: {
-      id: true,
-      name: true,
-      role: true,
-    },
+    select: { id: true, name: true, role: true },
     orderBy: { name: "asc" },
   });
 
@@ -72,38 +60,37 @@ export default async function NewTaskPage(props: any) {
     role: u.role,
   }));
 
-  // --------------------------
-  // JSX
-  // --------------------------
   return (
-    <div className="p-8 bg-zBlack min-h-screen text-white">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">
-          Create Task –{" "}
-          <span className="text-primaryRed">{project.name}</span>
-        </h1>
+    <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center">
+      <div className="w-full max-w-4xl">
+        <header className="mb-10 flex flex-col items-start gap-2">
+          <Link
+            href={`/dashboard/projects/${projectId}`}
+            className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest mb-6 group w-fit"
+          >
+            <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" />
+            Back to Mission Parameters
+          </Link>
 
-        <Link
-          href={`/dashboard/projects/${projectId}`}
-          className="text-primaryRed hover:underline"
-        >
-          ← Back
-        </Link>
-      </div>
+          <h1 className="text-4xl md:text-5xl font-black uppercase text-white leading-[0.9] tracking-tight">
+            Initialize <span className="text-primaryRed">Task</span>
+          </h1>
+          
+          <div className="flex items-center gap-3 mt-4">
+            <span className="h-[2px] w-8 bg-primaryRed" />
+            <p className="text-zGrey-3 text-[11px] font-black uppercase tracking-[0.2em]">
+              Target Operation <span className="text-white italic ml-1">{project.name}</span>
+            </p>
+          </div>
+        </header>
 
-      {/* Centered Form Wrapper */}
-      <div className="flex justify-center">
-        <div className="bg-zGrey-1 w-full max-w-3xl p-8 rounded-2xl shadow-xl border border-zGrey-2">
-          <h2 className="text-2xl font-bold mb-6 text-primaryRed">
-            New Task
-          </h2>
-
+        <div className="bg-zGrey-1 w-full p-8 md:p-10 rounded-3xl border border-zGrey-2 shadow-2xl relative overflow-hidden">
           <TaskForm
             projectId={project.id}
             projectName={project.name}
             assignees={assignees}
             currentUserId={currentUserId}
+            projectEndDate={project.endDate} // ✅ PASSED TO FORM
           />
         </div>
       </div>

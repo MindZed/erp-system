@@ -1,9 +1,11 @@
+// src/app/dashboard/projects/[projectId]/components/TaskRowClient.tsx
+
 "use client";
 
 import { useState } from "react";
 import Link from "next/link";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
-import { AkarIconsEdit, BasilAdd } from "@/app/components/Svgs/svgs";
+import { AkarIconsEdit } from "@/app/components/Svgs/svgs";
 
 export default function TaskRowClient({
   task,
@@ -33,34 +35,44 @@ export default function TaskRowClient({
   return (
     <>
       {/* ================= MAIN TASK ROW ================= */}
-      <tr
-        className="bg-zGrey-1 hover:bg-zGrey-2/40 cursor-pointer transition"
-        onClick={() => setOpen(!open)}
-      >
-        <td className="px-6 py-4 text-sm">
-          <div className="flex items-center gap-2">
-            <span
-              className="text-primaryRed text-lg transition-transform"
+      <tr className="bg-zGrey-1 hover:bg-zGrey-2/20 transition-all group">
+        <td className="px-6 py-5">
+          <div className="flex items-start gap-3">
+            {/* ARROW: TOGGLES SUBTASKS */}
+            <button
+              onClick={() => setOpen(!open)}
+              className="text-primaryRed text-[10px] mt-0.5 transition-all duration-300 w-6 h-6 flex items-center justify-center rounded hover:bg-primaryRed/20"
               style={{ transform: open ? "rotate(90deg)" : "rotate(0deg)" }}
+              title="Toggle Subtasks"
             >
               ▶
-            </span>
+            </button>
 
-            <div>
-              <p className="font-semibold text-white">{task.name}</p>
-              <p className="text-xs text-zGrey-3">{task.description}</p>
+            <div className="flex flex-col items-start">
+              {/* TASK NAME: LINKS DIRECTLY TO TASK DASHBOARD */}
+              <Link
+                href={`/dashboard/projects/${projectId}/${task.id}`}
+                className="font-black text-white text-sm uppercase tracking-wide hover:text-primaryRed hover:underline underline-offset-4 transition-all cursor-pointer"
+              >
+                {task.name}
+              </Link>
+              <p className="text-[10px] text-zGrey-3 font-medium uppercase tracking-widest mt-1 max-w-xs truncate">
+                {task.description || "No description"}
+              </p>
             </div>
           </div>
         </td>
 
         {/* Multiple assignees */}
-        <td className="px-6 py-4 text-sm">
+        <td className="px-6 py-5">
           {assignedUsers.length === 0 ? (
-            <span className="text-zGrey-3">Unassigned</span>
+            <span className="text-[10px] font-black uppercase tracking-widest text-zGrey-3/50 italic">
+              Unassigned
+            </span>
           ) : (
             <div className="flex gap-2 flex-wrap">
               {assignedUsers.map((u: any) => (
-                <span key={u.id} className="text-xs bg-zGrey-2 px-2 py-1 rounded-full">
+                <span key={u.id} className="text-[9px] bg-zBlack border border-zGrey-2 text-zGrey-3 font-black uppercase tracking-widest px-2 py-1 rounded">
                   {u.name}
                 </span>
               ))}
@@ -68,38 +80,51 @@ export default function TaskRowClient({
           )}
         </td>
 
-        <td className="px-6 py-4">
+        <td className="px-6 py-5">
           <span
-            className={`px-2 py-1 text-xs font-semibold rounded-full ${taskStatusStyles[task.status]}`}
+            className={`px-3 py-1.5 text-[9px] font-black rounded border uppercase tracking-widest ${taskStatusStyles[task.status]}`}
           >
             {formatEnum(task.status)}
           </span>
         </td>
 
-        <td className="px-6 py-4 text-sm">{task.createdBy?.name}</td>
-
-        <td className="px-6 py-4 text-sm">
-          {new Date(task.updatedAt).toLocaleDateString()}
+        <td className="px-6 py-5 text-[10px] font-black text-zGrey-3 uppercase tracking-widest">
+          {task.createdBy?.name || "System"}
         </td>
 
-        <td className="px-6 py-4 text-center">
-          {isManagerOrAdmin && (
-            <div className="flex justify-center items-center gap-2">
-              <Link
-                href={`/dashboard/projects/${projectId}/${task.id}/edit`}
-                className="p-1 bg-zGrey-2 rounded-md hover:bg-zGrey-3/50"
-              >
-                <AkarIconsEdit className="h-5" />
-              </Link>
+        <td className="px-6 py-5 text-[10px] font-mono text-zGrey-3 uppercase">
+          {new Date(task.updatedAt).toLocaleDateString("en-GB")}
+        </td>
 
-              <DeleteTargetButton
-                targetId={task.id}
-                parentId={projectId}
-                target="task"
-                className="p-1 bg-zGrey-2 rounded-md hover:bg-zGrey-3/50"
-              />
-            </div>
-          )}
+        <td className="px-6 py-5 text-center">
+          <div className="flex justify-center items-center gap-2">
+            
+            {/* OPEN TASK DASHBOARD BUTTON */}
+            <Link
+              href={`/dashboard/projects/${projectId}/${task.id}`}
+              className="px-3 py-1.5 bg-primaryRed/10 border border-primaryRed/30 text-primaryRed text-[9px] font-black uppercase tracking-widest rounded hover:bg-primaryRed hover:text-white transition-all mr-1"
+            >
+              Open
+            </Link>
+
+            {isManagerOrAdmin && (
+              <>
+                <Link
+                  href={`/dashboard/projects/${projectId}/${task.id}/edit`}
+                  className="flex items-center justify-center p-2 bg-zBlack border border-zGrey-2 text-zGrey-3 rounded hover:text-primaryRed hover:border-primaryRed transition-all"
+                >
+                  <AkarIconsEdit className="h-4 w-4" />
+                </Link>
+
+                <DeleteTargetButton
+                  targetId={task.id}
+                  parentId={projectId}
+                  target="task"
+                  className="flex items-center justify-center p-2 bg-zBlack border border-zGrey-2 text-zGrey-3 rounded hover:text-primaryRed hover:border-primaryRed transition-all"
+                />
+              </>
+            )}
+          </div>
         </td>
       </tr>
 
@@ -111,39 +136,52 @@ export default function TaskRowClient({
           const isManager = userRole === "MANAGER";
 
           return (
-            <tr key={sub.id} className="bg-zGrey-1/30 border-t border-zGrey-3 transition-all">
-              <td className="px-6 py-3 text-xs pl-14">
-                <span className="text-primaryRed mr-2">↳</span>
-                <span className="font-medium text-white">{sub.name}</span>
-                <p className="text-zGrey-3">{sub.description}</p>
+            <tr key={sub.id} className="bg-zBlack/60 border-t border-zGrey-2/30 transition-all hover:bg-zGrey-2/10">
+              <td className="px-6 py-4 pl-14">
+                <div className="flex items-start gap-3">
+                  <span className="text-primaryRed font-black">↳</span>
+                  <div>
+                    <span className="text-[11px] font-black uppercase tracking-wide text-gray-300 block">
+                      {sub.name}
+                    </span>
+                    <p className="text-[9px] text-zGrey-3 font-medium uppercase tracking-widest mt-0.5 truncate max-w-[200px]">
+                      {sub.description || "--"}
+                    </p>
+                  </div>
+                </div>
               </td>
 
-              <td className="px-6 py-3 text-xs">{sub.assignedTo?.name || "N/A"}</td>
+              <td className="px-6 py-4">
+                <span className="text-[9px] bg-zBlack border border-zGrey-2 text-zGrey-3 font-black uppercase tracking-widest px-2 py-1 rounded">
+                  {sub.assignedTo?.name || "Unassigned"}
+                </span>
+              </td>
 
-              <td className="px-6 py-3">
+              <td className="px-6 py-4">
                 <span
-                  className={`px-2 py-1 text-xs font-semibold rounded-full ${taskStatusStyles[sub.status]}`}
+                  className={`px-2.5 py-1 text-[8px] font-black rounded border uppercase tracking-widest ${taskStatusStyles[sub.status]}`}
                 >
                   {formatEnum(sub.status)}
                 </span>
               </td>
 
-              <td className="px-6 py-3 text-xs">{sub.createdBy?.name}</td>
-
-              <td className="px-6 py-3 text-xs">
-                {sub.updatedAt ? new Date(sub.updatedAt).toLocaleDateString() : "N/A"}
+              <td className="px-6 py-4 text-[9px] font-black text-zGrey-3 uppercase tracking-widest">
+                {sub.createdBy?.name || "System"}
               </td>
 
-              <td className="px-6 py-3 text-center text-xs">
-                <div className="flex justify-center items-center gap-2">
+              <td className="px-6 py-4 text-[9px] font-mono text-zGrey-3 uppercase">
+                {sub.updatedAt ? new Date(sub.updatedAt).toLocaleDateString("en-GB") : "--"}
+              </td>
 
+              <td className="px-6 py-4 text-center">
+                <div className="flex justify-center items-center gap-2">
                   {/* EDIT — Allowed for Manager OR Creator OR Assignee */}
                   {(isManager || isCreator || isAssignee) && (
                     <Link
                       href={`/dashboard/projects/${projectId}/${task.id}/${sub.id}/edit`}
-                      className="p-1 bg-zGrey-2 rounded-md hover:bg-zGrey-3/50"
+                      className="flex items-center justify-center p-2 bg-zGrey-1 border border-zGrey-2 text-zGrey-3 rounded hover:text-primaryRed hover:border-primaryRed transition-all"
                     >
-                      <AkarIconsEdit className="h-4" />
+                      <AkarIconsEdit className="h-4 w-4" />
                     </Link>
                   )}
 
@@ -153,29 +191,14 @@ export default function TaskRowClient({
                       targetId={sub.id}
                       parentId={task.id}
                       target="subtask"
-                      className="p-1 bg-zGrey-2 rounded-md hover:bg-zGrey-3/50"
+                      className="flex items-center justify-center p-2 bg-zGrey-1 border border-zGrey-2 text-zGrey-3 rounded hover:text-primaryRed hover:border-primaryRed transition-all"
                     />
                   )}
-
                 </div>
               </td>
             </tr>
           );
         })}
-
-      {/* Manager + Employee can add subtasks */}
-      {open && (userRole === "MANAGER" || userRole === "EMPLOYEE") && (
-        <tr className="bg-zGrey-1/20 border-t border-zGrey-3">
-          <td colSpan={6} className="px-6 py-2 pl-14">
-            <Link
-              href={`/dashboard/projects/${projectId}/${task.id}/new`}
-              className="text-xs text-primaryRed hover:text-white flex items-center gap-1"
-            >
-              <BasilAdd className="h-4" /> Add Subtask
-            </Link>
-          </td>
-        </tr>
-      )}
     </>
   );
 }

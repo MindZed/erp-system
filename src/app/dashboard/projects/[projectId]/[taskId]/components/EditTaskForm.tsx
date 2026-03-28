@@ -1,5 +1,3 @@
-//src/app/dashboard/projects/[projectId]/components/EditTaskForm.tsx
-
 "use client";
 
 import { useActionState, useEffect } from "react";
@@ -17,11 +15,11 @@ export default function EditTaskForm({
   initialTask,
   allUsers,
   projectId,
+  projectStartDate, 
+  projectEndDate 
 }: any) {
   const initialState = { message: "" };
 
-  // We already pass assignedUserIds directly from the server,
-  // so just read them.
   const assignedUserIds = initialTask.assignedUserIds || [];
 
   const [state, dispatch] = useActionState(
@@ -36,58 +34,74 @@ export default function EditTaskForm({
     }
   }, [state.message]);
 
-  return (
-    <form
-      action={dispatch}
-      className="bg-zGrey-1 p-6 rounded-2xl shadow-xl border border-zGrey-2 text-white space-y-6 w-full max-w-3xl"
-    >
-      <h3 className="text-2xl font-bold text-primaryRed">
-        Edit Task: {initialTask.name}
-      </h3>
+  // ✅ FORMAT BOTH LIMITS FOR HTML
+  const minProjectDate = projectStartDate ? new Date(projectStartDate).toISOString().split('T')[0] : undefined;
+  const maxProjectDate = projectEndDate ? new Date(projectEndDate).toISOString().split('T')[0] : undefined;
 
-      {/* NAME */}
+  return (
+    <form action={dispatch} className="space-y-6 w-full">
+      <div className="flex flex-col items-center justify-center mb-10 text-center">
+        <h2 className="text-2xl font-black uppercase tracking-widest text-white">
+          Task Parameters
+        </h2>
+        <div className="flex items-center gap-3 mt-3">
+          <span className="h-[2px] w-6 bg-primaryRed rounded-full"></span>
+          <p className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">
+            Designation: <span className="text-white italic">{initialTask.name}</span>
+          </p>
+          <span className="h-[2px] w-6 bg-primaryRed rounded-full"></span>
+        </div>
+      </div>
+
+      {state.message && (
+        <div
+          className={`p-4 mb-8 text-center rounded-xl border text-[10px] font-black uppercase tracking-widest ${
+            state.message.startsWith("Error")
+              ? "bg-red-900/10 border-red-500/50 text-red-500"
+              : "bg-green-900/10 border-green-500/50 text-green-500"
+          }`}
+        >
+          {state.message}
+        </div>
+      )}
+
       <div>
-        <label className="block text-sm font-semibold mb-1 text-zGrey-3">
-          Task Name
+        <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+          Designation <span className="text-primaryRed">*</span>
         </label>
         <input
           type="text"
           name="name"
           required
           defaultValue={initialTask.name}
-          className="w-full px-4 py-2 rounded-xl bg-zGrey-2 border border-zGrey-3 text-white"
+          className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm"
+          placeholder="ENTER TASK TITLE"
         />
       </div>
 
-      {/* STATUS */}
       <div>
-        <label className="block text-sm font-semibold mb-1 text-zGrey-3">
-          Status
+        <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+          Objective Brief
         </label>
-        <select
-          name="status"
-          defaultValue={initialTask.status}
-          className="w-full px-4 py-2 rounded-xl bg-zGrey-2 border border-zGrey-3 text-white"
-        >
-          {Object.values(TaskStatus).map((s) => (
-            <option key={s} value={s} className="bg-zGrey-2 text-white">
-              {s}
-            </option>
-          ))}
-        </select>
+        <textarea
+          name="description"
+          rows={3}
+          defaultValue={initialTask?.description || ""}
+          className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm min-h-[100px]"
+          placeholder="BRIEF TASK DETAILS..."
+        />
       </div>
 
-      {/* MULTI USERS */}
       <div>
-        <label className="block text-sm font-semibold mb-1 text-zGrey-3">
-          Assigned Members
+        <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+          Assign Operators <span className="text-primaryRed">*</span>
         </label>
-
         <select
           name="assignedUserIds"
           multiple
           defaultValue={assignedUserIds}
-          className="w-full px-4 py-2 rounded-xl bg-zGrey-2 border border-zGrey-3 text-white h-40"
+          className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm h-40"
+          style={{ colorScheme: "dark" }}
         >
           {(allUsers as UserData[])
             .filter(
@@ -98,24 +112,96 @@ export default function EditTaskForm({
               <option
                 key={u.id}
                 value={u.id}
-                className="bg-zGrey-2 text-white"
+                className="p-2 mb-1 rounded hover:bg-primaryRed/20 uppercase text-xs font-bold tracking-wider"
               >
                 {u.name} ({u.role})
               </option>
             ))}
         </select>
-
-        <p className="text-xs text-zGrey-3 mt-1">
-          Hold CTRL (Windows) or CMD (Mac) to select multiple members.
+        <p className="text-[9px] text-zGrey-3 font-bold uppercase tracking-widest mt-2">
+          Hold <span className="text-white">CTRL</span> (Windows) or <span className="text-white">CMD</span> (Mac) to select multiple operators.
         </p>
       </div>
 
-      <button
-        type="submit"
-        className="w-full bg-primaryRed py-3 rounded-2xl font-semibold hover:bg-primaryRed/80 transition"
-      >
-        Save Changes
-      </button>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div>
+          <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+            Commencement Date
+          </label>
+          <input
+            type="date"
+            name="startDate"
+            min={minProjectDate} // ⬅️ FLOOR
+            max={maxProjectDate} // ⬅️ CEILING
+            defaultValue={initialTask?.startDate ? new Date(initialTask.startDate).toISOString().split('T')[0] : ""}
+            className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm"
+            style={{ colorScheme: "dark" }}
+          />
+        </div>
+        <div>
+          <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+            Deadline
+          </label>
+          <input
+            type="date"
+            name="endDate"
+            min={minProjectDate} // ⬅️ FLOOR
+            max={maxProjectDate} // ⬅️ CEILING
+            defaultValue={initialTask?.endDate ? new Date(initialTask.endDate).toISOString().split('T')[0] : ""}
+            className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm"
+            style={{ colorScheme: "dark" }}
+          />
+        </div>
+      </div>
+      
+      {/* ℹ️ DATE BOUNDS HELPER TEXT */}
+      {(minProjectDate || maxProjectDate) && (
+        <p className="text-[9px] text-primaryRed font-bold uppercase tracking-widest mt-2 text-center">
+          Valid Operation Window: {minProjectDate ? new Date(minProjectDate).toLocaleDateString("en-GB") : "Any"} TO {maxProjectDate ? new Date(maxProjectDate).toLocaleDateString("en-GB") : "Any"}
+        </p>
+      )}
+
+      <div className="border-t border-zGrey-2 pt-6 mt-6 space-y-6">
+        <div>
+          <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+            Op Status <span className="text-primaryRed">*</span>
+          </label>
+          <select
+            name="status"
+            defaultValue={initialTask.status}
+            className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-xs font-black uppercase tracking-widest"
+            style={{ colorScheme: "dark" }}
+          >
+            {Object.values(TaskStatus).map((s) => (
+              <option key={s} value={s}>
+                {s.replace('_', ' ')}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+            Status Remarks
+          </label>
+          <textarea
+            name="statusReason"
+            rows={2}
+            defaultValue={initialTask?.statusReason || ""}
+            placeholder="REASON FOR CURRENT STATUS..."
+            className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm"
+          />
+        </div>
+      </div>
+
+      <div className="pt-6 mt-4 border-t border-zGrey-2">
+        <button
+          type="submit"
+          className="w-full py-4 rounded-xl font-black uppercase tracking-widest text-xs transition-all duration-300 text-white bg-primaryRed hover:bg-red-700 shadow-lg shadow-primaryRed/20"
+        >
+          Save Configurations
+        </button>
+      </div>
     </form>
   );
 }

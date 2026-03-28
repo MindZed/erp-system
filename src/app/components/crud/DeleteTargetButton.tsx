@@ -133,18 +133,20 @@ export default function DeleteTargetButton({
       <button
         onClick={() => setShowConfirm(true)}
         disabled={isDeleting}
-        className={`text-red-600 hover:text-red-900 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-red-500 transition-colors rounded p-1 ${className ?? ""}`}
+        className={`flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed transition-all ${
+          className ? className : "text-red-600 hover:text-red-900 hover:bg-red-500/20 rounded p-1"
+        }`}
       >
-        <MdiDeleteOutline className="h-5" />
+        <MdiDeleteOutline className="h-4 w-4" />
       </button>
 
       {showConfirm && (
-        <div className="fixed inset-0 bg-red-900/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
           <div
             ref={modalRef}
-            className="bg-zGrey-2 p-8 rounded-xl shadow-xl w-full max-w-2xl text-white border border-zGrey-3"
+            className="bg-zGrey-1 p-8 rounded-2xl shadow-2xl w-full max-w-2xl text-white border border-zGrey-2"
           >
-            <h3 className="text-2xl md:text-3xl font-extrabold text-center text-red-500 mb-4 inline-flex gap-3 w-full justify-center">
+            <h3 className="text-2xl md:text-3xl font-black uppercase text-center text-primaryRed mb-4 inline-flex gap-3 w-full justify-center tracking-widest">
               {target === "project" ? (
                 isPermanent ? (
                   <>
@@ -155,30 +157,28 @@ export default function DeleteTargetButton({
                   <>
                     <span>Archive</span>
                     <span>Project</span>
-                    <span>Records</span>
                   </>
                 )
               ) : (
                 <>
                   <span>Confirm</span>
-                  <span>Permanent</span>
                   <span>Deletion</span>
                 </>
               )}
             </h3>
 
-            <div className="mb-6 space-y-5">
-              <p className="text-base text-center leading-relaxed text-white break-words">
+            <div className="mb-8 space-y-5">
+              <p className="text-sm text-center leading-relaxed text-gray-300 break-words font-medium">
                 {target === "project" ? (
                   isPermanent ? (
                     <>
-                      <span className="block text-lg font-bold text-red-500 underline mb-3">
+                      <span className="block text-lg font-black text-primaryRed uppercase tracking-widest mb-3">
                         WARNING: PERMANENT DATA LOSS
                       </span>
                       <span className="block">
-                        This action is <strong className="text-red-500">IRREVERSIBLE</strong>.
+                        This action is <strong className="text-primaryRed">IRREVERSIBLE</strong>.
                       </span>
-                      <span className="block mt-2 text-sm text-gray-300">
+                      <span className="block mt-2 text-xs text-gray-400">
                         The project and all associated history will be wiped from the database forever.
                       </span>
                     </>
@@ -188,21 +188,21 @@ export default function DeleteTargetButton({
                         This project will be moved to{" "}
                         <strong className="text-white">Archives</strong>.
                       </span>
-                      <span className="block mt-2 text-sm text-gray-300">
+                      <span className="block mt-2 text-xs text-gray-400">
                         Associated tasks and progress data will be hidden from active views.
                       </span>
                     </>
                   )
                 ) : isSelfDelete ? (
                   <>
-                    <span className="block text-lg font-bold text-red-500 underline mb-3">
+                    <span className="block text-lg font-black text-primaryRed uppercase tracking-widest mb-3">
                       DELETE YOUR OWN ACCOUNT
                     </span>
                     <span className="block">
                       This is an{" "}
-                      <strong className="text-red-500">IRREVERSIBLE</strong>{" "}
+                      <strong className="text-primaryRed">IRREVERSIBLE</strong>{" "}
                       process and you will be{" "}
-                      <strong className="text-red-500">
+                      <strong className="text-primaryRed">
                         LOGGED OUT IMMEDIATELY
                       </strong>.
                     </span>
@@ -211,9 +211,9 @@ export default function DeleteTargetButton({
                   <>
                     <span className="block">
                       This action is{" "}
-                      <strong className="text-red-500">IRREVERSIBLE</strong>.
+                      <strong className="text-primaryRed">IRREVERSIBLE</strong>.
                     </span>
-                    <span className="block mt-2 text-sm text-gray-300">
+                    <span className="block mt-2 text-xs text-gray-400">
                       All related data will be permanently removed.
                     </span>
                   </>
@@ -221,27 +221,27 @@ export default function DeleteTargetButton({
               </p>
 
               {target === "project" && (
-                <div className="flex flex-col gap-2">
-                  <label className="text-sm font-bold text-gray-400 uppercase tracking-wider">
+                <div className="flex flex-col gap-2 mt-6 border-t border-zGrey-2 pt-6">
+                  <label className="text-[10px] font-black text-zGrey-3 uppercase tracking-widest">
                     Reason for {isPermanent ? "Permanent Deletion" : "Archiving"} (Mandatory)
                   </label>
                   <textarea
                     value={deleteReason}
                     onChange={(e) => setDeleteReason(e.target.value)}
                     placeholder={isPermanent ? "Why is this project being permanently deleted?" : "e.g. Project cancelled by client..."}
-                    className="w-full p-3 bg-zGrey-1 border border-zGrey-3 rounded-lg text-white focus:border-red-500 outline-none min-h-[100px] transition-colors"
+                    className="w-full p-4 bg-zBlack border border-zGrey-2 rounded-xl text-white focus:border-primaryRed outline-none min-h-[100px] transition-colors text-sm"
                     disabled={isDeleting}
                   />
                   {deleteReason.length > 0 && deleteReason.length < 5 && (
-                    <span className="text-xs text-red-400 italic">Please enter at least 5 characters.</span>
+                    <span className="text-[10px] text-primaryRed uppercase font-bold tracking-widest mt-1">Requires at least 5 characters.</span>
                   )}
                 </div>
               )}
 
-              <div className="flex flex-col items-center gap-3 pt-2">
-                <label className="text-sm font-bold text-gray-400 uppercase text-center block">
+              <div className="flex flex-col items-center gap-3 pt-6 border-t border-zGrey-2">
+                <label className="text-[10px] font-black text-zGrey-3 uppercase tracking-widest text-center block">
                   <span>Type</span>
-                  <span className="mx-2 text-white italic tracking-wider">&apos;{expectedText}&apos;</span>
+                  <span className="mx-2 text-white italic text-xs">&apos;{expectedText}&apos;</span>
                   <span>to confirm</span>
                 </label>
 
@@ -250,7 +250,7 @@ export default function DeleteTargetButton({
                   type="text"
                   value={confirmationText}
                   onChange={(e) => setConfirmationText(e.target.value)}
-                  className="w-full max-w-md p-3 border border-zGrey-3 rounded-lg bg-zGrey-1 text-white focus:border-red-500 text-center font-bold tracking-wider outline-none transition-colors"
+                  className="w-full max-w-md p-4 border border-zGrey-2 rounded-xl bg-zBlack text-white focus:border-primaryRed text-center font-bold tracking-widest outline-none transition-colors"
                   placeholder={expectedText}
                   disabled={isDeleting}
                 />
@@ -261,7 +261,7 @@ export default function DeleteTargetButton({
               <button
                 onClick={closeModal}
                 disabled={isDeleting}
-                className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-800 font-bold transition-all tracking-wide"
+                className="px-6 py-3 bg-zGrey-2 text-white text-xs rounded-xl hover:bg-zGrey-3 font-black uppercase tracking-widest transition-all"
               >
                 Cancel
               </button>
@@ -269,9 +269,9 @@ export default function DeleteTargetButton({
               <button
                 onClick={handleConfirmDelete}
                 disabled={isDeleting || !isTextMatched || !isReasonValid}
-                className={`px-6 py-2 rounded-lg text-white font-bold transition-all ${isDeleting || !isTextMatched || !isReasonValid
-                  ? "bg-red-600 opacity-30 cursor-not-allowed"
-                  : "bg-red-600 hover:bg-red-700 shadow-lg shadow-red-900/20"
+                className={`px-6 py-3 rounded-xl text-white text-xs font-black uppercase tracking-widest transition-all ${isDeleting || !isTextMatched || !isReasonValid
+                  ? "bg-primaryRed/30 text-white/50 cursor-not-allowed border border-primaryRed/20"
+                  : "bg-primaryRed hover:bg-red-700 shadow-lg shadow-primaryRed/20"
                   }`}
               >
                 {isDeleting ? "Processing..." : (target === "project" && isPermanent) ? "Delete Permanently" : target === "project" ? "Archive Project" : "Delete Permanently"}

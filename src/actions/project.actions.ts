@@ -51,10 +51,7 @@ const checkAuth = async () => {
   const user = session?.user;
   const role = user?.role;
 
-  // TACTICAL TYPE GUARD: Verify session and management clearance
   if (!user || !role || !isManagerOrAdmin(role)) {
-    
-    // TACTICAL LOG: Record the unauthorized breach attempt
     if (user?.id) {
       await recordAudit(
         user.id,
@@ -64,8 +61,6 @@ const checkAuth = async () => {
         `User attempted to bypass UI gates to access Project Management Sectors.`
       );
     }
-
-    // Extraction to unauthorized sector
     redirect("/unauthorized");
   }
 
@@ -75,23 +70,22 @@ const checkAuth = async () => {
   };
 };
 
-//--------------------------------------------------------------------------------------------------
-// Helper to record actions in the Audit Log
-/*async function recordAudit(userId: string, role: string, action: string, targetId: string, details: string) {
-  await prisma.auditLog.create({
-    data: {
-      userId,
-      userRole: role,
-      action,
-      targetId,
-      details,
-    },
-  });
-}*/
-
-//-------------------------------------------------------------------------------------------------
 // ====================================================
-// 1. PROJECT FORM INIT DATA (FIXED)
+// UNIVERSAL AUTH FUNCTION
+// ====================================================
+async function getCurrentUser() {
+  const session = await auth();
+  const user = session?.user;
+
+  if (!user) {
+    throw new Error("Not authenticated.");
+  }
+
+  return user as { id: string; role: UserRole };
+}
+
+// ====================================================
+// 1. PROJECT FORM INIT DATA
 // ====================================================
 export async function getProjectFormInitData() {
   const { id: currentUserId, role: currentUserRole } = await checkAuth();
@@ -102,7 +96,6 @@ export async function getProjectFormInitData() {
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
-    // ✅ ONLY MANAGERS
     prisma.user.findMany({
       where: { role: "MANAGER" },
       select: { id: true, name: true },
@@ -117,17 +110,10 @@ export async function getProjectFormInitData() {
   };
 }
 
-
-//---------------------------------------------------------------------------------------------------
-
 // ====================================================
 // 3. PROJECT CRUD
 // ====================================================
 
-/*-------------------------------------------------------------------------------------------
- * 3.1 CREATE PROJECT
- * Standard creation logic with RBAC checks and Audit Logging.
- ------------------------------------------------------------------------------------------*/
 export async function createProject(
   prevState: ActionState,
   formData: FormData
@@ -145,9 +131,7 @@ export async function createProject(
     const priority = formData.get("priority") as Priority;
 
     if (!name || !clientId || !priority) {
-      return {
-        message: "Error: Project Name, Client, and Priority are required.",
-      };
+      return { message: "Error: Project Name, Client, and Priority are required." };
     }
 
     if (currentUserRole === UserRole.MANAGER) {
@@ -167,7 +151,6 @@ export async function createProject(
       return { message: "Error: Only MANAGER users can be assigned." };
     }
 
-    // ✅ Transaction: Create Project + Log
     await prisma.$transaction([
       prisma.project.create({
         data: {
@@ -189,7 +172,7 @@ export async function createProject(
           userId: currentUserId,
           userRole: currentUserRole,
           action: "PROJECT_CREATE",
-          targetId: "NEW", // Placeholder as ID is generated during transaction
+          targetId: "NEW", 
           details: `Created new project: "${name}" for Client ID: ${clientId}`,
         },
       }),
@@ -204,10 +187,6 @@ export async function createProject(
   }
 }
 
-/*-------------------------------------------------------------------------------------------
- * 3.2 UPDATE PROJECT
- * Updates project details; Includes Audit Logging for all changes.
- -------------------------------------------------------------------------------------------*/
 export async function updateProject(
   projectId: string,
   prevState: ActionState,
@@ -243,7 +222,6 @@ export async function updateProject(
       return { message: "Error: Unauthorized update." };
     }
 
-    // ✅ Transaction: Update Project + Log
     await prisma.$transaction([
       prisma.project.update({
         where: { id: projectId },
@@ -280,10 +258,6 @@ export async function updateProject(
   }
 }
 
-/*---------------------------------------------------------------------------------------
- * 3.3 DELETE / ARCHIVE PROJECT
- * Safe deletion strategy with mandatory Audit Logging.
- ----------------------------------------------------------------------------------------*/
 export async function deleteProject(
   projectId: string,
   reason: string,
@@ -300,10 +274,7 @@ export async function deleteProject(
     if (!project) return { success: false, message: "Error: Project not found." };
 
     if (project.status === ProjectStatus.COMPLETED && currentUserRole !== UserRole.ADMIN) {
-      return { 
-        success: false, 
-        message: "Error: Completed projects can only be archived by an Admin." 
-      };
+      return { success: false, message: "Error: Completed projects can only be archived by an Admin." };
     }
 
     if (isPermanent) {
@@ -362,9 +333,6 @@ export async function deleteProject(
   }
 }
 
-/*-------------------------------------------------------------------------------------------
- * 3.4 GET ARCHIVED PROJECTS
- ------------------------------------------------------------------------------------------*/
 export async function getArchivedProjects(filters?: { search?: string }) {
   await checkAuth(); 
   
@@ -376,11 +344,7 @@ export async function getArchivedProjects(filters?: { search?: string }) {
       OR: [
         { name: { contains: search, mode: 'insensitive' } },
         { deleteReason: { contains: search, mode: 'insensitive' } },
-        { 
-          client: { 
-            name: { contains: search, mode: 'insensitive' } 
-          } 
-        },
+        { client: { name: { contains: search, mode: 'insensitive' } } },
       ]
     })
   };
@@ -402,9 +366,6 @@ export async function getArchivedProjects(filters?: { search?: string }) {
   }
 }
 
-/*-------------------------------------------------------------------------------------------
- * 3.5 RESTORE PROJECT
- ------------------------------------------------------------------------------------------*/
 export async function restoreProject(projectId: string): Promise<DeleteActionResult> {
   try {
     const { id: currentUserId, role: currentUserRole } = await checkAuth();
@@ -448,12 +409,8 @@ export async function restoreProject(projectId: string): Promise<DeleteActionRes
   }
 }
 
-//-------------------------------------------------------------------------------------------------
 // ====================================================
-// 2. TASK FORM INIT DATA (FIXED)
-// ====================================================
-// ====================================================
-// 2. TASK FORM INIT DATA (UX-FIXED)
+// 2. TASK FORM INIT DATA
 // ====================================================
 export async function getTaskFormInitData(projectId: string) {
   const session = await auth();
@@ -468,7 +425,6 @@ export async function getTaskFormInitData(projectId: string) {
 
   const currentUserId = session.user.id;
 
-  // 🔑 Get the project manager
   const project = await prisma.project.findUnique({
     where: { id: projectId },
     select: { managerId: true },
@@ -478,7 +434,6 @@ export async function getTaskFormInitData(projectId: string) {
     throw new Error("Project not found");
   }
 
-  // ✅ Employees + ONLY this project's manager
   const assignableUsers = await prisma.user.findMany({
     where: {
       OR: [
@@ -486,27 +441,15 @@ export async function getTaskFormInitData(projectId: string) {
         { id: project.managerId },
       ],
     },
-    select: {
-      id: true,
-      name: true,
-    },
+    select: { id: true, name: true },
     orderBy: { name: "asc" },
   });
 
-  return {
-    assignableUsers,
-    currentUserId,
-  };
+  return { assignableUsers, currentUserId };
 }
-
-
-
 
 // ====================================================
 // 4. TASK CRUD (Admins + Managers only)
-// ====================================================
-// ====================================================
-// CREATE TASK (Admins + Managers only)
 // ====================================================
 
 export async function createTask(
@@ -515,7 +458,6 @@ export async function createTask(
   formData: FormData
 ): Promise<ActionState> {
   try {
-    // 🔐 AUTH: Admin + Manager only
     const session = await auth();
     const role = (session?.user as any)?.role as UserRole;
 
@@ -524,79 +466,68 @@ export async function createTask(
     }
 
     const currentUserId = session.user.id;
-
     const name = formData.get("name") as string;
     const description = cleanString(formData.get("description"));
-    const startDate = cleanString(formData.get("startDate"));
-    const endDate = cleanString(formData.get("endDate"));
+    const startDateRaw = cleanString(formData.get("startDate"));
+    const endDateRaw = cleanString(formData.get("endDate"));
 
-    // ⭐ Multi-user assignment
+    const startDate = startDateRaw ? new Date(startDateRaw) : null;
+    const endDate = endDateRaw ? new Date(endDateRaw) : null;
+
     const assignedUserIds = formData.getAll("assignedUserIds") as string[];
 
-    if (!name) {
-      return { message: "Error: Task Name is required." };
-    }
+    if (!name) return { message: "Error: Task Name is required." };
 
-    // --------------------------------------------------
-    // 🔑 PROJECT CONTEXT (VERY IMPORTANT)
-    // --------------------------------------------------
+    // 🔑 PROJECT CONTEXT (Fetch bounds)
     const project = await prisma.project.findUnique({
       where: { id: projectId },
-      select: { managerId: true },
+      select: { managerId: true, startDate: true, endDate: true }, 
     });
 
-    if (!project) {
-      return { message: "Error: Project not found." };
+    if (!project) return { message: "Error: Project not found." };
+
+    // 🔒 BACKEND DATE SECURITY (Task vs Project bounds)
+    if (project) {
+      const pStart = project.startDate ? new Date(project.startDate).setHours(0,0,0,0) : null;
+      const pEnd = project.endDate ? new Date(project.endDate).setHours(0,0,0,0) : null;
+      
+      const tStart = startDate ? new Date(startDate).setHours(0,0,0,0) : null;
+      const tEnd = endDate ? new Date(endDate).setHours(0,0,0,0) : null;
+
+      if (tStart && pStart && tStart < pStart) return { message: `Error: Task cannot start before Project start date.` };
+      if (tStart && pEnd && tStart > pEnd) return { message: `Error: Task cannot start after Project deadline.` };
+      if (tEnd && pEnd && tEnd > pEnd) return { message: `Error: Task deadline cannot exceed Project deadline.` };
+      if (tEnd && pStart && tEnd < pStart) return { message: `Error: Task deadline cannot be before Project start date.` };
+      if (tStart && tEnd && tEnd < tStart) return { message: `Error: Task deadline cannot be earlier than its commencement date.` };
     }
 
-    // --------------------------------------------------
-    // 🔒 VALIDATE ASSIGNEES (Employees + Project Manager)
-    // --------------------------------------------------
     if (assignedUserIds.length > 0) {
       const allowedUsers = await prisma.user.findMany({
-        where: {
-          OR: [
-            { role: UserRole.EMPLOYEE },
-            { id: project.managerId }, // ONLY this project's manager
-          ],
-        },
+        where: { OR: [{ role: UserRole.EMPLOYEE }, { id: project.managerId }] },
         select: { id: true },
       });
-
       const allowedIds = new Set(allowedUsers.map((u) => u.id));
-
       for (const uid of assignedUserIds) {
-        if (!allowedIds.has(uid)) {
-          return { message: "Error: Invalid assignee selected." };
-        }
+        if (!allowedIds.has(uid)) return { message: "Error: Invalid assignee selected." };
       }
     }
 
-    // --------------------------------------------------
-    // STEP 1: CREATE TASK
-    // --------------------------------------------------
     const task = await prisma.task.create({
       data: {
         name: name.trim(),
         description,
         projectId,
         createdById: currentUserId,
-        startDate: startDate ? new Date(startDate) : null,
-        endDate: endDate ? new Date(endDate) : null,
+        startDate,
+        endDate,
         status: TaskStatus.PENDING,
         statusReason: null,
       },
     });
 
-    // --------------------------------------------------
-    // STEP 2: CREATE TASK MEMBERS
-    // --------------------------------------------------
     if (assignedUserIds.length > 0) {
       await prisma.taskMember.createMany({
-        data: assignedUserIds.map((uid) => ({
-          taskId: task.id,
-          userId: uid,
-        })),
+        data: assignedUserIds.map((uid) => ({ taskId: task.id, userId: uid })),
         skipDuplicates: true,
       });
     }
@@ -610,11 +541,6 @@ export async function createTask(
   }
 }
 
-
-// ====================================================
-// UPDATE TASK (Admins + Managers only)
-// ====================================================
-
 export async function updateTask(
   taskId: string,
   projectId: string,
@@ -622,7 +548,6 @@ export async function updateTask(
   formData: FormData
 ): Promise<ActionState> {
   try {
-    // 🔥 ADMIN + MANAGER ONLY
     const session = await auth();
     const role = (session?.user as any)?.role as UserRole;
 
@@ -634,41 +559,46 @@ export async function updateTask(
     const description = cleanString(formData.get("description"));
     const status = formData.get("status") as TaskStatus;
     const statusReason = cleanString(formData.get("statusReason"));
-    const startDate = cleanString(formData.get("startDate"));
-    const endDate = cleanString(formData.get("endDate"));
+    const startDateRaw = cleanString(formData.get("startDate"));
+    const endDateRaw = cleanString(formData.get("endDate"));
 
-    // ⭐ Multi-user assignment
+    const startDate = startDateRaw ? new Date(startDateRaw) : null;
+    const endDate = endDateRaw ? new Date(endDateRaw) : null;
+
     const assignedUserIds = formData.getAll("assignedUserIds") as string[];
 
-    if (!name || !status) {
-      return { message: "Error: Missing required fields." };
+    if (!name || !status) return { message: "Error: Missing required fields." };
+
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { startDate: true, endDate: true }, 
+    });
+
+    // 🔒 BACKEND DATE SECURITY (Task vs Project bounds)
+    if (project) {
+      const pStart = project.startDate ? new Date(project.startDate).setHours(0,0,0,0) : null;
+      const pEnd = project.endDate ? new Date(project.endDate).setHours(0,0,0,0) : null;
+      
+      const tStart = startDate ? new Date(startDate).setHours(0,0,0,0) : null;
+      const tEnd = endDate ? new Date(endDate).setHours(0,0,0,0) : null;
+
+      if (tStart && pStart && tStart < pStart) return { message: `Error: Task cannot start before Project start date.` };
+      if (tStart && pEnd && tStart > pEnd) return { message: `Error: Task cannot start after Project deadline.` };
+      if (tEnd && pEnd && tEnd > pEnd) return { message: `Error: Task deadline cannot exceed Project deadline.` };
+      if (tEnd && pStart && tEnd < pStart) return { message: `Error: Task deadline cannot be before Project start date.` };
+      if (tStart && tEnd && tEnd < tStart) return { message: `Error: Task deadline cannot be earlier than its commencement date.` };
     }
 
-    // STEP 1: update base task fields
     await prisma.task.update({
       where: { id: taskId },
-      data: {
-        name: name.trim(),
-        description,
-        startDate: startDate ? new Date(startDate) : null,
-        endDate: endDate ? new Date(endDate) : null,
-        status,
-        statusReason,
-      },
+      data: { name: name.trim(), description, startDate, endDate, status, statusReason },
     });
 
-    // STEP 2: reset task members
-    await prisma.taskMember.deleteMany({
-      where: { taskId },
-    });
+    await prisma.taskMember.deleteMany({ where: { taskId } });
 
-    // STEP 3: create new task members
     if (assignedUserIds.length > 0) {
       await prisma.taskMember.createMany({
-        data: assignedUserIds.map((uid) => ({
-          taskId,
-          userId: uid,
-        })),
+        data: assignedUserIds.map((uid) => ({ taskId, userId: uid })),
         skipDuplicates: true,
       });
     }
@@ -682,17 +612,11 @@ export async function updateTask(
   }
 }
 
-
-// ====================================================
-// DELETE TASK (Admins + Managers only)
-// ====================================================
-
 export async function deleteTask(
   taskId: string,
   projectId: string
 ): Promise<DeleteActionResult> {
   try {
-    // 🔥 ADMIN + MANAGER ONLY
     const session = await auth();
     const role = (session?.user as any)?.role as UserRole;
 
@@ -720,22 +644,6 @@ export async function deleteTask(
   }
 }
 
-//-------------------------------------------------------------------------------------------------
-
-// ====================================================
-// UNIVERSAL AUTH FUNCTION
-// ====================================================
-async function getCurrentUser() {
-  const session = await auth();
-  const user = session?.user;
-
-  if (!user) {
-    throw new Error("Not authenticated.");
-  }
-
-  return user as { id: string; role: UserRole };
-}
-
 // ====================================================
 // CREATE SUBTASK
 // ====================================================
@@ -744,7 +652,6 @@ export async function createSubtask(
   formData: FormData
 ): Promise<SubtaskFormState> {
   let user;
-
   try {
     user = await getCurrentUser();
   } catch {
@@ -755,59 +662,59 @@ export async function createSubtask(
   const name = formData.get("name") as string;
   const assignedToId = cleanString(formData.get("assignedToId"));
   const description = cleanString(formData.get("description"));
-  const endDateRaw = formData.get("endDate");
-  const endDate = cleanString(endDateRaw) ? new Date(cleanString(endDateRaw)!) : null;
+  const endDateRaw = cleanString(formData.get("endDate"));
+  const endDate = endDateRaw ? new Date(endDateRaw) : null;
 
-  if (!taskId || !name || !assignedToId) {
-    return { message: "Error: Missing required fields." };
-  }
+  if (!taskId || !name || !assignedToId) return { message: "Error: Missing required fields." };
 
-  // ⭐ Fetch parent task members
   const parentTask = await prisma.task.findUnique({
     where: { id: taskId },
-    select: { projectId: true, members: { select: { userId: true } } },
+    select: { projectId: true, startDate: true, endDate: true, members: { select: { userId: true } } },
   });
 
   if (!parentTask) return { message: "Error: Parent task not found." };
 
+  // 🔒 BACKEND DATE SECURITY (Subtask vs Task bounds)
+  if (parentTask) {
+    const tStart = parentTask.startDate ? new Date(parentTask.startDate).setHours(0,0,0,0) : null;
+    const tEnd = parentTask.endDate ? new Date(parentTask.endDate).setHours(0,0,0,0) : null;
+    const stEnd = endDate ? new Date(endDate).setHours(0,0,0,0) : null;
+
+    if (stEnd) {
+      if (tEnd && stEnd > tEnd) return { message: `Error: Subtask deadline cannot exceed the Task deadline.` };
+      if (tStart && stEnd < tStart) return { message: `Error: Subtask deadline cannot be earlier than the Task commencement date.` };
+    }
+  }
+
   const isMember = parentTask.members.some((m) => m.userId === assignedToId);
 
-  // EMPLOYEE rule
   if (user.role === UserRole.EMPLOYEE && assignedToId !== user.id) {
     return { message: "Error: Employees can only assign subtasks to themselves." };
   }
-
-  // MANAGER rule
   if (user.role === UserRole.MANAGER && !isMember) {
     return { message: "Error: Selected user is not a member of this task." };
   }
 
   await prisma.subtask.create({
     data: {
-      taskId,
-      name: name.trim(),
-      description,
-      endDate,
-      status: TaskStatus.PENDING,
-      createdById: user.id,
-      assignedToId,
-      assignedById: user.id,
+      taskId, name: name.trim(), description, endDate,
+      status: TaskStatus.PENDING, createdById: user.id,
+      assignedToId, assignedById: user.id,
     },
   });
 
   revalidatePath(`/dashboard/projects/${parentTask.projectId}`);
-  return { message: "Success: Subtask created." };
+  return { message: "Success: Subtask initialized." };
 }
 
 // ====================================================
-// UPDATE SUBTASK (FULL VERSION)
+// UPDATE SUBTASK 
 // ====================================================
 export async function updateSubtask(
   prevState: SubtaskFormState,
   formData: FormData
 ): Promise<SubtaskFormState> {
   let user;
-
   try {
     user = await getCurrentUser();
   } catch {
@@ -823,73 +730,58 @@ export async function updateSubtask(
   const assignedToId = cleanString(formData.get("assignedToId"));
   const description = cleanString(formData.get("description"));
   const statusReason = cleanString(formData.get("statusReason"));
-  const endDateRaw = formData.get("endDate");
-  const endDate = cleanString(endDateRaw) ? new Date(cleanString(endDateRaw)!) : null;
+  const endDateRaw = cleanString(formData.get("endDate"));
+  const endDate = endDateRaw ? new Date(endDateRaw) : null;
 
-  if (!subtaskId || !name || !status || !assignedToId) {
-    return { message: "Error: Missing required fields." };
-  }
+  if (!subtaskId || !name || !status || !assignedToId) return { message: "Error: Missing required fields." };
 
   const existing = await prisma.subtask.findUnique({
     where: { id: subtaskId },
-    select: {
-      createdById: true,
-      assignedToId: true,
-      taskId: true,
-    },
+    select: { createdById: true, assignedToId: true, taskId: true },
   });
 
   if (!existing) return { message: "Error: Subtask not found." };
 
-  // ⭐ Fetch members of parent task
   const parentTask = await prisma.task.findUnique({
     where: { id: taskId },
-    select: { members: { select: { userId: true } } },
+    select: { startDate: true, endDate: true, members: { select: { userId: true } } },
   });
 
-  const isMember = parentTask?.members.some((m) => m.userId === assignedToId);
+  // 🔒 BACKEND DATE SECURITY (Subtask vs Task bounds)
+  if (parentTask) {
+    const tStart = parentTask.startDate ? new Date(parentTask.startDate).setHours(0,0,0,0) : null;
+    const tEnd = parentTask.endDate ? new Date(parentTask.endDate).setHours(0,0,0,0) : null;
+    const stEnd = endDate ? new Date(endDate).setHours(0,0,0,0) : null;
 
+    if (stEnd) {
+      if (tEnd && stEnd > tEnd) return { message: `Error: Subtask deadline cannot exceed the Task deadline.` };
+      if (tStart && stEnd < tStart) return { message: `Error: Subtask deadline cannot be earlier than the Task commencement date.` };
+    }
+  }
+
+  const isMember = parentTask?.members.some((m) => m.userId === assignedToId);
   const isAdmin = user.role === UserRole.ADMIN;
   const isManager = user.role === UserRole.MANAGER;
   const isEmployee = user.role === UserRole.EMPLOYEE;
-
   const isCreator = existing.createdById === user.id;
   const isAssignee = existing.assignedToId === user.id;
 
-  // ⭐ EMPLOYEE RULE
-  if (isEmployee && !(isCreator || isAssignee)) {
-    return { message: "Error: Employees can edit only their own subtasks." };
-  }
+  if (isEmployee && !(isCreator || isAssignee)) return { message: "Error: Employees can edit only their own subtasks." };
+  if (isManager && !isMember) return { message: "Error: Selected user is not a member of this task." };
 
-  // ⭐ MANAGER RULE — assignedTo must be task member
-  if (isManager && !isMember) {
-    return { message: "Error: Selected user is not a member of this task." };
-  }
-
-  // ⭐ Build update payload
-  const updateData: any = {
-    status,
-    description,
-    endDate,
-    statusReason,
-  };
-
+  const updateData: any = { status, description, endDate, statusReason };
   if (isAdmin || isManager || isCreator) {
-    updateData.name = name.trim();
-    updateData.assignedToId = assignedToId;
-    updateData.assignedById = user.id;
+    updateData.name = name.trim(); updateData.assignedToId = assignedToId; updateData.assignedById = user.id;
   }
 
   await prisma.subtask.update({ where: { id: subtaskId }, data: updateData });
 
   revalidatePath(`/dashboard/projects/${projectId}`);
-  return { message: "Success: Subtask updated." };
+  return { message: "Success: Subtask parameters updated." };
 }
 
-
-
 // ====================================================
-// DELETE SUBTASK (FIXED VERSION WITH FULL RBAC)
+// DELETE SUBTASK
 // ====================================================
 export async function deleteSubtask(subtaskId: string): Promise<DeleteResult> {
   let user;
@@ -900,9 +792,7 @@ export async function deleteSubtask(subtaskId: string): Promise<DeleteResult> {
     return { success: false, message: "Error: Not authorized." };
   }
 
-  if (!subtaskId) {
-    return { success: false, message: "Error: Invalid subtask ID." };
-  }
+  if (!subtaskId) return { success: false, message: "Error: Invalid subtask ID." };
 
   try {
     const existing = await prisma.subtask.findUnique({
@@ -915,20 +805,13 @@ export async function deleteSubtask(subtaskId: string): Promise<DeleteResult> {
       },
     });
 
-    if (!existing) {
-      return { success: false, message: "Error: Subtask not found." };
-    }
+    if (!existing) return { success: false, message: "Error: Subtask not found." };
 
-    // role checks
     const isAdmin = user.role === UserRole.ADMIN;
     const isManager = user.role === UserRole.MANAGER;
     const isCreator = existing.createdById === user.id;
     const isAssignedToUser = existing.assignedToId === user.id;
 
-    // ⭐ FINAL RBAC POLICY:
-    //  - Admin: can delete any
-    //  - Manager: can delete any subtask under their task
-    //  - Employee: can delete only if creator OR assigned user
     if (!isAdmin && !isManager && !(isCreator || isAssignedToUser)) {
       return {
         success: false,
@@ -938,7 +821,6 @@ export async function deleteSubtask(subtaskId: string): Promise<DeleteResult> {
 
     await prisma.subtask.delete({ where: { id: subtaskId } });
 
-    // revalidate parent project
     const parentTask = await prisma.task.findUnique({
       where: { id: existing.taskId },
       select: { projectId: true },

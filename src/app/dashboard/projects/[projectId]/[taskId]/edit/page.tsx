@@ -1,9 +1,12 @@
+// src/app/dashboard/projects/[projectId]/[taskId]/edit/page.tsx
+
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import EditTaskForm from "../components/EditTaskForm";
+import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
 
 interface EditTaskPageProps {
   params: Promise<{
@@ -22,9 +25,6 @@ export default async function EditTaskPage({ params }: EditTaskPageProps) {
     redirect(`/dashboard/projects/${projectId}`);
   }
 
-  // --------------------------------------------------
-  // FETCH TASK + PROJECT MANAGER
-  // --------------------------------------------------
   const task = await prisma.task.findUnique({
     where: { id: taskId },
     select: {
@@ -40,18 +40,18 @@ export default async function EditTaskPage({ params }: EditTaskPageProps) {
         select: { userId: true },
       },
       project: {
-        select: { managerId: true }, // 🔑 IMPORTANT
+        select: { name: true, managerId: true, endDate: true }, // ✅ ADDED endDate
       },
     },
   });
 
   if (!task || task.projectId !== projectId) {
     return (
-      <div className="p-8 text-red-500">
-        <h1 className="text-3xl font-bold">Error: Task Not Found</h1>
+      <div className="p-8 bg-zBlack min-h-screen text-primaryRed flex flex-col items-center">
+        <h1 className="text-3xl font-black uppercase tracking-widest">Error: Task Not Found</h1>
         <Link
           href={`/dashboard/projects/${projectId}`}
-          className="text-primaryRed hover:underline mt-4 block"
+          className="text-zGrey-3 hover:text-white transition-colors mt-4 block text-[10px] font-black uppercase tracking-widest"
         >
           ← Back to Tasks
         </Link>
@@ -59,54 +59,54 @@ export default async function EditTaskPage({ params }: EditTaskPageProps) {
     );
   }
 
-  // --------------------------------------------------
-  // FETCH ASSIGNABLE USERS
-  // Employees + ONLY this project's manager
-  // --------------------------------------------------
   const users = await prisma.user.findMany({
     where: {
       OR: [
         { role: UserRole.EMPLOYEE },
-        { id: task.project.managerId }, // ✅ ONLY this manager
+        { id: task.project.managerId },
       ],
     },
-    select: {
-      id: true,
-      name: true,
-      role: true,
-    },
+    select: { id: true, name: true, role: true },
     orderBy: { name: "asc" },
   });
 
-  // Assigned users (for multi-select default)
   const assignedUserIds = task.members.map((m) => m.userId);
 
-  // --------------------------------------------------
-  // RENDER
-  // --------------------------------------------------
   return (
-    <div className="p-8 bg-zBlack min-h-screen text-white">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">
-          Edit Task – <span className="text-primaryRed">{task.name}</span>
-        </h1>
-        <Link
-          href={`/dashboard/projects/${projectId}`}
-          className="text-primaryRed hover:underline"
-        >
-          ← Back
-        </Link>
-      </div>
+    <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center">
+      <div className="w-full max-w-4xl">
+        <header className="mb-10 flex flex-col items-start gap-2">
+          <Link
+            href={`/dashboard/projects/${projectId}`}
+            className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest mb-6 group w-fit"
+          >
+            <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" />
+            Back to Mission Parameters
+          </Link>
 
-      <div className="flex justify-center">
-        <EditTaskForm
-          initialTask={{
-            ...task,
-            assignedUserIds,
-          }}
-          allUsers={users}
-          projectId={projectId}
-        />
+          <h1 className="text-4xl md:text-5xl font-black uppercase text-white leading-[0.9] tracking-tight">
+            Reconfigure <span className="text-primaryRed">Task</span>
+          </h1>
+          
+          <div className="flex items-center gap-3 mt-4">
+            <span className="h-[2px] w-8 bg-primaryRed" />
+            <p className="text-zGrey-3 text-[11px] font-black uppercase tracking-[0.2em]">
+              Target Operation <span className="text-white italic ml-1">{task.project.name}</span>
+            </p>
+          </div>
+        </header>
+
+        <div className="bg-zGrey-1 w-full p-8 md:p-10 rounded-3xl border border-zGrey-2 shadow-2xl relative overflow-hidden">
+          <EditTaskForm
+            initialTask={{
+              ...task,
+              assignedUserIds,
+            }}
+            allUsers={users}
+            projectId={projectId}
+            projectEndDate={task.project.endDate} // ✅ PASSED TO FORM
+          />
+        </div>
       </div>
     </div>
   );

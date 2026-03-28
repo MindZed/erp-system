@@ -1,5 +1,3 @@
-// src/app/dashboard/projects/[projectId]/[taskId]/components/SubtaskForm.tsx
-
 "use client";
 
 import { UserRole } from "@prisma/client";
@@ -7,7 +5,6 @@ import { useActionState, useEffect } from "react";
 import toast from "react-hot-toast";
 import { createSubtask, updateSubtask } from "@/actions/project.actions";
 import { TaskStatus } from "@prisma/client";
-import Link from "next/link";
 
 interface SubtaskFormProps {
   taskId: string;
@@ -16,6 +13,8 @@ interface SubtaskFormProps {
   assignees: { id: string; name: string | null; role: UserRole }[];
   currentUserId: string;
   currentUserRole: UserRole;
+  taskStartDate?: Date | null; 
+  taskEndDate?: Date | null; 
   initialSubtask?: {
     id: string;
     name: string;
@@ -38,6 +37,8 @@ export default function SubtaskForm({
   assignees = [],
   currentUserId,
   currentUserRole,
+  taskStartDate,
+  taskEndDate,
   initialSubtask,
 }: SubtaskFormProps) {
   const isEdit = !!initialSubtask;
@@ -61,18 +62,17 @@ export default function SubtaskForm({
     return isNaN(d.getTime()) ? "" : d.toISOString().split("T")[0];
   };
 
-  // 🔥 ROLE-BASED ASSIGNEE FILTER
   const filteredAssignees =
     currentUserRole === UserRole.EMPLOYEE
       ? assignees.filter((u) => u.id === currentUserId)
       : assignees;
 
+  // ✅ FORMAT BOTH LIMITS FOR HTML
+  const minTaskDate = taskStartDate ? new Date(taskStartDate).toISOString().split('T')[0] : undefined;
+  const maxTaskDate = taskEndDate ? new Date(taskEndDate).toISOString().split('T')[0] : undefined;
+
   return (
-    <form
-      action={dispatch}
-      className="space-y-6 w-full max-w-3xl mx-auto bg-zGrey-2/30 text-zText p-6 rounded-xl border border-zGrey-3 backdrop-blur-md"
-    >
-      {/* Required hidden fields */}
+    <form action={dispatch} className="space-y-6 w-full">
       <input type="hidden" name="taskId" value={taskId} />
       <input type="hidden" name="projectId" value={projectId} />
 
@@ -87,156 +87,146 @@ export default function SubtaskForm({
         </>
       )}
 
-      <div className="flex justify-between items-center border-b border-zGrey-3 pb-4 mb-4">
-        <h2 className="text-xl font-semibold text-white">
-          {isEdit ? (
-            <>
-              Editing Subtask for:{" "}
-              <span className="text-primaryRed">{taskName}</span>
-            </>
-          ) : (
-            <>
-              New Subtask for:{" "}
-              <span className="text-primaryRed">{taskName}</span>
-            </>
-          )}
+      <div className="flex flex-col items-center justify-center mb-10 text-center">
+        <h2 className="text-2xl font-black uppercase tracking-widest text-white">
+          {isEdit ? "Reconfigure Subtask" : "Subtask Initialization"}
         </h2>
-
-        {/* Back to Task — cleaner UX */}
-        <Link
-          href={`/dashboard/projects/${projectId}`}
-          className="text-sm font-medium text-primaryRed hover:underline"
-        >
-          ← Back to Task
-        </Link>
+        <div className="flex items-center gap-3 mt-3">
+          <span className="h-[2px] w-6 bg-primaryRed rounded-full"></span>
+          <p className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">
+            Parent Node: <span className="text-white italic">{taskName}</span>
+          </p>
+          <span className="h-[2px] w-6 bg-primaryRed rounded-full"></span>
+        </div>
       </div>
 
-      {/* Messages */}
       {state.message && (
-        <p
-          className={`p-3 rounded text-sm ${
+        <div
+          className={`p-4 mb-8 text-center rounded-xl border text-[10px] font-black uppercase tracking-widest ${
             state.message.startsWith("Error")
-              ? "bg-red-500/10 text-red-400"
-              : "bg-green-500/10 text-green-400"
+              ? "bg-red-900/10 border-red-500/50 text-red-500"
+              : "bg-green-900/10 border-green-500/50 text-green-500"
           }`}
         >
           {state.message}
-        </p>
+        </div>
       )}
 
-      {/* Name */}
       <div>
-        <label className="block text-sm text-gray-300 mb-1">
-          Subtask Name <span className="text-red-400">*</span>
+        <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+          Subtask Designation <span className="text-primaryRed">*</span>
         </label>
         <input
           type="text"
           name="name"
           required
           defaultValue={initialSubtask?.name || ""}
-          className="w-full rounded-lg bg-zGrey-3/50 border border-zGrey-4 px-3 py-2 text-white focus:ring-2 focus:ring-active"
-          placeholder="Enter subtask title"
+          className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm"
+          placeholder="ENTER SUBTASK TITLE"
         />
       </div>
 
-      {/* Description */}
       <div>
-        <label className="block text-sm text-gray-300 mb-1">
-          Description (optional)
+        <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+          Objective Brief
         </label>
         <textarea
           name="description"
-          rows={2}
+          rows={3}
           defaultValue={initialSubtask?.description || ""}
-          className="w-full rounded-lg bg-zGrey-3/50 border border-zGrey-4 px-3 py-2 text-white focus:ring-2 focus:ring-active"
-          placeholder="Brief subtask details..."
+          className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm min-h-[100px]"
+          placeholder="BRIEF SUBTASK DETAILS..."
         />
       </div>
 
-      {/* Assigned To */}
-      <div>
-        <label className="block text-sm text-gray-300 mb-1">
-          Assign To <span className="text-red-400">*</span>
-        </label>
-        <select
-          name="assignedToId"
-          required
-          defaultValue={defaultAssignedToId}
-          className="w-full rounded-lg bg-zGrey-2 border border-zGrey-4 px-3 py-2 text-white hover:bg-zGrey-1"
-        >
-          <option value="" disabled>
-            Select assignee
-          </option>
-
-          {filteredAssignees.map((user) => (
-            <option key={user.id} value={user.id}>
-              {user.name} ({user.role})
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {/* Dates + Status */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <div>
-          <label className="block text-sm text-gray-300 mb-1">
-            End Date / Deadline
+          <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+            Assign Operator <span className="text-primaryRed">*</span>
+          </label>
+          <select
+            name="assignedToId"
+            required
+            defaultValue={defaultAssignedToId}
+            className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-xs font-black uppercase tracking-widest"
+            style={{ colorScheme: "dark" }}
+          >
+            <option value="" disabled className="text-zGrey-3">
+              SELECT ASSIGNEE
+            </option>
+            {filteredAssignees.map((user) => (
+              <option key={user.id} value={user.id} className="p-2 mb-1">
+                {user.name} ({user.role})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+            Deadline
           </label>
           <input
             type="date"
             name="endDate"
+            min={minTaskDate} // ⬅️ FLOOR
+            max={maxTaskDate} // ⬅️ CEILING
             defaultValue={formatDate(initialSubtask?.endDate)}
-            className="w-full rounded-lg bg-zGrey-3/50 border border-zGrey-4 px-3 py-2 text-white"
+            className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm"
+            style={{ colorScheme: "dark" }}
           />
+          {(minTaskDate || maxTaskDate) && (
+             <p className="text-[9px] text-primaryRed font-bold uppercase tracking-widest mt-2">
+               Valid Window: {minTaskDate ? new Date(minTaskDate).toLocaleDateString("en-GB") : "Any"} TO {maxTaskDate ? new Date(maxTaskDate).toLocaleDateString("en-GB") : "Any"}
+             </p>
+          )}
         </div>
-
-        {isEdit && (
-          <>
-            <div>
-              <label className="block text-sm text-gray-300 mb-1">
-                Status <span className="text-red-400">*</span>
-              </label>
-              <select
-                name="status"
-                required
-                defaultValue={initialSubtask?.status}
-                className="w-full rounded-lg bg-zGrey-3/50 border border-zGrey-4 px-3 py-2 text-white"
-              >
-                {Object.values(TaskStatus).map((status) => (
-                  <option key={status} value={status}>
-                    {status.charAt(0) + status.slice(1).toLowerCase()}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="sm:col-span-2">
-              <label className="block text-sm text-gray-300 mb-1">
-                Status Reason (optional)
-              </label>
-              <textarea
-                name="statusReason"
-                rows={2}
-                defaultValue={initialSubtask?.statusReason || ""}
-                className="w-full rounded-lg bg-zGrey-3/50 border border-zGrey-4 px-3 py-2 text-white"
-                placeholder="Reason for current status..."
-              />
-            </div>
-          </>
-        )}
       </div>
 
-      {/* Submit */}
-      <button
-        type="submit"
-        className={`group relative w-full py-3 rounded-lg font-semibold transition-all duration-300 active:scale-[0.96] ${
-          isEdit
-            ? "bg-green-600 hover:bg-green-700 shadow-green-600/30"
-            : "bg-indigo-600 hover:bg-indigo-700 shadow-indigo-600/30"
-        }`}
-      >
-        {isEdit ? "💾 Save Subtask Changes" : "➕ Create Subtask"}
-      </button>
+      {isEdit && (
+        <div className="border-t border-zGrey-2 pt-6 mt-6 space-y-6">
+          <div>
+            <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+              Op Status <span className="text-primaryRed">*</span>
+            </label>
+            <select
+              name="status"
+              required
+              defaultValue={initialSubtask?.status}
+              className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-xs font-black uppercase tracking-widest"
+              style={{ colorScheme: "dark" }}
+            >
+              {Object.values(TaskStatus).map((status) => (
+                <option key={status} value={status}>
+                  {status.replace('_', ' ')}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
+              Status Remarks
+            </label>
+            <textarea
+              name="statusReason"
+              rows={2}
+              defaultValue={initialSubtask?.statusReason || ""}
+              placeholder="REASON FOR CURRENT STATUS..."
+              className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm"
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="pt-6 mt-4 border-t border-zGrey-2">
+        <button
+          type="submit"
+          className="w-full py-4 rounded-xl font-black uppercase tracking-widest text-xs transition-all duration-300 text-white bg-primaryRed hover:bg-red-700 shadow-lg shadow-primaryRed/20"
+        >
+          {isEdit ? "Update Parameters" : "Initialize Subtask"}
+        </button>
+      </div>
     </form>
   );
 }

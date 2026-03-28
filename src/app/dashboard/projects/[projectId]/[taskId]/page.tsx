@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
 import SubtaskForm from "./components/SubtaskForm";
-import { AkarIconsEdit } from "@/app/components/Svgs/svgs";
+import { AkarIconsEdit, MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
 
 const formatEnum = (value: string) =>
   value
@@ -16,16 +16,15 @@ const formatEnum = (value: string) =>
     .join(" ");
 
 const taskStatusStyles: Record<string, string> = {
-  PENDING: "bg-gray-400 text-gray-700",
-  IN_PROGRESS: "bg-blue-400 text-blue-900",
-  COMPLETED: "bg-green-400 text-green-900",
-  ON_HOLD: "bg-amber-500 text-orange-800",
+  PENDING: "border-gray-500 text-gray-400 bg-gray-500/10",
+  IN_PROGRESS: "border-blue-500 text-blue-400 bg-blue-500/10",
+  COMPLETED: "border-green-500 text-green-400 bg-green-500/10",
+  ON_HOLD: "border-orange-500 text-orange-400 bg-orange-500/10",
 };
 
 export default async function TaskDetailPage({ params }: any) {
   const resolvedParams = await Promise.resolve(params);
   const { projectId, taskId } = resolvedParams;
-
 
   const session = await auth();
   if (!session?.user) redirect("/login");
@@ -64,8 +63,6 @@ export default async function TaskDetailPage({ params }: any) {
           endDate: true,
           updatedAt: true,
           assignedTo: { select: { id: true, name: true } },
-
-          // ⭐ FIXED
           createdBy: { select: { id: true, name: true } },
           assignedBy: { select: { name: true } },
         },
@@ -82,10 +79,11 @@ export default async function TaskDetailPage({ params }: any) {
   // Employee can only open tasks assigned to them
   if (userRole === UserRole.EMPLOYEE && !isMember) {
     return (
-      <div className="p-6 text-red-500">
-        Access Denied
-        <Link href={`/dashboard/projects/${projectId}`} className="block text-blue-500 underline">
-          ← Back
+      <div className="p-8 bg-zBlack min-h-screen text-primaryRed flex flex-col items-center justify-center">
+        <h1 className="text-3xl font-black uppercase tracking-widest mb-4">Access Denied</h1>
+        <p className="text-xs font-bold text-zGrey-3 uppercase tracking-widest mb-6">You are not assigned to this operation.</p>
+        <Link href={`/dashboard/projects/${projectId}`} className="text-zGrey-3 hover:text-white transition-colors text-[10px] font-black uppercase tracking-widest">
+          ← Return to Mission Parameters
         </Link>
       </div>
     );
@@ -96,98 +94,160 @@ export default async function TaskDetailPage({ params }: any) {
 
   return (
     <div className="p-8 bg-zBlack min-h-screen text-white">
+      
+      {/* --- HEADER --- */}
+      <header className="mb-10 flex flex-col items-start gap-2">
+        <Link
+          href={`/dashboard/projects/${projectId}`}
+          className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest mb-6 group w-fit"
+        >
+          <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" />
+          Back to {task.project.name}
+        </Link>
 
-      {/* Breadcrumb */}
-      <Link href={`/dashboard/projects/${projectId}`} className="text-primaryRed text-sm">
-        ← Back to {task.project.name}
-      </Link>
-
-      {/* Task header */}
-      <div className="bg-zGrey-1 p-6 rounded-lg shadow mt-4">
-        <div className="flex justify-between">
-          <h1 className="text-3xl font-bold">{task.name}</h1>
-
-          <span className={`px-3 py-1 text-sm rounded-full ${taskStatusStyles[task.status]}`}>
-            {formatEnum(task.status)}
-          </span>
-        </div>
-
-        <p className="text-zGrey-3 mt-2">{task.description}</p>
-
-        <div className="grid grid-cols-3 mt-4 text-sm text-zGrey-3 border-t border-zGrey-2 pt-4">
+        <div className="flex flex-col md:flex-row justify-between w-full items-start md:items-end gap-6">
           <div>
-            <strong>Assigned To:</strong>{" "}
-            {task.members.map((m) => m.user.name).join(", ") || "Unassigned"}
+            <h1 className="text-4xl md:text-5xl font-black uppercase text-white leading-[0.9] tracking-tight">
+              {task.name}
+            </h1>
+            <div className="flex items-center gap-3 mt-4">
+              <span className="h-[2px] w-8 bg-primaryRed" />
+              <p className="text-zGrey-3 text-[11px] font-black uppercase tracking-[0.2em]">
+                Task Identity <span className="text-white font-mono ml-1">{task.id.slice(-6)}</span>
+              </p>
+            </div>
           </div>
-          <div><strong>Created By:</strong> {task.createdBy?.name}</div>
+
+          <div className="bg-zGrey-1 px-8 py-4 rounded-2xl border border-zGrey-2 shadow-2xl text-center min-w-[140px]">
+            <span className="text-[9px] text-zGrey-3 font-black uppercase block tracking-[0.2em] mb-2">Op Status</span>
+            <span className={`text-[11px] font-black uppercase tracking-widest px-3 py-1.5 rounded border ${taskStatusStyles[task.status]}`}>
+              {formatEnum(task.status)}
+            </span>
+          </div>
+        </div>
+      </header>
+
+      {/* --- TASK DETAILS INFO GRID --- */}
+      <div className="bg-zGrey-1 border border-zGrey-2 p-8 rounded-3xl shadow-2xl mb-10">
+        <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest block mb-3 font-mono">Objective Brief</span>
+        <p className="text-sm text-gray-300 leading-relaxed font-medium pb-6 border-b border-zGrey-2">
+          {task.description || <span className="italic opacity-50">No description provided.</span>}
+        </p>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
           <div>
-            <strong>Deadline:</strong>{" "}
-            {task.endDate ? new Date(task.endDate).toLocaleDateString() : "N/A"}
+            <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest block mb-2 font-mono">Operators</span>
+            <div className="flex flex-wrap gap-2">
+              {task.members.length > 0 ? task.members.map((m) => (
+                <span key={m.user.id} className="text-[10px] bg-zBlack border border-zGrey-2 text-white font-black uppercase tracking-widest px-2 py-1 rounded">
+                  {m.user.name}
+                </span>
+              )) : <span className="text-[10px] text-zGrey-3 italic font-bold uppercase tracking-widest">Unassigned</span>}
+            </div>
+          </div>
+          <div>
+            <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest block mb-2 font-mono">Author</span>
+            <p className="text-sm font-black text-white uppercase tracking-wider">{task.createdBy?.name || "System"}</p>
+          </div>
+          <div>
+            <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest block mb-2 font-mono">Deadline</span>
+            <p className="text-sm font-black text-white uppercase tracking-wider">{task.endDate ? new Date(task.endDate).toLocaleDateString("en-GB") : "TBD"}</p>
           </div>
         </div>
       </div>
 
-      {/* Subtask Form */}
-      {(userRole === UserRole.MANAGER || userRole === UserRole.EMPLOYEE) && (
-        <div className="max-w-xl mx-auto my-6">
-          <SubtaskForm
-            taskId={taskId}
-            projectId={projectId}
-            taskName={task.name}
-            assignees={users}
-            currentUserId={userId}
-            currentUserRole={userRole}
-          />
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
+        
+        {/* --- LEFT: SUBTASK CREATION FORM (If Manager/Employee) --- */}
+        {(userRole === UserRole.MANAGER || userRole === UserRole.EMPLOYEE) && (
+          <div className="xl:col-span-1">
+            <div className="bg-zGrey-1 border border-zGrey-2 p-6 md:p-8 rounded-3xl shadow-2xl sticky top-8">
+              <SubtaskForm
+                taskId={taskId}
+                projectId={projectId}
+                taskName={task.name}
+                assignees={users}
+                currentUserId={userId}
+                currentUserRole={userRole}
+                taskEndDate={task.endDate}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* --- RIGHT: SUBTASKS TABLE --- */}
+        <div className={userRole === UserRole.MANAGER || userRole === UserRole.EMPLOYEE ? "xl:col-span-2" : "xl:col-span-3"}>
+          <div className="flex justify-between items-end mb-6 border-b border-zGrey-2 pb-4">
+            <h2 className="text-xl font-black uppercase tracking-wide text-white">
+              Sub-Operations
+            </h2>
+            <p className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">
+              Total Nodes: <span className="text-primaryRed">{task.subtasks.length}</span>
+            </p>
+          </div>
+
+          <div className="bg-zGrey-1 border border-zGrey-2 shadow-2xl overflow-hidden rounded-2xl">
+            {task.subtasks.length === 0 ? (
+              <p className="p-10 text-center text-zGrey-3 text-xs font-black uppercase tracking-widest" style={{ wordSpacing: "0.3em" }}>
+                No sub-operations detected.
+              </p>
+            ) : (
+              <table className="min-w-full divide-y divide-zGrey-2">
+                <thead className="bg-zGrey-2/50 text-[9px] text-zGrey-3 uppercase font-black tracking-widest">
+                  <tr>
+                    <th className="px-6 py-4 text-left">Node Designation</th>
+                    <th className="px-6 py-4 text-left">Operator</th>
+                    <th className="px-6 py-4 text-left">Condition</th>
+                    <th className="px-6 py-4 text-center">Execute</th>
+                  </tr>
+                </thead>
+                <tbody className="bg-zBlack/40 divide-y divide-zGrey-2/50">
+                  {task.subtasks.map((st: any) => (
+                    <tr key={st.id} className="hover:bg-zGrey-2/20 transition-all">
+                      <td className="px-6 py-4">
+                        <span className="text-[11px] font-black uppercase tracking-wide text-white block">
+                          {st.name}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-4">
+                        <span className="text-[9px] bg-zGrey-1 border border-zGrey-2 text-zGrey-3 font-black uppercase tracking-widest px-2 py-1 rounded">
+                          {st.assignedTo?.name || "Unassigned"}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-4">
+                        <span className={`px-2.5 py-1 text-[8px] font-black rounded border uppercase tracking-widest ${taskStatusStyles[st.status]}`}>
+                          {formatEnum(st.status)}
+                        </span>
+                      </td>
+
+                      <td className="px-6 py-4 text-center">
+                        <div className="flex justify-center items-center gap-2">
+                          {/* ✅ FIXED: Both buttons now use p-2 wrappers and perfectly matched h-4 w-4 icons */}
+                          <Link
+                            href={`/dashboard/projects/${projectId}/${taskId}/${st.id}/edit`}
+                            className="flex items-center justify-center p-2 bg-zBlack border border-zGrey-2 text-zGrey-3 rounded hover:text-primaryRed hover:border-primaryRed transition-all"
+                          >
+                            <AkarIconsEdit className="h-4 w-4" />
+                          </Link>
+
+                          <DeleteTargetButton
+                            target="subtask"
+                            targetId={st.id}
+                            parentId={taskId}
+                            className="flex items-center justify-center p-2 bg-zBlack border border-zGrey-2 text-zGrey-3 rounded hover:text-primaryRed hover:border-primaryRed transition-all"
+                          />
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
         </div>
-      )}
-
-      {/* Subtasks Table */}
-      <h2 className="text-2xl font-bold mt-10">Subtasks ({task.subtasks.length})</h2>
-
-      <table className="min-w-full bg-zGrey-1 mt-4 rounded-lg overflow-hidden">
-        <thead className="bg-zGrey-2 text-xs uppercase text-white">
-          <tr>
-            <th className="p-3">Name</th>
-            <th className="p-3">Assignee</th>
-            <th className="p-3">Status</th>
-            <th className="p-3">Updated</th>
-            <th className="p-3 text-center">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {task.subtasks.map((st: any) => (
-            <tr key={st.id} className="border-t border-zGrey-2">
-              <td className="p-3">{st.name}</td>
-
-              <td className="p-3">{st.assignedTo?.name || "N/A"}</td>
-
-              <td className="p-3">
-                <span className={`px-2 py-1 text-xs rounded-full ${taskStatusStyles[st.status]}`}>
-                  {formatEnum(st.status)}
-                </span>
-              </td>
-
-              <td className="p-3">{new Date(st.updatedAt).toLocaleDateString()}</td>
-
-              <td className="p-3 text-center flex justify-center gap-2">
-                <Link
-                  href={`/dashboard/projects/${projectId}/${taskId}/${st.id}/edit`}
-                  className="p-1 bg-zGrey-3 rounded"
-                >
-                  <AkarIconsEdit className="h-4" />
-                </Link>
-
-                <DeleteTargetButton
-                  target="subtask"
-                  targetId={st.id}
-                  parentId={taskId}
-                  className="p-1 bg-zGrey-3 rounded"
-                />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      </div>
 
     </div>
   );
