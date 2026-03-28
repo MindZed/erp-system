@@ -47,6 +47,7 @@ model User {
   createdProjects Project[]    @relation("CreatedProjects")
   taskMemberships TaskMember[]
   createdTasks    Task[]       @relation("CreatedTasks")
+  comments        Comment[]
 
   // Subtask relations
   createdSubtasks    Subtask[] @relation("CreatedSubtasks")
@@ -186,6 +187,7 @@ model Task {
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
   subtasks  Subtask[] // relation to Subtask
+  comments  Comment[]
 
   @@index([createdById])
   @@map("Task")
@@ -235,6 +237,8 @@ model Subtask {
   assignedById String? @map("assigned_by_id")
   assignedBy   User?   @relation("AssignedBySubtasks", fields: [assignedById], references: [id], onDelete: SetNull)
 
+  comments      Comment[]
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -261,6 +265,26 @@ model AuditLog {
   @@map("AuditLog")
   @@index([userId])
   @@index([targetId])
+}
+
+// ✅ Comments Used for Queries!
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // The operator who wrote the comment
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  // The task this comment belongs to
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  // Optional: If the comment is specifically tied to a subtask
+  subtaskId String?
+  subtask   Subtask? @relation(fields: [subtaskId], references: [id], onDelete: Cascade)
 }
 
 // --- NextAuth Required Adapter Models (No changes) ---
