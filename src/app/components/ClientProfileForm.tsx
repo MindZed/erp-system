@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Client, ClientStatus } from "@prisma/client";
-import { updateClientDetails } from "@/actions/client.profile.actions";
+import { updateClientDetails } from "@/actions/client/client.profile.actions";
 
 interface ClientProfileFormProps {
   client: Client;

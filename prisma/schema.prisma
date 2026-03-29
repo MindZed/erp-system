@@ -48,6 +48,7 @@ model User {
   taskMemberships TaskMember[]
   createdTasks    Task[]       @relation("CreatedTasks")
   comments        Comment[]
+  attachments     Attachment[]
 
   // Subtask relations
   createdSubtasks    Subtask[] @relation("CreatedSubtasks")
@@ -188,6 +189,7 @@ model Task {
   updatedAt DateTime  @updatedAt
   subtasks  Subtask[] // relation to Subtask
   comments  Comment[]
+  attachments Attachment[]
 
   @@index([createdById])
   @@map("Task")
@@ -238,6 +240,7 @@ model Subtask {
   assignedBy   User?   @relation("AssignedBySubtasks", fields: [assignedById], references: [id], onDelete: SetNull)
 
   comments      Comment[]
+  attachments   Attachment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -285,6 +288,32 @@ model Comment {
   // Optional: If the comment is specifically tied to a subtask
   subtaskId String?
   subtask   Subtask? @relation(fields: [subtaskId], references: [id], onDelete: Cascade)
+}
+
+// ==========================================
+// EVIDENCE & RESOURCE LAYER
+// ==========================================
+enum AttachmentType {
+  RESOURCE     // Pre-execution materials uploaded by Managers/Admins
+  DELIVERABLE  // Post-execution proof uploaded by Employees
+}
+
+model Attachment {
+  id           String         @id @default(cuid())
+  name         String         // e.g., "Figma Design Specs" or "GitHub PR #42"
+  url          String         // e.g., "https://figma.com/..."
+  type         AttachmentType 
+  
+  taskId       String?
+  task         Task?          @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  
+  subtaskId    String?
+  subtask      Subtask?       @relation(fields: [subtaskId], references: [id], onDelete: Cascade)
+  
+  uploadedById String
+  uploadedBy   User           @relation(fields: [uploadedById], references: [id])
+  
+  createdAt    DateTime       @default(now())
 }
 
 // --- NextAuth Required Adapter Models (No changes) ---

@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import toast from "react-hot-toast";
-import { createTask, updateTask } from "@/actions/project.actions";
+import { createTask, updateTask } from "@/actions/project/project.actions";
 import { TaskStatus } from "@prisma/client";
 
 interface TaskFormProps {

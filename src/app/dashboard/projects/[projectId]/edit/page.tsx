@@ -1,6 +1,6 @@
 import prisma from "@/lib/prisma";
 import Link from "next/link";
-import { getProjectFormInitData } from "@/actions/project.actions";
+import { getProjectFormInitData } from "@/actions/project/project.actions";
 import { redirect } from "next/navigation";
 import ProjectForm from "../../components/ProjectForm";
 import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";

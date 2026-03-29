@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { ClientStatus } from "@prisma/client";
-import { updateClient } from "@/actions/client.actions";
+import { updateClient } from "@/actions/client/client.actions";
 
 // Updated to include companyName
 interface ClientData {

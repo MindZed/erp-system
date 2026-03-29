@@ -4,7 +4,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { addComment, deleteComment } from "@/actions/comment.actions";
+import { addComment, deleteComment } from "@/actions/project/comment.actions";
 import { pusherClient } from "@/lib/pusher";
 
 interface CommentData {

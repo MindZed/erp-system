@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
 import { TaskStatus } from "@prisma/client";
 import toast from "react-hot-toast";
-import { updateBulkSubtaskStatus } from "@/actions/project.actions";
+import { updateBulkSubtaskStatus } from "@/actions/project/project.actions";
 import { pusherClient } from "@/lib/pusher";
 
 const formatEnum = (val: string) => val.replace(/_/g, " ");

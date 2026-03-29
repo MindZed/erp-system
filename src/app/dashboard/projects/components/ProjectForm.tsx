@@ -4,7 +4,7 @@
 
 import { useActionState, useEffect } from "react";
 import { ProjectStatus, Priority, UserRole } from "@prisma/client";
-import { updateProject, createProject } from "@/actions/project.actions";
+import { updateProject, createProject } from "@/actions/project/project.actions";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";

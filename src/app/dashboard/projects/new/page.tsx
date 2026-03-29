@@ -1,4 +1,4 @@
-import { getProjectFormInitData } from "@/actions/project.actions";
+import { getProjectFormInitData } from "@/actions/project/project.actions";
 import { redirect } from "next/navigation";
 import ProjectFormClientWrapper from "../components/ProjectFormClientWrapper";
 

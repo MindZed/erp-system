@@ -8,15 +8,14 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
-import toast from "react-hot-toast";
 
 import { deleteUser } from "@/actions/admin/user.actions";
-import { deleteClient } from "@/actions/client.actions";
+import { deleteClient } from "@/actions/client/client.actions";
 import {
   deleteProject,
   deleteTask,
   deleteSubtask,
-} from "@/actions/project.actions";
+} from "@/actions/project/project.actions";
 import { MdiDeleteOutline } from "../Svgs/svgs";
 
 interface DeleteTargetButtonProps {

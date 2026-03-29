@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { restoreProject } from "@/actions/project.actions";
+import { restoreProject } from "@/actions/project/project.actions";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 

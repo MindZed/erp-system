@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { createClient } from "@/actions/client.actions";
+import { createClient } from "@/actions/client/client.actions";
 import { ClientStatus } from "@prisma/client";
 import Link from "next/link";
 import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";

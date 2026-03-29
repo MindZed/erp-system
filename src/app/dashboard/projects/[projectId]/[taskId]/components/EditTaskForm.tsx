@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect } from "react";
 import toast from "react-hot-toast";
-import { updateTask } from "@/actions/project.actions";
+import { updateTask } from "@/actions/project/project.actions";
 import { TaskStatus, UserRole } from "@prisma/client";
 
 type UserData = {

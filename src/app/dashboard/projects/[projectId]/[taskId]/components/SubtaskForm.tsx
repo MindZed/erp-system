@@ -5,7 +5,7 @@
 import { UserRole } from "@prisma/client";
 import { useActionState, useEffect, useState } from "react";
 import toast from "react-hot-toast";
-import { createSubtask, updateSubtask } from "@/actions/project.actions";
+import { createSubtask, updateSubtask } from "@/actions/project/project.actions";
 import { TaskStatus } from "@prisma/client";
 
 interface SubtaskFormProps {

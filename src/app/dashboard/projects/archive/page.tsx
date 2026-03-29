@@ -1,6 +1,6 @@
 // src/app/dashboard/projects/archive/page.tsx
 
-import { getArchivedProjects } from "@/actions/project.actions";
+import { getArchivedProjects } from "@/actions/project/project.actions";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
 import RestoreProjectButton from "@/app/components/crud/RestoreProjectButton";
 import Link from "next/link";
