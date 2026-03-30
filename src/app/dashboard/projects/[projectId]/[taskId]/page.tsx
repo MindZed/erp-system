@@ -10,6 +10,7 @@ import SubtaskForm from "./components/SubtaskForm";
 import { AkarIconsEdit, MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
 import MissionLog from "./components/MissionLog";
 import KanbanBoard from "./components/KanbanBoard";
+import AttachmentManager from "@/app/components/attachments/AttachmentManager";
 
 const formatEnum = (value: string) =>
   value
@@ -28,7 +29,7 @@ const taskStatusStyles: Record<string, string> = {
 export default async function TaskDetailPage({ params, searchParams }: any) {
   const resolvedParams = await Promise.resolve(params);
   const { projectId, taskId } = resolvedParams;
-  
+
   // ✅ EXTRACT VIEW MODE FROM URL
   const resolvedSearchParams = searchParams ? await Promise.resolve(searchParams) : {};
   const isBoardView = resolvedSearchParams?.view === "board";
@@ -84,6 +85,20 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
           assignedTo: { select: { id: true, name: true } },
           createdBy: { select: { id: true, name: true } },
           assignedBy: { select: { name: true } },
+        },
+      },
+
+      // ✅ NEW: FETCH EVIDENCE & RESOURCES
+      attachments: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          url: true,
+          type: true,
+          uploadedById: true,
+          createdAt: true,
+          uploadedBy: { select: { name: true } },
         },
       },
     },
@@ -212,21 +227,19 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
               <div className="flex items-center bg-zBlack border border-zGrey-2 rounded-lg p-1">
                 <Link
                   href={`/dashboard/projects/${projectId}/${taskId}?view=list`}
-                  className={`px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md transition-all ${
-                    !isBoardView 
-                      ? "bg-zGrey-1 text-white shadow-md border border-zGrey-2" 
+                  className={`px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md transition-all ${!isBoardView
+                      ? "bg-zGrey-1 text-white shadow-md border border-zGrey-2"
                       : "text-zGrey-3 hover:text-white"
-                  }`}
+                    }`}
                 >
                   List
                 </Link>
                 <Link
                   href={`/dashboard/projects/${projectId}/${taskId}?view=board`}
-                  className={`px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md transition-all ${
-                    isBoardView 
-                      ? "bg-zGrey-1 text-white shadow-md border border-zGrey-2" 
+                  className={`px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md transition-all ${isBoardView
+                      ? "bg-zGrey-1 text-white shadow-md border border-zGrey-2"
                       : "text-zGrey-3 hover:text-white"
-                  }`}
+                    }`}
                 >
                   Board
                 </Link>
@@ -235,10 +248,10 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
 
             {/* ✅ CONDITIONAL RENDER: BOARD OR TABLE */}
             {isBoardView ? (
-              <KanbanBoard 
-                taskId={taskId} 
-                projectId={projectId} 
-                initialSubtasks={task.subtasks} 
+              <KanbanBoard
+                taskId={taskId}
+                projectId={projectId}
+                initialSubtasks={task.subtasks}
               />
             ) : (
               <div className="bg-zGrey-1 border border-zGrey-2 shadow-2xl overflow-hidden rounded-2xl">
@@ -301,6 +314,18 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
                 )}
               </div>
             )}
+
+            {/* ✅ NEW: EVIDENCE & RESOURCES MODULE */}
+            <div className="mt-12">
+              <AttachmentManager
+                projectId={projectId}
+                taskId={taskId}
+                attachments={task.attachments}
+                currentUserRole={userRole}
+                currentUserId={userId}
+              />
+            </div>
+            
           </div>
         </div>
 

@@ -775,6 +775,20 @@ export async function updateSubtask(
 
   if (!existing) return { message: "Error: Subtask not found." };
 
+  // 🛑 ZERO-TRUST EVIDENCE GATE: Check for Deliverables if marking as Completed
+  if (status === TaskStatus.COMPLETED) {
+    const proofCount = await prisma.attachment.count({
+      where: { 
+        subtaskId: subtaskId, 
+        type: "DELIVERABLE" // Must match AttachmentType.DELIVERABLE
+      },
+    });
+
+    if (proofCount === 0) {
+      return { message: "System Locked: Proof of work (Deliverable link) is required to close this node." };
+    }
+  }
+
   const parentTask = await prisma.task.findUnique({
     where: { id: taskId },
     select: { startDate: true, endDate: true, members: { select: { userId: true } } },
@@ -885,6 +899,22 @@ export async function updateBulkSubtaskStatus(
   try {
     const session = await auth();
     if (!session?.user) return { success: false, message: "Authentication required." };
+
+    // 🛑 ZERO-TRUST EVIDENCE GATE: Check Kanban drags
+    for (const update of updates) {
+      if (update.status === TaskStatus.COMPLETED) {
+        const proofCount = await prisma.attachment.count({
+          where: { subtaskId: update.id, type: "DELIVERABLE" },
+        });
+        
+        if (proofCount === 0) {
+          return { 
+            success: false, 
+            message: "Deployment Denied: One or more nodes lack mandatory Deliverable evidence." 
+          };
+        }
+      }
+    }
 
     // 🔥 The Prisma Transaction: Saves 1 or 100 cards simultaneously
     const transactions = updates.map((update) =>

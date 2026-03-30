@@ -7,6 +7,7 @@ import Link from "next/link";
 import { TaskStatus, UserRole } from "@prisma/client";
 import { auth } from "@/auth";
 import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
+import AttachmentManager from "@/app/components/attachments/AttachmentManager";
 
 export const metadata = {
   title: "Edit Subtask | MindZed ERP",
@@ -35,6 +36,19 @@ export default async function EditSubtaskPage({ params }: any) {
       createdById: true,
       assignedById: true,
       taskId: true,
+
+      attachments: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          url: true,
+          type: true,
+          uploadedById: true,
+          createdAt: true,
+          uploadedBy: { select: { name: true } },
+        },
+      }
     },
   });
 
@@ -109,7 +123,19 @@ export default async function EditSubtaskPage({ params }: any) {
             currentUserId={currentUserId}
             currentUserRole={currentUserRole}
             initialSubtask={initialSubtask}
-            taskEndDate={parentTask.endDate} // ✅ PASSED TO FORM
+            taskEndDate={parentTask.endDate} 
+          />
+        </div>
+
+        {/* ✅ EVIDENCE LAYER MODULE */}
+        <div className="mt-12">
+          <AttachmentManager 
+            projectId={projectId}
+            taskId={taskId}
+            subtaskId={subtaskId}
+            attachments={subtask.attachments}
+            currentUserRole={currentUserRole} 
+            currentUserId={currentUserId} 
           />
         </div>
       </div>
