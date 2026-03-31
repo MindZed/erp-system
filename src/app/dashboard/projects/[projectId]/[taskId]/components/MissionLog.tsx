@@ -4,8 +4,9 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { addComment, deleteComment } from "@/actions/project/comment.actions";
+import { addComment, deleteComment, purgeMissionLog } from "@/actions/project/comment.actions";
 import { pusherClient } from "@/lib/pusher";
+import { UserRole } from "@prisma/client";
 
 interface CommentData {
   id: string;
@@ -13,12 +14,14 @@ interface CommentData {
   createdAt: Date;
   author: { name: string | null; role: string };
   authorId: string;
+  isDeleted: boolean; // ✅ Added soft delete flag
 }
 
 interface MissionLogProps {
   taskId: string;
   projectId: string;
   currentUserId: string;
+  currentUserRole: UserRole; // ✅ Need this to verify Admin permissions visually
   comments: CommentData[];
 }
 
@@ -63,7 +66,8 @@ function TransmitControl() {
 export default function MissionLog({ 
   taskId, 
   projectId, 
-  currentUserId, 
+  currentUserId,
+  currentUserRole,
   comments: initialComments 
 }: MissionLogProps) {
   const [state, dispatch] = useActionState(addComment, { message: "" });
@@ -73,12 +77,17 @@ export default function MissionLog({
   const [isDeleting, setIsDeleting] = useState<string | null>(null); 
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  // ✅ NEW: UNREAD BADGE STATE
+  // ✅ Admin Purge States
+  const [isPurging, setIsPurging] = useState(false);
+  const [confirmPurge, setConfirmPurge] = useState(false);
+
   const [unreadCount, setUnreadCount] = useState(0);
   const STORAGE_KEY = `mission_log_read_${taskId}`;
 
   const formRef = useRef<HTMLFormElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const isAdmin = currentUserRole === UserRole.ADMIN;
 
   useEffect(() => {
     setList(initialComments);
@@ -95,8 +104,14 @@ export default function MissionLog({
       });
     });
 
+    // ✅ Listen for soft delete (flag update)
     channel.bind('delete-comment', (deletedId: string) => {
-      setList((prev) => prev.filter(c => c.id !== deletedId));
+      setList((prev) => prev.map(c => c.id === deletedId ? { ...c, isDeleted: true } : c));
+    });
+
+    // ✅ Listen for hard purge
+    channel.bind('purge-log', () => {
+      setList([]);
     });
 
     return () => {
@@ -116,40 +131,48 @@ export default function MissionLog({
     }
   }, [state.message]);
 
-  // ✅ TRACK UNREAD MESSAGES
   useEffect(() => {
-    // If the log is currently open, everything is read immediately.
     if (isOpen) {
       localStorage.setItem(STORAGE_KEY, new Date().toISOString());
       setUnreadCount(0);
       return;
     }
 
-    // If closed, calculate how many messages are newer than our last read time
     const lastReadStr = localStorage.getItem(STORAGE_KEY);
+    // Only count unread messages that are NOT soft deleted
+    const validMessages = list.filter(c => !c.isDeleted && c.authorId !== currentUserId);
+
     if (lastReadStr) {
       const lastReadTime = new Date(lastReadStr).getTime();
-      const unread = list.filter(
-        (c) => new Date(c.createdAt).getTime() > lastReadTime && c.authorId !== currentUserId
-      ).length;
+      const unread = validMessages.filter((c) => new Date(c.createdAt).getTime() > lastReadTime).length;
       setUnreadCount(unread);
     } else {
-      // If they've NEVER opened it, all messages from others are unread
-      const unread = list.filter((c) => c.authorId !== currentUserId).length;
-      setUnreadCount(unread);
+      setUnreadCount(validMessages.length);
     }
   }, [list, isOpen, currentUserId, STORAGE_KEY]);
 
   const handleDelete = async (commentId: string) => {
     setIsDeleting(commentId);
     setConfirmDeleteId(null); 
-    setList((prev) => prev.filter(c => c.id !== commentId));
+    
+    // Optimistic soft delete
+    setList((prev) => prev.map(c => c.id === commentId ? { ...c, isDeleted: true } : c));
     
     const res = await deleteComment(commentId, taskId, projectId);
     if (!res.success) {
-      setList(initialComments); 
+      setList(initialComments); // Revert on fail
     }
     setIsDeleting(null);
+  };
+
+  const handlePurge = async () => {
+    setIsPurging(true);
+    const res = await purgeMissionLog(taskId, projectId);
+    if (res.success) {
+      setList([]);
+      setConfirmPurge(false);
+    }
+    setIsPurging(false);
   };
 
   if (!isOpen) {
@@ -159,22 +182,21 @@ export default function MissionLog({
         onClick={() => setIsOpen(true)}
         className="w-full bg-zGrey-1 border border-zGrey-2 p-6 rounded-3xl shadow-xl flex items-center justify-center gap-3 hover:border-primaryRed hover:text-primaryRed transition-all text-white font-black uppercase tracking-widest text-sm group"
       >
-        {/* ✅ WRAPPED ICON TO HOLD THE BADGE */}
         <div className="relative flex items-center justify-center">
           <span className="text-primaryRed text-xl group-hover:scale-110 transition-transform">💬</span>
-          
-          {/* 🔴 PULSING UNREAD BADGE */}
           {unreadCount > 0 && (
             <span className="absolute -top-2 -right-3 bg-red-600 text-white text-[9px] font-black h-5 w-5 flex items-center justify-center rounded-full border-[2px] border-zGrey-1 animate-pulse shadow-lg shadow-red-900/50">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </div>
-        
         Open Mission Log
       </button>
     );
   }
+
+  // ✅ Filter out deleted messages for non-admins
+  const visibleList = isAdmin ? list : list.filter(c => !c.isDeleted);
 
   return (
     <div className="bg-zGrey-1 border border-zGrey-2 rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[600px] relative">
@@ -185,8 +207,9 @@ export default function MissionLog({
           <span className="h-[2px] w-4 bg-primaryRed rounded-full"></span>
           <h2 className="text-[10px] text-zGrey-3 font-black uppercase tracking-[0.2em]">Mission Log</h2>
         </div>
+        
         <div className="flex items-center gap-4">
-          <span className="text-[9px] text-zGrey-3 font-mono">{list.length} Transmissions</span>
+          <span className="text-[9px] text-zGrey-3 font-mono">{visibleList.length} Transmissions</span>
           <button 
             type="button" 
             onClick={() => setIsOpen(false)} 
@@ -198,20 +221,41 @@ export default function MissionLog({
         </div>
       </div>
 
+      {/* ✅ ADMIN PURGE BANNER */}
+      {isAdmin && (
+        <div className="bg-red-900/10 border-b border-red-500/20 px-4 py-2 flex items-center justify-between">
+          <span className="text-[9px] text-red-400 font-bold uppercase tracking-widest">Admin Override</span>
+          {confirmPurge ? (
+            <div className="flex items-center gap-2">
+              <span className="text-[9px] text-red-500 font-bold">WIPE DATABASE?</span>
+              <button onClick={handlePurge} disabled={isPurging} className="text-[9px] text-white bg-red-600 px-2 py-0.5 rounded hover:bg-red-500 disabled:opacity-50 font-black">
+                {isPurging ? 'WIPING...' : 'YES'}
+              </button>
+              <button onClick={() => setConfirmPurge(false)} className="text-[9px] text-zGrey-3 hover:text-white font-black">NO</button>
+            </div>
+          ) : (
+            <button onClick={() => setConfirmPurge(true)} className="text-[9px] text-red-500 border border-red-500/30 px-2 py-0.5 rounded hover:bg-red-600 hover:text-white transition-colors font-black uppercase tracking-widest">
+              Purge Log
+            </button>
+          )}
+        </div>
+      )}
+
       {/* CHAT FEED */}
       <div ref={scrollRef} className="flex-1 overflow-y-auto p-6 space-y-6 bg-zGrey-1/30 scroll-smooth">
-        {list.length === 0 ? (
+        {visibleList.length === 0 ? (
           <div className="h-full flex items-center justify-center">
             <p className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest text-center">
               No transmissions yet.<br/>Begin communication below.
             </p>
           </div>
         ) : (
-          list.map((comment) => {
+          visibleList.map((comment) => {
             const isMe = comment.authorId === currentUserId;
+            const isRedacted = comment.isDeleted;
             
             return (
-              <div key={comment.id} className={`flex flex-col group ${isMe ? "items-end" : "items-start"}`}>
+              <div key={comment.id} className={`flex flex-col group ${isMe ? "items-end" : "items-start"} ${isRedacted ? "opacity-60 grayscale" : ""}`}>
                 <div className="flex items-baseline gap-2 mb-1">
                   <span className={`text-[10px] font-black uppercase tracking-widest ${isMe ? "text-primaryRed" : "text-white"}`}>
                     {isMe ? "You" : comment.author.name}
@@ -221,15 +265,21 @@ export default function MissionLog({
                       {comment.author.role}
                     </span>
                   )}
+                  {/* ✅ REDACTED BADGE (Only admins see this since others have it filtered out) */}
+                  {isRedacted && (
+                    <span className="text-[8px] font-black text-red-500 bg-red-900/30 border border-red-500/30 px-1.5 py-0.5 rounded uppercase tracking-widest ml-2">
+                      [REDACTED]
+                    </span>
+                  )}
                 </div>
                 
-                <div className={`px-4 py-3 rounded-2xl max-w-[85%] text-sm font-medium shadow-md ${isMe ? "bg-primaryRed text-white rounded-tr-none" : "bg-zBlack border border-zGrey-2 text-gray-300 rounded-tl-none"}`}>
+                <div className={`px-4 py-3 rounded-2xl max-w-[85%] text-sm font-medium shadow-md ${isMe ? "bg-primaryRed text-white rounded-tr-none" : "bg-zBlack border border-zGrey-2 text-gray-300 rounded-tl-none"} ${isRedacted ? "line-through text-opacity-70" : ""}`}>
                   {comment.content}
                 </div>
                 
                 <div className={`flex items-center gap-2 mt-1 min-h-[20px] ${isMe ? "flex-row-reverse" : "flex-row"}`}>
                   
-                  {confirmDeleteId === comment.id ? (
+                  {confirmDeleteId === comment.id && !isRedacted ? (
                     <div className="flex items-center gap-2 bg-red-900/20 px-2 py-0.5 rounded border border-red-500/50 animate-fade-in">
                       <span className="text-[9px] text-red-500 font-bold uppercase tracking-widest">Confirm Recall?</span>
                       <button
@@ -252,7 +302,7 @@ export default function MissionLog({
                         {new Date(comment.createdAt).toLocaleString("en-GB", { hour: '2-digit', minute:'2-digit', day: '2-digit', month: 'short' })}
                       </span>
                       
-                      {isMe && (
+                      {isMe && !isRedacted && (
                         <button
                           onClick={() => setConfirmDeleteId(comment.id)} 
                           disabled={isDeleting === comment.id}

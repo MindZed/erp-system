@@ -1,4 +1,4 @@
-// src/actions/comment.actions.ts
+// src/actions/project/comment.actions.ts
 
 "use server";
 
@@ -31,7 +31,6 @@ export async function addComment(prevState: { message: string }, formData: FormD
     });
 
     // 🔥 TRIGGER REAL-TIME EVENT
-    // Channel name is specific to the task so other projects don't get the ping
     await pusherServer.trigger(`task-${taskId}`, 'new-comment', newComment);
 
     revalidatePath(`/dashboard/projects/${projectId}/${taskId}`);
@@ -41,9 +40,8 @@ export async function addComment(prevState: { message: string }, formData: FormD
   }
 }
 
-
 // ====================================================
-// DELETE COMMENT (RECALL TRANSMISSION)
+// SOFT DELETE COMMENT (RECALL TRANSMISSION)
 // ====================================================
 export async function deleteComment(
   commentId: string,
@@ -68,9 +66,10 @@ export async function deleteComment(
       return { success: false, message: "Unauthorized to recall this transmission." };
     }
 
-    // 3. Delete from Database
-    await prisma.comment.delete({
+    // 3. 🔥 Soft Delete in Database (Flag Update)
+    await prisma.comment.update({
       where: { id: commentId },
+      data: { isDeleted: true },
     });
 
     // 4. 🔥 TRIGGER REAL-TIME DELETE EVENT VIA PUSHER
@@ -82,5 +81,37 @@ export async function deleteComment(
   } catch (error) {
     console.error("DELETE_COMMENT_ERROR", error);
     return { success: false, message: "Failed to recall transmission." };
+  }
+}
+
+// ====================================================
+// PURGE ENTIRE MISSION LOG (ADMIN ONLY - HARD DELETE)
+// ====================================================
+export async function purgeMissionLog(
+  taskId: string,
+  projectId: string
+) {
+  try {
+    const session = await auth();
+    if (!session?.user) return { success: false, message: "Not authenticated." };
+
+    const role = (session.user as any).role as UserRole;
+    if (role !== UserRole.ADMIN) {
+      return { success: false, message: "CRITICAL: Admin clearance required for database purge." };
+    }
+
+    // 🔥 Hard delete all comments for this specific task
+    await prisma.comment.deleteMany({
+      where: { taskId: taskId },
+    });
+
+    // 🔥 Trigger real-time purge event so active clients wipe their screens
+    await pusherServer.trigger(`task-${taskId}`, 'purge-log', true);
+
+    revalidatePath(`/dashboard/projects/${projectId}/${taskId}`);
+    return { success: true, message: "Mission log purged successfully." };
+  } catch (error) {
+    console.error("PURGE_LOG_ERROR", error);
+    return { success: false, message: "Failed to purge mission log." };
   }
 }

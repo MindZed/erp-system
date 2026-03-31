@@ -61,7 +61,7 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
 
       createdBy: { select: { id: true, name: true } },
 
-      // ✅ FETCH COMMENTS
+      // ✅ FETCH COMMENTS WITH SOFT DELETE FLAG
       comments: {
         orderBy: { createdAt: "asc" },
         select: {
@@ -69,6 +69,7 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
           content: true,
           createdAt: true,
           authorId: true,
+          isDeleted: true, // MUST SELECT THIS FOR THE UI TO KNOW
           author: { select: { name: true, role: true } },
         },
       },
@@ -88,7 +89,7 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
         },
       },
 
-      // ✅ NEW: FETCH EVIDENCE & RESOURCES
+      // ✅ FETCH EVIDENCE & RESOURCES
       attachments: {
         orderBy: { createdAt: "desc" },
         select: {
@@ -228,8 +229,8 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
                 <Link
                   href={`/dashboard/projects/${projectId}/${taskId}?view=list`}
                   className={`px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md transition-all ${!isBoardView
-                      ? "bg-zGrey-1 text-white shadow-md border border-zGrey-2"
-                      : "text-zGrey-3 hover:text-white"
+                    ? "bg-zGrey-1 text-white shadow-md border border-zGrey-2"
+                    : "text-zGrey-3 hover:text-white"
                     }`}
                 >
                   List
@@ -237,8 +238,8 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
                 <Link
                   href={`/dashboard/projects/${projectId}/${taskId}?view=board`}
                   className={`px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md transition-all ${isBoardView
-                      ? "bg-zGrey-1 text-white shadow-md border border-zGrey-2"
-                      : "text-zGrey-3 hover:text-white"
+                    ? "bg-zGrey-1 text-white shadow-md border border-zGrey-2"
+                    : "text-zGrey-3 hover:text-white"
                     }`}
                 >
                   Board
@@ -315,7 +316,7 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
               </div>
             )}
 
-            {/* ✅ NEW: EVIDENCE & RESOURCES MODULE */}
+            {/* ✅ EVIDENCE & RESOURCES MODULE */}
             <div className="mt-12">
               <AttachmentManager
                 projectId={projectId}
@@ -325,7 +326,7 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
                 currentUserId={userId}
               />
             </div>
-            
+
           </div>
         </div>
 
@@ -336,6 +337,7 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
               taskId={taskId}
               projectId={projectId}
               currentUserId={userId}
+              currentUserRole={userRole} // ✅ PASSED ROLE TO MISSION LOG
               comments={task.comments}
             />
           </div>

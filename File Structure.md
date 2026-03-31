@@ -18,10 +18,14 @@
             └── 📁auth
                 ├── logout.action.ts
                 ├── user.password.actions.ts
-            ├── client.actions.ts
-            ├── client.profile.actions.ts
+            └── 📁client
+                ├── client.actions.ts
+                ├── client.profile.actions.ts
+            └── 📁project
+                ├── attachment.actions.ts
+                ├── comment.actions.ts
+                ├── project.actions.ts
             ├── dashboard.actions.ts
-            ├── project.actions.ts
             ├── user.profile.actions.ts
         └── 📁app
             └── 📁(auth)
@@ -34,7 +38,12 @@
                     ├── route.ts
                 └── 📁register
                     ├── route.ts
+                └── 📁uploadthing
+                    ├── core.ts
+                    ├── route.ts
             └── 📁components
+                └── 📁attachments
+                    ├── AttachmentManager.tsx
                 └── 📁crud
                     ├── DeleteTargetButton.tsx
                     ├── RestoreProjectButton.tsx
@@ -74,8 +83,10 @@
                             ├── EditUserForm.tsx
                         └── 📁new
                             ├── page.tsx
+                        ├── loading.tsx
                         ├── page.tsx
                     ├── layout.tsx
+                    ├── loading.tsx
                 └── 📁clients
                     └── 📁[clientId]
                         └── 📁edit
@@ -86,6 +97,7 @@
                     └── 📁new
                         ├── page.tsx
                     ├── layout.tsx
+                    ├── loading.tsx
                     ├── page.tsx
                 └── 📁profile
                     ├── page.tsx
@@ -97,11 +109,14 @@
                                     ├── page.tsx
                             └── 📁components
                                 ├── EditTaskForm.tsx
+                                ├── KanbanBoard.tsx
+                                ├── MissionLog.tsx
                                 ├── SubtaskForm.tsx
                             └── 📁edit
                                 ├── page.tsx
                             └── 📁new
                                 ├── page.tsx
+                            ├── loading.tsx
                             ├── page.tsx
                         └── 📁components
                             ├── TaskForm.tsx
@@ -111,6 +126,7 @@
                             ├── page.tsx
                         └── 📁new
                             ├── page.tsx
+                        ├── loading.tsx
                         ├── page.tsx
                     └── 📁archive
                         ├── page.tsx
@@ -120,8 +136,10 @@
                         ├── ProjectNotificationBar.tsx
                     └── 📁new
                         ├── layout.tsx
+                        ├── loading.tsx
                         ├── page.tsx
                     ├── layout.tsx
+                    ├── loading.tsx
                     ├── page.tsx
                 ├── layout.tsx
                 ├── loading.tsx
@@ -131,6 +149,7 @@
             ├── favicon.ico
             ├── globals.css
             ├── layout.tsx
+            ├── loading.tsx
             ├── page.tsx
         └── 📁fonts
             ├── ClashDisplay-Variable.ttf
@@ -138,9 +157,12 @@
             ├── audit.ts
             ├── mail.ts
             ├── prisma.ts
+            ├── pusher.ts
             ├── rbac.ts
         └── 📁types
             ├── next-auth.d.ts
+        └── 📁utils
+            ├── uploadthing.ts
         ├── auth.ts
     ├── .env.local
     ├── .gitignore
