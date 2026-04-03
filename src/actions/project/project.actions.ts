@@ -15,6 +15,8 @@ import {
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { pusherServer } from "@/lib/pusher";
+// ✅ IMPORT THE NEW NOTIFICATION ACTION
+import { createNotification } from "@/actions/project/notification.actions";
 
 interface ActionState {
   message: string;
@@ -34,10 +36,6 @@ interface DeleteResult {
   message: string;
 }
 
-/**
- * Helper to ensure an empty string from FormData is converted to null for nullable database fields.
- * If the value is missing or entirely whitespace, returns null.
- */
 const cleanString = (value: FormDataEntryValue | null): string | null => {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
@@ -45,7 +43,7 @@ const cleanString = (value: FormDataEntryValue | null): string | null => {
 };
 
 // ====================================================
-// 0. RBAC CHECK (TACTICAL REFINEMENT WITH LOGGING)
+// 0. RBAC CHECK
 // ====================================================
 const checkAuth = async () => {
   const session = await auth();
@@ -71,9 +69,6 @@ const checkAuth = async () => {
   };
 };
 
-// ====================================================
-// UNIVERSAL AUTH FUNCTION
-// ====================================================
 async function getCurrentUser() {
   const session = await auth();
   const user = session?.user;
@@ -152,8 +147,8 @@ export async function createProject(
       return { message: "Error: Only MANAGER users can be assigned." };
     }
 
-    await prisma.$transaction([
-      prisma.project.create({
+    const project = await prisma.$transaction(async (tx) => {
+      const p = await tx.project.create({
         data: {
           name: name.trim(),
           description: description.trim() || null,
@@ -167,8 +162,8 @@ export async function createProject(
           status: ProjectStatus.PENDING,
           statusReason: null,
         },
-      }),
-      prisma.auditLog.create({
+      });
+      await tx.auditLog.create({
         data: {
           userId: currentUserId,
           userRole: currentUserRole,
@@ -176,8 +171,19 @@ export async function createProject(
           targetId: "NEW", 
           details: `Created new project: "${name}" for Client ID: ${clientId}`,
         },
-      }),
-    ]);
+      });
+      return p;
+    });
+
+    // ✅ TRIGGER NOTIFICATION FOR MANAGER (if created by Admin)
+    if (managerId !== currentUserId) {
+      await createNotification(
+        managerId,
+        "New Mission Assigned",
+        `You have been assigned as the Manager for project: ${name}`,
+        `/dashboard/projects/${project.id}`
+      );
+    }
 
     revalidatePath("/dashboard/projects");
     return { message: `Project "${name}" created successfully!` };
@@ -223,7 +229,6 @@ export async function updateProject(
       return { message: "Error: Unauthorized update." };
     }
 
-    // 🛑 PROJECT COMPLETION GATE: Check if trying to mark as completed
     if (status === ProjectStatus.COMPLETED) {
       const pendingTasks = await prisma.task.count({
         where: {
@@ -466,7 +471,7 @@ export async function getTaskFormInitData(projectId: string) {
 }
 
 // ====================================================
-// 4. TASK CRUD (Admins + Managers only)
+// 4. TASK CRUD
 // ====================================================
 
 export async function createTask(
@@ -495,7 +500,6 @@ export async function createTask(
 
     if (!name) return { message: "Error: Task Name is required." };
 
-    // 🔑 PROJECT CONTEXT (Fetch bounds)
     const project = await prisma.project.findUnique({
       where: { id: projectId },
       select: { managerId: true, startDate: true, endDate: true }, 
@@ -503,11 +507,9 @@ export async function createTask(
 
     if (!project) return { message: "Error: Project not found." };
 
-    // 🔒 BACKEND DATE SECURITY (Task vs Project bounds)
     if (project) {
       const pStart = project.startDate ? new Date(project.startDate).setHours(0,0,0,0) : null;
       const pEnd = project.endDate ? new Date(project.endDate).setHours(0,0,0,0) : null;
-      
       const tStart = startDate ? new Date(startDate).setHours(0,0,0,0) : null;
       const tEnd = endDate ? new Date(endDate).setHours(0,0,0,0) : null;
 
@@ -547,6 +549,18 @@ export async function createTask(
         data: assignedUserIds.map((uid) => ({ taskId: task.id, userId: uid })),
         skipDuplicates: true,
       });
+
+      // ✅ TRIGGER NOTIFICATIONS FOR ALL ASSIGNED MEMBERS
+      for (const uid of assignedUserIds) {
+        if (uid !== currentUserId) { // Don't notify the person creating it
+          await createNotification(
+            uid,
+            "Mission Assigned",
+            `You have been assigned to an active operation: ${name}`,
+            `/dashboard/projects/${projectId}/${task.id}`
+          );
+        }
+      }
     }
 
     revalidatePath(`/dashboard/projects/${projectId}`);
@@ -591,11 +605,9 @@ export async function updateTask(
       select: { startDate: true, endDate: true }, 
     });
 
-    // 🔒 BACKEND DATE SECURITY (Task vs Project bounds)
     if (project) {
       const pStart = project.startDate ? new Date(project.startDate).setHours(0,0,0,0) : null;
       const pEnd = project.endDate ? new Date(project.endDate).setHours(0,0,0,0) : null;
-      
       const tStart = startDate ? new Date(startDate).setHours(0,0,0,0) : null;
       const tEnd = endDate ? new Date(endDate).setHours(0,0,0,0) : null;
 
@@ -606,7 +618,6 @@ export async function updateTask(
       if (tStart && tEnd && tEnd < tStart) return { message: `Error: Task deadline cannot be earlier than its commencement date.` };
     }
 
-    // 🛑 TASK COMPLETION GATE: Check if trying to mark as completed
     if (status === TaskStatus.COMPLETED) {
       const pendingSubtasks = await prisma.subtask.count({
         where: {
@@ -707,7 +718,6 @@ export async function createSubtask(
 
   if (!parentTask) return { message: "Error: Parent task not found." };
 
-  // 🔒 BACKEND DATE SECURITY (Subtask vs Task bounds)
   if (parentTask) {
     const tStart = parentTask.startDate ? new Date(parentTask.startDate).setHours(0,0,0,0) : null;
     const tEnd = parentTask.endDate ? new Date(parentTask.endDate).setHours(0,0,0,0) : null;
@@ -735,6 +745,16 @@ export async function createSubtask(
       assignedToId, assignedById: user.id,
     },
   });
+
+  // ✅ TRIGGER NOTIFICATION FOR ASSIGNEE
+  if (assignedToId !== user.id) {
+    await createNotification(
+      assignedToId,
+      "Sub-Operation Assigned",
+      `You have been assigned to a new node: ${name}`,
+      `/dashboard/projects/${parentTask.projectId}/${taskId}`
+    );
+  }
 
   revalidatePath(`/dashboard/projects/${parentTask.projectId}`);
   return { message: "Success: Subtask initialized." };
@@ -775,12 +795,11 @@ export async function updateSubtask(
 
   if (!existing) return { message: "Error: Subtask not found." };
 
-  // 🛑 ZERO-TRUST EVIDENCE GATE: Check for Deliverables if marking as Completed
   if (status === TaskStatus.COMPLETED) {
     const proofCount = await prisma.attachment.count({
       where: { 
         subtaskId: subtaskId, 
-        type: "DELIVERABLE" // Must match AttachmentType.DELIVERABLE
+        type: "DELIVERABLE"
       },
     });
 
@@ -794,7 +813,6 @@ export async function updateSubtask(
     select: { startDate: true, endDate: true, members: { select: { userId: true } } },
   });
 
-  // 🔒 BACKEND DATE SECURITY (Subtask vs Task bounds)
   if (parentTask) {
     const tStart = parentTask.startDate ? new Date(parentTask.startDate).setHours(0,0,0,0) : null;
     const tEnd = parentTask.endDate ? new Date(parentTask.endDate).setHours(0,0,0,0) : null;
@@ -887,7 +905,6 @@ export async function deleteSubtask(subtaskId: string): Promise<DeleteResult> {
   }
 }
 
-
 // ====================================================
 // BULK UPDATE SUBTASK STATUSES (KANBAN DEPLOYMENT)
 // ====================================================
@@ -900,7 +917,6 @@ export async function updateBulkSubtaskStatus(
     const session = await auth();
     if (!session?.user) return { success: false, message: "Authentication required." };
 
-    // 🛑 ZERO-TRUST EVIDENCE GATE: Check Kanban drags
     for (const update of updates) {
       if (update.status === TaskStatus.COMPLETED) {
         const proofCount = await prisma.attachment.count({
@@ -916,7 +932,6 @@ export async function updateBulkSubtaskStatus(
       }
     }
 
-    // 🔥 The Prisma Transaction: Saves 1 or 100 cards simultaneously
     const transactions = updates.map((update) =>
       prisma.subtask.update({
         where: { id: update.id },
@@ -928,7 +943,6 @@ export async function updateBulkSubtaskStatus(
 
     await pusherServer.trigger(`task-${taskId}`, 'board-updated', {});
 
-    // Wipe the server cache so the standard Table View gets the new data instantly
     revalidatePath(`/dashboard/projects/${projectId}/${taskId}`);
 
     return { success: true, message: "Configurations deployed successfully." };

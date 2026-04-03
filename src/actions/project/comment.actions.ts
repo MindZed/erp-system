@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { pusherServer } from "@/lib/pusher";
 import { UserRole } from "@prisma/client";
+import { createNotification } from "@/actions/project/notification.actions";
 
 export async function addComment(prevState: { message: string }, formData: FormData) {
   try {
@@ -30,8 +31,48 @@ export async function addComment(prevState: { message: string }, formData: FormD
       }
     });
 
-    // 🔥 TRIGGER REAL-TIME EVENT
+    // 🔥 TRIGGER REAL-TIME EVENT FOR CHAT UI
     await pusherServer.trigger(`task-${taskId}`, 'new-comment', newComment);
+
+    // ✅ FETCH TASK MEMBERS, PROJECT MANAGER, & PREVIOUS PARTICIPANTS
+    const [task, previousComments] = await Promise.all([
+      prisma.task.findUnique({
+        where: { id: taskId },
+        select: { 
+          name: true, 
+          members: { select: { userId: true } },
+          project: { select: { managerId: true } } // <-- FETCH THE MANAGER
+        }
+      }),
+      prisma.comment.findMany({
+        where: { taskId },
+        select: { authorId: true },
+        distinct: ['authorId'] 
+      })
+    ]);
+
+    // ✅ DISPATCH NOTIFICATIONS
+    if (task) {
+      const authorName = newComment.author.name || "An operator";
+      
+      // ✅ Combine Assigned Operators + Project Manager + Active Participants
+      const usersToNotify = new Set([
+        ...task.members.map(m => m.userId),
+        task.project.managerId, // 🌟 Guarantees the Manager ALWAYS gets pinged
+        ...previousComments.map(c => c.authorId)
+      ]);
+
+      for (const uid of usersToNotify) {
+        if (uid !== session.user.id) { // Don't notify the person sending the message
+          await createNotification(
+            uid,
+            "New Mission Transmission",
+            `${authorName} left a message in: ${task.name}`,
+            `/dashboard/projects/${projectId}/${taskId}`
+          );
+        }
+      }
+    }
 
     revalidatePath(`/dashboard/projects/${projectId}/${taskId}`);
     return { message: "Success" };
@@ -52,7 +93,6 @@ export async function deleteComment(
     const session = await auth();
     if (!session?.user) return { success: false, message: "Not authenticated." };
 
-    // 1. Find the comment
     const comment = await prisma.comment.findUnique({
       where: { id: commentId },
       select: { authorId: true },
@@ -60,22 +100,17 @@ export async function deleteComment(
 
     if (!comment) return { success: false, message: "Transmission not found." };
 
-    // 2. Security Check: Only the author, or an Admin/Manager can delete it
     const role = (session.user as any).role as UserRole;
     if (comment.authorId !== session.user.id && role !== UserRole.ADMIN && role !== UserRole.MANAGER) {
       return { success: false, message: "Unauthorized to recall this transmission." };
     }
 
-    // 3. 🔥 Soft Delete in Database (Flag Update)
     await prisma.comment.update({
       where: { id: commentId },
       data: { isDeleted: true },
     });
 
-    // 4. 🔥 TRIGGER REAL-TIME DELETE EVENT VIA PUSHER
     await pusherServer.trigger(`task-${taskId}`, 'delete-comment', commentId);
-
-    // 5. Clean cache
     revalidatePath(`/dashboard/projects/${projectId}/${taskId}`);
     return { success: true };
   } catch (error) {
@@ -100,14 +135,11 @@ export async function purgeMissionLog(
       return { success: false, message: "CRITICAL: Admin clearance required for database purge." };
     }
 
-    // 🔥 Hard delete all comments for this specific task
     await prisma.comment.deleteMany({
       where: { taskId: taskId },
     });
 
-    // 🔥 Trigger real-time purge event so active clients wipe their screens
     await pusherServer.trigger(`task-${taskId}`, 'purge-log', true);
-
     revalidatePath(`/dashboard/projects/${projectId}/${taskId}`);
     return { success: true, message: "Mission log purged successfully." };
   } catch (error) {

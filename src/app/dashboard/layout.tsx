@@ -28,7 +28,7 @@ export default async function DashboardLayout({
       <div className="flex flex-col flex-1">
         
         {/* The Header (userName is now guaranteed string) */}
-        <Header userName={userName} userRole={userRole} />
+        <Header userName={userName} userRole={userRole} userId={session.user.id} />
         
         {/* The main page content goes here */}
         <main className="flex-1 overflow-y-auto">

@@ -1,10 +1,10 @@
-//src/app/components/Header.tsx
+// src/app/components/Header.tsx
 
 "use client";
 
 import { UserRole } from "@prisma/client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Fa7SolidHandBackFist,
   FluentPerson16Filled,
@@ -15,11 +15,14 @@ import {
   MaterialSymbolsExitToAppRounded,
 } from "./Svgs/svgs";
 import DropdownButton from "./dropdown";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Sidebar from "./Sidebar";
 import { signOut } from "next-auth/react";
+import { pusherClient } from "@/lib/pusher";
+import { getUnreadNotifications, markNotificationAsRead, markAllNotificationsAsRead } from "@/actions/project/notification.actions";
 
 interface HeaderProps {
+  userId: string; // ✅ NEW: Required for fetching and Pusher channels
   userName: string;
   userRole: UserRole;
 }
@@ -60,11 +63,61 @@ const isLinkVisible = (
   return roleOrder.indexOf(userRole) >= roleOrder.indexOf(linkRole);
 };
 
-export default function Header({ userName, userRole }: HeaderProps) {
+export default function Header({ userId, userName, userRole }: HeaderProps) {
   const pathname = usePathname();
+  const router = useRouter();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  // Optimized spacing: Increased py and gap for better symbol visibility
+  // ✅ NOTIFICATION STATE
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [showNotif, setShowNotif] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+  const unreadCount = notifications.length;
+
+  // ✅ FETCH & PUSHER SUBSCRIPTION
+  useEffect(() => {
+    // 1. Fetch initial unread notifications
+    getUnreadNotifications().then((res) => {
+      if (res.success) setNotifications(res.data);
+    });
+
+    // 2. Subscribe to real-time alerts for THIS specific user
+    const channel = pusherClient.subscribe(`user-${userId}-notifications`);
+    channel.bind('new-notification', (newNotif: any) => {
+      setNotifications((prev) => [newNotif, ...prev]);
+    });
+
+    return () => {
+      pusherClient.unsubscribe(`user-${userId}-notifications`);
+    };
+  }, [userId]);
+
+  // ✅ CLICK OUTSIDE TO CLOSE NOTIFICATIONS
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setShowNotif(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // ✅ HANDLERS
+  const handleMarkAsRead = async (id: string, link: string | null) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id)); // Optimistic UI update
+    await markNotificationAsRead(id);
+    if (link) {
+      setShowNotif(false);
+      router.push(link);
+    }
+  };
+
+  const handleClearAll = async () => {
+    setNotifications([]); // Optimistic wipe
+    await markAllNotificationsAsRead();
+  };
+
   const dropdownItemClasses =
     "w-full flex items-center gap-5 px-5 py-4 text-[11px] font-black uppercase tracking-widest text-zGrey-3 hover:text-white hover:bg-zGrey-2 rounded-xl transition-all group";
 
@@ -147,8 +200,79 @@ export default function Header({ userName, userRole }: HeaderProps) {
           })}
         </div>
 
-        {/* RIGHT DROPDOWN - CLEANED UP */}
-        <div className="justify-self-end">
+        {/* RIGHT - NOTIFICATIONS & USER PROFILE */}
+        <div className="justify-self-end flex items-center gap-4">
+          
+          {/* ✅ REAL-TIME NOTIFICATION BELL */}
+          <div className="relative" ref={notifRef}>
+            <button
+              onClick={() => setShowNotif(!showNotif)}
+              className="relative p-2 text-zGrey-3 hover:text-white transition-colors rounded-full hover:bg-zGrey-2"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-6 h-6">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0" />
+              </svg>
+              {unreadCount > 0 && (
+                <span className="absolute top-1 right-1 h-3 w-3 bg-primaryRed border-2 border-zBlack rounded-full animate-pulse"></span>
+              )}
+            </button>
+
+            {/* NOTIFICATION DROPDOWN PANEL */}
+            {showNotif && (
+              <div className="absolute right-0 mt-3 w-80 bg-zBlack border border-zGrey-2 rounded-2xl shadow-2xl overflow-hidden z-50">
+                <div className="bg-zGrey-1 p-4 border-b border-zGrey-2 flex justify-between items-center">
+                  <h3 className="text-[11px] text-white font-black uppercase tracking-widest flex items-center gap-2">
+                    <span className="h-[2px] w-3 bg-primaryRed rounded-full"></span>
+                    System Alerts
+                  </h3>
+                  {unreadCount > 0 && (
+                    <button onClick={handleClearAll} className="text-[9px] text-zGrey-3 hover:text-primaryRed font-bold uppercase tracking-wider transition-colors">
+                      Clear All
+                    </button>
+                  )}
+                </div>
+
+                <div className="max-h-[400px] overflow-y-auto">
+                  {notifications.length === 0 ? (
+                    <div className="p-8 text-center">
+                      <p className="text-[10px] text-zGrey-3 font-mono italic">No active alerts detected.</p>
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-zGrey-2/50">
+                      {notifications.map((n) => (
+                        <div key={n.id} className="p-4 hover:bg-zGrey-1/50 transition-colors group relative">
+                          <button
+                            onClick={() => handleMarkAsRead(n.id, n.link)}
+                            className="w-full text-left"
+                          >
+                            <h4 className="text-[11px] text-white font-black uppercase tracking-wide mb-1 flex justify-between items-start">
+                              {n.title}
+                              <span className="text-[8px] text-primaryRed font-mono lowercase tracking-normal mt-0.5">
+                                {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </h4>
+                            <p className="text-[10px] text-zGrey-3 font-medium leading-relaxed pr-6 line-clamp-2">
+                              {n.message}
+                            </p>
+                          </button>
+                          
+                          {/* Quick dismiss button */}
+                          <button 
+                            onClick={(e) => { e.stopPropagation(); handleMarkAsRead(n.id, null); }}
+                            className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-zGrey-3 hover:text-primaryRed transition-all"
+                            title="Dismiss"
+                          >
+                            ✖
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
           <DropdownButton
             alignContent="right"
             label={
@@ -168,7 +292,6 @@ export default function Header({ userName, userRole }: HeaderProps) {
               </div>
             }
             reactCompo={[
-              // Removed the "dropdown-wrapper" div. The DropdownButton component now handles the panel.
               <Link
                 key="manage-identity"
                 href="/dashboard/profile"
