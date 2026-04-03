@@ -1,15 +1,16 @@
 import type { NextConfig } from "next";
 
+// If COOLIFY_URL exists, it means we are building on the VPS.
+// If it doesn't exist, it means you are building locally.
+const isCoolifyBuild = process.env.COOLIFY_URL ? true : false;
+
 const nextConfig: NextConfig = {
   eslint: {
-    // Disables ESLint during build to save memory
-    ignoreDuringBuilds: true,
+    ignoreDuringBuilds: isCoolifyBuild,
   },
   typescript: {
-    // Disables TypeScript checking during build to save memory
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: isCoolifyBuild,
   },
-  // Disables source maps to reduce memory consumption
   productionBrowserSourceMaps: false,
 };
 
