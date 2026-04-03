@@ -7,7 +7,7 @@ import { UserRole } from "@prisma/client";
 import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { recordAudit } from "@/lib/audit"; // 1. TACTICAL IMPORT
+import { recordAudit } from "@/lib/audit"; 
 
 interface ProfileFormState {
   message: string;
@@ -41,7 +41,6 @@ export async function updateProfileDetails(
   const isAdmin = currentRole === UserRole.ADMIN;
 
   if (!isSelf && !isAdmin) {
-    // TACTICAL LOG: Record the unauthorized breach attempt
     await recordAudit(
       currentUser.id,
       currentRole || "UNKNOWN",
@@ -59,21 +58,19 @@ export async function updateProfileDetails(
       ? skillsRaw.split(",").map((s) => s.trim()).filter((s) => s !== "") 
       : [];
 
-    // 4. Update Transaction (Database + Centralized Audit Log)
+    // 4. Update Transaction
     await prisma.$transaction(async (tx) => {
       const updatedUser = await tx.user.update({
         where: { id: userId },
         data: {
           bio: bio?.trim() || null,
           mobile: mobile?.trim() || null,
-          ...(isAdmin && {
-            cvUrl: cvUrl?.trim() || null,
-            skills: skillsArray,
-          }),
+          cvUrl: cvUrl?.trim() || null,  // ✅ No longer restricted
+          skills: skillsArray,           // ✅ No longer restricted
         },
       });
 
-      // 3. CENTRALIZED LOGGING
+      // 5. CENTRALIZED LOGGING
       await recordAudit(
         currentUser.id,
         currentRole!,
@@ -86,7 +83,6 @@ export async function updateProfileDetails(
     });
 
     revalidatePath("/dashboard/profile");
-    // If Admin updated someone else, revalidate that specific user's view too
     if (!isSelf) revalidatePath(`/dashboard/admin/users/${userId}`);
 
     return { message: "Success: Profile updated successfully.", isSuccess: true };

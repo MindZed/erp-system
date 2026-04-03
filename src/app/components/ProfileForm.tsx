@@ -5,7 +5,7 @@
 import { useActionState, useState, useEffect } from "react";
 import { UserRole } from "@prisma/client";
 import { updateProfileDetails } from "@/actions/user.profile.actions";
-import { updatePassword } from "@/actions/auth/user.password.actions"; // Import your password action
+import { updatePassword } from "@/actions/auth/user.password.actions"; 
 import { MindzedEyeOpen, MindzedEyeClosed } from "@/app/components/Svgs/svgs";
 import toast from "react-hot-toast";
 
@@ -48,7 +48,6 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
     }
   }, [passState]);
 
-  const isAdmin = currentUserRole === UserRole.ADMIN;
   const inputClasses = "bg-zBlack border border-zGrey-2 rounded-xl p-4 text-md text-white focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 selection:bg-primaryRed";
   const labelClasses = "text-[13px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block";
 
@@ -90,9 +89,8 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
                 name="cvUrl"
                 type="url"
                 defaultValue={user.cvUrl || ""}
-                disabled={!isAdmin}
-                placeholder={isAdmin ? "https://drive.google.com/..." : "Contact Admin to update"}
-                className={`${inputClasses} ${!isAdmin ? "opacity-40 cursor-not-allowed border-dashed" : ""}`}
+                placeholder="https://drive.google.com/..."
+                className={inputClasses}
               />
             </div>
           </div>
@@ -104,9 +102,8 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
               name="skills"
               type="text"
               defaultValue={user.skills.join(", ")}
-              disabled={!isAdmin}
               placeholder="React, Next.js, TypeScript..."
-              className={`${inputClasses} ${!isAdmin ? "opacity-40 cursor-not-allowed border-dashed" : ""}`}
+              className={inputClasses}
             />
           </div>
 
@@ -146,7 +143,6 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
           </h3>
         </div>
 
-        {/* FIX: Attached passAction here */}
         <form action={passAction} className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2 relative group/item">
@@ -154,7 +150,7 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
               <div className="relative">
                 <input
                   type={showCurrentPass ? "text" : "password"}
-                  name="currentPassword" // Name must match Server Action
+                  name="currentPassword"
                   required
                   placeholder="Verify Existing Password"
                   className={`${inputClasses} w-full pr-14`}
@@ -174,7 +170,7 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
               <div className="relative">
                 <input
                   type={showNewPass ? "text" : "password"}
-                  name="newPassword" // Name must match Server Action
+                  name="newPassword" 
                   required
                   placeholder="Enter New Password"
                   className={`${inputClasses} w-full pr-14`}
@@ -194,7 +190,7 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
               <div className="relative">
                 <input
                   type={showNewPass ? "text" : "password"}
-                  name="confirmNewPassword" // Name must match Server Action
+                  name="confirmNewPassword" 
                   required
                   placeholder="Confirm New Password"
                   className={`${inputClasses} w-full pr-14`}
