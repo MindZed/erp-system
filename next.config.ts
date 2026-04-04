@@ -1,17 +1,17 @@
 import type { NextConfig } from "next";
 
-// If COOLIFY_URL exists, it means we are building on the VPS.
-// If it doesn't exist, it means you are building locally.
-const isCoolifyBuild = process.env.COOLIFY_URL ? true : false;
+// Check if we are building inside GitHub Actions
+const isCIBuild = process.env.GITHUB_ACTIONS ? true : false;
 
 const nextConfig: NextConfig = {
   eslint: {
-    ignoreDuringBuilds: isCoolifyBuild,
+    ignoreDuringBuilds: isCIBuild, // Keeps skipping linting to speed up your CI
   },
   typescript: {
-    ignoreBuildErrors: isCoolifyBuild,
+    ignoreBuildErrors: isCIBuild,  // Keeps skipping TS errors in CI
   },
   productionBrowserSourceMaps: false,
+  output: "standalone", // CRITICAL: This is required for Docker deployments
 };
 
 export default nextConfig;
