@@ -1,35 +1,28 @@
-# Step 1: Install dependencies
-FROM node:22-alpine AS deps
-WORKDIR /app
-COPY package.json package-lock.json ./
-COPY prisma ./prisma
-RUN npm ci
-
 # Step 2: Build the app
 FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# ADD THIS: Give Prisma a dummy URL just so it passes your config checks and generates types
+# Memory Optimization
+ENV NODE_OPTIONS="--max-old-space-size=4096"
+
+# Dummy Server-Side Variables (So Next.js doesn't crash during pre-rendering)
 ENV DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy"
+ENV AUTH_SECRET="dummy_secret_for_build_purposes_only"
+ENV RESEND_API_KEY="dummy_resend"
+ENV AUTH_TRUST_HOST="true"
+ENV NEXTAUTH_URL="http://localhost:3000"
+ENV UPLOADTHING_TOKEN="dummy_uploadthing"
+ENV PUSHER_APP_ID="dummy"
+ENV PUSHER_SECRET="dummy"
+
+# Catch the real Client-Side variables passed from GitHub Actions
+ARG NEXT_PUBLIC_PUSHER_KEY
+ARG NEXT_PUBLIC_PUSHER_CLUSTER
+ENV NEXT_PUBLIC_PUSHER_KEY=$NEXT_PUBLIC_PUSHER_KEY
+ENV NEXT_PUBLIC_PUSHER_CLUSTER=$NEXT_PUBLIC_PUSHER_CLUSTER
 
 # Generate Prisma and build Next.js
 RUN npx prisma generate
 RUN npm run build
-
-# Step 3: Run the production runner
-FROM node:22-alpine AS runner
-WORKDIR /app
-
-# FIXED: Modern Docker syntax for ENV variables
-ENV NODE_ENV="production"
-ENV PORT=3000
-
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
-
-EXPOSE 3000
-
-CMD ["node", "server.js"]
