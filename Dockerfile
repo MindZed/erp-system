@@ -46,7 +46,9 @@ ENV HOSTNAME="0.0.0.0"
 
 # Copy the Next.js standalone output and static assets
 COPY --from=builder /app/.next/standalone ./
-COPY --from=builder /app/.next/static ./.next/static
+COPY --from=builder /app/.next/static ./.next/static 
+# Add this when we want to serve the public folder as well. For now, we don't have any static assets in there, so it's not needed and causes some issues with the build output structure.
+# COPY --from=builder /app/public ./public 
 
 # THE CRASH LOOP FIX: Overwrite the broken standalone node_modules with the fully working one
 COPY --from=builder /app/node_modules ./node_modules

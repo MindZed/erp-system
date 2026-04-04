@@ -6,7 +6,7 @@ export default function UnauthorizedPage() {
   return (
     <div className="min-h-screen bg-[#000000] flex items-center justify-center p-4">
       {/* Tactical Glassmorphism Container */}
-      <div className="max-w-md w-full bg-[#111]/80 backdrop-blur-md border border-white/10 rounded-[2rem] p-8 text-center shadow-2xl">
+      <div className="max-w-md w-full bg-[#111]/80 backdrop-blur-md border border-white/10 rounded-4xl p-8 text-center shadow-2xl">
         
         {/* Warning Icon/Header */}
         <div className="mb-6">

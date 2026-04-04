@@ -53,7 +53,7 @@ export default function LoginPage() {
   if (session) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-zBlack p-4">
-        <div className="w-full max-w-sm rounded-[2rem] border border-white/10 bg-zGrey-1 p-8 text-center shadow-2xl">
+        <div className="w-full max-w-sm rounded-4xl border border-white/10 bg-zGrey-1 p-8 text-center shadow-2xl">
           <div className="mb-6 flex justify-center text-primaryRed">
             <RiShieldKeyholeLine className="text-5xl" />
           </div>
@@ -81,18 +81,18 @@ export default function LoginPage() {
 
       <div className="z-10 w-full max-w-md">
         <div className="mb-10 text-center">
-          <h2 className="text-4xl font-black tracking-wide text-white">
-            Mind<span className="text-primaryRed">Zed</span>
+          <h2 className="text-4xl font-extrabold tracking-wide text-white">
+            MIND<span className="text-primaryRed">ZED</span>
           </h2>
           <div className="mt-2 flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-[0.4em] text-zGrey-3">
-            <span className="h-[1px] w-8 bg-white/10"></span>
+            <span className="h-px w-8 bg-white/10"></span>
             ERP Access Portal
-            <span className="h-[1px] w-8 bg-white/10"></span>
+            <span className="h-px w-8 bg-white/10"></span>
           </div>
         </div>
 
         {/* Form Container - Consistent glassmorphism */}
-        <div className="rounded-[2.5rem] border border-white/10 bg-white/[0.02] p-8 backdrop-blur-xl shadow-2xl">
+        <div className="rounded-[2.5rem] border border-white/10 bg-white/2 p-8 backdrop-blur-xl shadow-2xl">
           <AuthForm onSubmit={handleLogin} />
 
           {error && (
