@@ -8,6 +8,7 @@ import {
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
+import toast from "react-hot-toast"; // ✅ Added for copy feedback
 
 import { deleteUser } from "@/actions/admin/user.actions";
 import { deleteClient } from "@/actions/client/client.actions";
@@ -25,7 +26,7 @@ interface DeleteTargetButtonProps {
   parentId?: string;
   className?: string;
   currentUserId?: string;
-  isPermanent?: boolean; // ✅ Controlled by the Archive Page
+  isPermanent?: boolean;
 }
 
 export default function DeleteTargetButton({
@@ -62,6 +63,14 @@ export default function DeleteTargetButton({
     setDeleteReason("");
   }, []);
 
+  // ✅ COPY TO CLIPBOARD HANDLER
+  const handleCopyText = useCallback(() => {
+    if (expectedText) {
+      navigator.clipboard.writeText(expectedText);
+      toast.success("Copied to clipboard!");
+    }
+  }, [expectedText]);
+
   const handleConfirmDelete = useCallback(async () => {
     if (!isTextMatched || !isReasonValid) return;
 
@@ -72,7 +81,6 @@ export default function DeleteTargetButton({
       } else if (target === "client") {
         await deleteClient(targetId);
       } else if (target === "project") {
-        // ✅ Pass isPermanent flag to the server action
         await deleteProject(targetId, deleteReason, isPermanent);
       } else if (target === "task") {
         await deleteTask(targetId, parentId ?? targetId);
@@ -94,7 +102,6 @@ export default function DeleteTargetButton({
     }
   }, [target, targetId, parentId, isSelfDelete, router, isTextMatched, isReasonValid, deleteReason, closeModal, isPermanent]);
 
-  // ✅ 1. FOCUS LOGIC: Only runs once when the modal opens
   useEffect(() => {
     if (showConfirm) {
       const timer = setTimeout(() => {
@@ -104,7 +111,6 @@ export default function DeleteTargetButton({
     }
   }, [showConfirm]);
 
-  // ✅ 2. EVENT LOGIC: Handle Body Scroll and Escape Key
   useEffect(() => {
     if (!showConfirm) return;
 
@@ -132,9 +138,8 @@ export default function DeleteTargetButton({
       <button
         onClick={() => setShowConfirm(true)}
         disabled={isDeleting}
-        className={`flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed transition-all ${
-          className ? className : "text-red-600 hover:text-red-900 hover:bg-red-500/20 rounded p-1"
-        }`}
+        className={`flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed transition-all ${className ? className : "text-red-600 hover:text-red-900 hover:bg-red-500/20 rounded p-1"
+          }`}
       >
         <MdiDeleteOutline className="h-4 w-4" />
       </button>
@@ -237,12 +242,30 @@ export default function DeleteTargetButton({
                 </div>
               )}
 
-              <div className="flex flex-col items-center gap-3 pt-6 border-t border-zGrey-2">
-                <label className="text-[10px] font-black text-zGrey-3 uppercase tracking-widest text-center block">
+              <div className="flex flex-col items-center gap-4 pt-6 border-t border-zGrey-2">
+                {/* ✅ RESTRUCTURED LABEL WITH SEPARATE COPY BUTTON */}
+                <div className="flex items-center gap-3 text-[10px] font-black text-zGrey-3 uppercase tracking-widest text-center">
                   <span>Type</span>
-                  <span className="mx-2 text-white italic text-xs">&apos;{expectedText}&apos;</span>
+
+                  {/* Clean static container */}
+                  <div className="flex items-center bg-zBlack border border-zGrey-2 rounded-lg pl-3 pr-1 py-1 gap-3">
+                    <span className="text-white font-mono text-xs tracking-wider select-all py-1">{expectedText}</span>
+
+                    {/* Dedicated Copy Button */}
+                    <button
+                      type="button"
+                      onClick={handleCopyText}
+                      title="Copy text"
+                      className="p-1.5 rounded-md bg-zGrey-1 border border-zGrey-2 text-zGrey-3 hover:text-primaryRed hover:border-primaryRed transition-all shadow-sm"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3.5 h-3.5">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 17.25v3.375c0 .621-.504 1.125-1.125 1.125h-9.75a1.125 1.125 0 0 1-1.125-1.125V7.875c0-.621.504-1.125 1.125-1.125H6.75a9.06 9.06 0 0 1 1.5.124m7.5 10.376h3.375c.621 0 1.125-.504 1.125-1.125V11.25c0-4.46-3.243-8.161-7.5-8.876a9.06 9.06 0 0 0-1.5-.124H9.375c-.621 0-1.125.504-1.125 1.125v3.5m7.5 10.375H9.375a1.125 1.125 0 0 1-1.125-1.125v-9.25m12 6.625v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5a1.125 1.125 0 0 1-1.125-1.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H9.75" />
+                      </svg>
+                    </button>
+                  </div>
+
                   <span>to confirm</span>
-                </label>
+                </div>
 
                 <input
                   ref={inputRef}

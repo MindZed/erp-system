@@ -46,8 +46,24 @@ export default function NewUserPage() {
     }
   }, [state.message, state.isSuccess]);
 
+  // ✅ RANDOM PASSWORD GENERATOR
+  const generateRandomPassword = () => {
+    // Ensuring it does not repeat by using crypto-grade randomness
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
+    const randomArray = new Uint32Array(8);
+    window.crypto.getRandomValues(randomArray);
+    
+    let generatedPass = "";
+    for (let i = 0; i < randomArray.length; i++) {
+      generatedPass += chars[randomArray[i] % chars.length];
+    }
 
-  // Updated inputClasses with pr-14 to clear space for the absolute icon
+    setPassword(generatedPass);
+    setConfirmPassword(generatedPass);
+    setShowPassword(true); // Auto-show so the Admin can see what was generated
+    toast.success("Secure Key Generated!");
+  };
+
   const inputClasses = "mt-2 block w-full pl-5 pr-14 py-4 border border-zGrey-2 rounded-xl text-white bg-zBlack focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 selection:bg-primaryRed";
   const labelClasses = "text-[12px] text-zGrey-3 font-black uppercase tracking-[0.1em] ml-1";
 
@@ -88,7 +104,7 @@ export default function NewUserPage() {
             return;
           }
         }}
-        className="w-full max-w-2xl bg-zGrey-1 p-10 rounded-[2.5rem] border border-zGrey-2 shadow-2xl space-y-8"
+        className="w-full max-w-2xl bg-zGrey-1 p-10 rounded-[2.5rem] border border-zGrey-2 shadow-2xl space-y-8 relative"
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
@@ -109,6 +125,22 @@ export default function NewUserPage() {
                 <option key={role} value={role} className="bg-zGrey-1">{role.charAt(0) + role.slice(1).toLowerCase()}</option>
               ))}
             </select>
+          </div>
+
+          {/* --- PASSWORD HEADER & GENERATOR BUTTON --- */}
+          <div className="md:col-span-2 flex justify-between items-end mt-4">
+            <h3 className="text-xs font-black text-primaryRed uppercase tracking-widest border-b border-primaryRed/30 pb-1">
+              Authentication Credentials
+            </h3>
+            
+            {/* ✅ NEW GENERATE BUTTON */}
+            <button
+              type="button"
+              onClick={generateRandomPassword}
+              className="text-[10px] font-black uppercase tracking-widest text-zGrey-3 hover:text-white bg-zBlack px-3 py-1.5 rounded-lg border border-zGrey-2 hover:border-zGrey-3 transition-all flex items-center gap-2"
+            >
+              Auto-Generate Key
+            </button>
           </div>
 
           {/* --- PASSWORD FIELD --- */}

@@ -26,7 +26,7 @@ import {
 } from "@/actions/project/notification.actions";
 
 interface HeaderProps {
-  userId: string; // ✅ NEW: Required for fetching and Pusher channels
+  userId: string;
   userName: string;
   userRole: UserRole;
 }
@@ -215,7 +215,7 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
           <div className="relative" ref={notifRef}>
             <button
               onClick={() => setShowNotif(!showNotif)}
-              className="relative p-2 text-zGrey-3 hover:text-white transition-colors rounded-full hover:bg-zGrey-2"
+              className="relative p-2 text-zGrey-3 hover:text-white transition-colors rounded-full hover:bg-zGrey-2 cursor-pointer"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"

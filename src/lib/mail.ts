@@ -38,3 +38,72 @@ export const sendPasswordResetEmail = async (email: string, token: string) => {
     return { success: false };
   }
 };
+
+// ==========================================
+// NEW: ONBOARDING EMAIL FOR NEW USERS
+// ==========================================
+export const sendOnboardingEmail = async (email: string, name: string, tempPassword: string) => {
+  // Ensure to update this URL to your actual production domain when deployed
+  const loginUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://infinity.mindzed.tech/login';
+
+  try {
+    const { data, error } = await resend.emails.send({
+      from: 'MindZed Systems <security@mindzed.tech>', 
+      to: email,
+      subject: 'WELCOME TO MINDZED: System Access Granted',
+      html: `
+        <div style="font-family: 'Inter', sans-serif; background-color: #18181b; color: #ffffff; padding: 40px; border: 1px solid #27272a; border-radius: 16px; max-width: 550px; margin: auto;">
+          
+          <h1 style="color: #ed1c24; font-size: 22px; font-weight: 900; text-transform: uppercase; margin-bottom: 24px; text-align: center; letter-spacing: 1px;">
+            System Access Granted
+          </h1>
+          
+          <p style="font-size: 15px; line-height: 1.6; color: #e4e4e7;">
+            Welcome to MindZed Infinity, Operator <strong>${name}</strong>.
+          </p>
+          
+          <p style="font-size: 15px; line-height: 1.6; color: #e4e4e7; margin-bottom: 30px;">
+            Your terminal access has been provisioned. Below is your temporary clearance key. Please copy this key to securely access the system.
+          </p>
+          
+          <div style="margin: 0 auto 30px auto; padding: 20px; background: #000000; border: 1px dashed #ed1c24; border-radius: 8px; text-align: center; max-width: 300px;">
+            <p style="font-size: 10px; color: #a1a1aa; text-transform: uppercase; margin: 0 0 8px 0; font-weight: bold; letter-spacing: 1px;">Temporary Key</p>
+            <span style="font-size: 24px; font-weight: 700; letter-spacing: 3px; color: #ffffff; font-family: monospace; user-select: all;">${tempPassword}</span>
+          </div>
+
+          <div style="text-align: center; margin-bottom: 40px;">
+            <a href="${loginUrl}" style="display: inline-block; padding: 14px 32px; background-color: #ed1c24; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 1.5px; border-radius: 8px;">
+              Access Command Center
+            </a>
+          </div>
+
+          <div style="background-color: #27272a; padding: 24px; border-radius: 8px; border-left: 4px solid #ed1c24;">
+            <h3 style="margin: 0 0 12px 0; font-size: 13px; color: #ffffff; text-transform: uppercase; letter-spacing: 1px;">Mandatory Security Protocol</h3>
+            <ol style="margin: 0; padding-left: 16px; font-size: 13px; color: #a1a1aa; line-height: 1.6;">
+              <li style="margin-bottom: 8px;">Log in using the temporary key provided above.</li>
+              <li style="margin-bottom: 8px;">Navigate to the <strong>Security Protocol</strong> sector via the top-right user menu.</li>
+              <li style="margin-bottom: 8px;">Scroll down to the <strong>Credential Modification Interface</strong>.</li>
+              <li>Enter your temporary key as the "Current Secret Key", then establish a permanent, secure password.</li>
+            </ol>
+          </div>
+          
+          <div style="margin-top: 40px; border-top: 1px solid #27272a; padding-top: 20px; text-align: center;">
+            <p style="color: #ed1c24; font-size: 10px; font-weight: bold; letter-spacing: 2px; margin: 0;">MINDZED COMMAND CENTER &copy; ${new Date().getFullYear()}</p>
+            <p style="color: #71717a; font-size: 10px; margin-top: 8px;">This is an automated system transmission. Do not reply.</p>
+          </div>
+
+        </div>
+      `
+    });
+
+    if (error) {
+      console.error("RESEND_ONBOARDING_ERROR:", error);
+      return { success: false };
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("MAIL_SYSTEM_CRASH:", error);
+    return { success: false };
+  }
+};

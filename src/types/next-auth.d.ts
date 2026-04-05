@@ -20,3 +20,6 @@ declare module "next-auth/jwt" {
     role: UserRole;
   }
 }
+
+
+declare module "*.css";

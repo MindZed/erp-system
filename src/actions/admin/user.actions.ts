@@ -7,7 +7,8 @@ import bcrypt from 'bcryptjs';
 import { UserRole } from '@prisma/client';
 import { redirect } from 'next/navigation';
 import { auth, signOut } from "@/auth";
-import { recordAudit } from "@/lib/audit"; // 1. TACTICAL IMPORT
+import { recordAudit } from "@/lib/audit"; 
+import { sendOnboardingEmail } from "@/lib/mail"; // ✅ IMPORT NEW MAILER
 
 // --- Types ---
 interface UserFormState {
@@ -29,9 +30,7 @@ const checkAuth = async () => {
   const user = session?.user;
   const role = user?.role as UserRole | undefined;
 
-  // STRICT RULE: Only ADMIN can touch user records
   if (!user || !role || role !== UserRole.ADMIN) {
-    // 2. TACTICAL LOG: Record the unauthorized breach attempt
     if (user?.id) {
       await recordAudit(
         user.id,
@@ -57,7 +56,6 @@ export async function createUser(
   formData: FormData
 ): Promise<UserFormState> {
   try {
-    // Check permissions via the new Gate
     const currentAdmin = await checkAuth();
 
     const name = formData.get("name") as string;
@@ -91,8 +89,20 @@ export async function createUser(
       );
     });
 
+    // ✅ 4. DISPATCH ONBOARDING EMAIL
+    // We pass the raw 'password' variable here so the user sees the actual text
+    const mailResult = await sendOnboardingEmail(email.trim(), name.trim(), password);
+    
+    if (!mailResult.success) {
+      console.warn(`User ${email} created, but onboarding email failed to send.`);
+      return {
+        message: `Warning: User '${name.trim()}' created, but failed to dispatch clearance email.`,
+        isSuccess: true,
+      };
+    }
+
     return {
-      message: `Success: New user '${name.trim()}' created successfully.`,
+      message: `Success: New user '${name.trim()}' created and clearance email dispatched.`,
       isSuccess: true,
     };
   } catch (error) {
@@ -160,8 +170,6 @@ export async function updateUser(
 // 3. DELETE USER
 // ====================================================
 
-// src/actions/admin/user.actions.ts
-
 export async function deleteUser(userId: string): Promise<DeleteActionResult> {
   try {
     const currentAdmin = await checkAuth();
@@ -172,7 +180,6 @@ export async function deleteUser(userId: string): Promise<DeleteActionResult> {
 
     const isSelfDeletion = currentAdmin.id === userId;
 
-    // Fetch user details first so we can log them before they vanish
     const user = await prisma.user.findUnique({
       where: { id: userId },
       select: { name: true, email: true },
@@ -181,38 +188,30 @@ export async function deleteUser(userId: string): Promise<DeleteActionResult> {
     if (!user) return { success: false, message: "User not found" };
 
     await prisma.$transaction(async (tx) => {
-      // 1. DISCONNECT OLD LOGS
-      // This is your safety net. It orphans existing logs so they don't block the delete.
       await tx.auditLog.updateMany({
         where: { userId: userId },
         data: { userId: null } 
       });
 
-      // 2. LOG THE DELETION EVENT
-      // Note: We use 'userId' as the targetId HERE because the user 
-      // record still exists for this microsecond.
       await recordAudit(
         currentAdmin.id,
         currentAdmin.role,
         "USER_DELETE",
-        userId, // We keep the targetId here for the history record
+        userId, 
         `DELETED: User "${user.name}" (${user.email}). ${isSelfDeletion ? "Self-deletion performed." : ""}`
       );
 
-      // 3. ACTUAL DELETION
       await tx.user.delete({
         where: { id: userId },
       });
     });
 
-    // 4. POST-DELETION LOGIC
     if (isSelfDeletion) {
       await signOut({ redirectTo: "/login", redirect: true });
     }
 
     redirect(`/dashboard/admin/users?status=success&name=${encodeURIComponent(user.name || "User")}&action=deleted`);
   } catch (error) {
-    // Standard Next.js Redirect handling
     if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) throw error;
 
     console.error("DELETE_USER_ERROR", error);
