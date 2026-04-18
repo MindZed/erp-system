@@ -22,6 +22,12 @@ interface ActionState {
   message: string;
 }
 
+type BulkParsedTask = {
+  name: string;
+  startDate: Date | null;
+  endDate: Date | null;
+};
+
 interface DeleteActionResult {
   success: boolean;
   message: string;
@@ -40,6 +46,63 @@ const cleanString = (value: FormDataEntryValue | null): string | null => {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+};
+
+const splitBulkTaskLine = (line: string): string[] => {
+  const delimiter = line.includes("|") ? "|" : line.includes(",") ? "," : null;
+  if (!delimiter) return [line.trim()];
+  return line
+    .split(delimiter)
+    .map((p) => p.trim())
+    .filter(Boolean);
+};
+
+const normalizeBulkTaskName = (value: string): string => {
+  return value
+    .trim()
+    .replace(/^\s*[-*•]\s+/, "")
+    .replace(/^\s*\d+\s*[.)]\s+/, "");
+};
+
+const parseBulkTasks = (raw: string): { tasks: BulkParsedTask[]; error: string | null } => {
+  const lines = raw
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+
+  if (lines.length === 0) return { tasks: [], error: "Error: Provide at least one task line." };
+  if (lines.length > 75) return { tasks: [], error: "Error: Bulk initializer supports up to 75 tasks at once." };
+
+  const tasks: BulkParsedTask[] = [];
+
+  for (let i = 0; i < lines.length; i++) {
+    const lineNumber = i + 1;
+    const parts = splitBulkTaskLine(lines[i] ?? "");
+
+    const nameRaw = parts[0] ?? "";
+    const name = normalizeBulkTaskName(nameRaw);
+    if (!name) return { tasks: [], error: `Error: Line ${lineNumber} is missing a task name.` };
+
+    const startRaw = parts.length >= 3 ? parts[1] : null;
+    const endRaw = parts.length >= 3 ? parts[2] : parts.length === 2 ? parts[1] : null;
+
+    const startDate = startRaw ? new Date(startRaw) : null;
+    const endDate = endRaw ? new Date(endRaw) : null;
+
+    if (startRaw && (Number.isNaN(startDate!.getTime()) || startRaw.length < 8)) {
+      return { tasks: [], error: `Error: Line ${lineNumber} has an invalid start date.` };
+    }
+    if (endRaw && (Number.isNaN(endDate!.getTime()) || endRaw.length < 8)) {
+      return { tasks: [], error: `Error: Line ${lineNumber} has an invalid end date.` };
+    }
+    if (startDate && endDate && endDate < startDate) {
+      return { tasks: [], error: `Error: Line ${lineNumber} end date cannot be earlier than start date.` };
+    }
+
+    tasks.push({ name, startDate, endDate });
+  }
+
+  return { tasks, error: null };
 };
 
 // ====================================================
@@ -949,5 +1012,107 @@ export async function updateBulkSubtaskStatus(
   } catch (error) {
     console.error("BULK_UPDATE_ERROR:", error);
     return { success: false, message: "System failure: Could not deploy configurations." };
+  }
+}
+
+export async function bulkCreateTasks(
+  projectId: string,
+  prevState: ActionState,
+  formData: FormData
+): Promise<ActionState> {
+  try {
+    const session = await auth();
+    const role = (session?.user as any)?.role as UserRole;
+
+    if (!session?.user || (role !== UserRole.ADMIN && role !== UserRole.MANAGER)) {
+      return { message: "Error: Only Admin or Manager can bulk initialize tasks." };
+    }
+
+    const currentUserId = session.user.id;
+    const raw = cleanString(formData.get("bulkTasks"));
+    const assignedUserIds = formData.getAll("assignedUserIds") as string[];
+
+    if (!raw) return { message: "Error: Provide at least one task line." };
+    if (assignedUserIds.length === 0) return { message: "Error: Select at least one operator for bulk initialization." };
+
+    const { tasks, error } = parseBulkTasks(raw);
+    if (error) return { message: error };
+
+    const project = await prisma.project.findUnique({
+      where: { id: projectId },
+      select: { managerId: true, startDate: true, endDate: true, name: true },
+    });
+
+    if (!project) return { message: "Error: Project not found." };
+
+    const allowedUsers = await prisma.user.findMany({
+      where: { OR: [{ role: UserRole.EMPLOYEE }, { id: project.managerId }] },
+      select: { id: true },
+    });
+    const allowedIds = new Set(allowedUsers.map((u) => u.id));
+    for (const uid of assignedUserIds) {
+      if (!allowedIds.has(uid)) return { message: "Error: Invalid operator selected." };
+    }
+
+    const pStart = project.startDate ? new Date(project.startDate).setHours(0, 0, 0, 0) : null;
+    const pEnd = project.endDate ? new Date(project.endDate).setHours(0, 0, 0, 0) : null;
+
+    for (let i = 0; i < tasks.length; i++) {
+      const t = tasks[i]!;
+      const lineNumber = i + 1;
+      const tStart = t.startDate ? new Date(t.startDate).setHours(0, 0, 0, 0) : null;
+      const tEnd = t.endDate ? new Date(t.endDate).setHours(0, 0, 0, 0) : null;
+
+      if (tStart && pStart && tStart < pStart) return { message: `Error: Line ${lineNumber} cannot start before Project start date.` };
+      if (tStart && pEnd && tStart > pEnd) return { message: `Error: Line ${lineNumber} cannot start after Project deadline.` };
+      if (tEnd && pEnd && tEnd > pEnd) return { message: `Error: Line ${lineNumber} deadline cannot exceed Project deadline.` };
+      if (tEnd && pStart && tEnd < pStart) return { message: `Error: Line ${lineNumber} deadline cannot be before Project start date.` };
+      if (tStart && tEnd && tEnd < tStart) return { message: `Error: Line ${lineNumber} deadline cannot be earlier than its commencement date.` };
+    }
+
+    const createdTaskIds: string[] = [];
+
+    await prisma.$transaction(async (tx) => {
+      for (const t of tasks) {
+        const created = await tx.task.create({
+          data: {
+            name: t.name.trim(),
+            description: null,
+            projectId,
+            createdById: currentUserId,
+            startDate: t.startDate,
+            endDate: t.endDate,
+            status: TaskStatus.PENDING,
+            statusReason: null,
+          },
+          select: { id: true },
+        });
+
+        createdTaskIds.push(created.id);
+
+        await tx.taskMember.createMany({
+          data: assignedUserIds.map((uid) => ({ taskId: created.id, userId: uid })),
+          skipDuplicates: true,
+        });
+      }
+    });
+
+    // ✅ SINGLE SUMMARY NOTIFICATION PER USER (prevents spam)
+    const uniqueAssignees = Array.from(new Set(assignedUserIds));
+    for (const uid of uniqueAssignees) {
+      if (uid === currentUserId) continue;
+      await createNotification(
+        uid,
+        "Mission Batch Assigned",
+        `You have been assigned to ${tasks.length} newly initialized tasks in: ${project.name}`,
+        `/dashboard/projects/${projectId}`
+      );
+    }
+
+    revalidatePath(`/dashboard/projects/${projectId}`);
+    return { message: `Success: Initialized ${createdTaskIds.length} tasks.` };
+  } catch (error) {
+    console.error("BULK_CREATE_TASKS_ERROR", error);
+    return { message: "Error: Unexpected error during bulk task initialization." };
   }
 }

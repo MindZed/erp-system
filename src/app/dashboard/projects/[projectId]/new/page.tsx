@@ -1,7 +1,7 @@
 // src/app/dashboard/projects/[projectId]/new/page.tsx
 
 import prisma from "@/lib/prisma";
-import TaskForm from "../components/TaskForm";
+import TaskCreateModeSwitcher from "../components/TaskCreateModeSwitcher";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
@@ -16,6 +16,10 @@ export const metadata = {
 export default async function NewTaskPage(props: any) {
   const params = await Promise.resolve(props.params);
   const { projectId } = params;
+
+  const resolvedSearchParams = await Promise.resolve(props.searchParams ?? {});
+  const modeParam = typeof resolvedSearchParams?.mode === "string" ? resolvedSearchParams.mode : undefined;
+  const initialMode = modeParam === "bulk" ? "bulk" : "single";
 
   const session = await auth();
   const userRole = (session?.user as any)?.role as UserRole;
@@ -35,6 +39,7 @@ export default async function NewTaskPage(props: any) {
       id: true,
       name: true,
       managerId: true,
+      startDate: true,
       endDate: true, // ✅ FETCHED PROJECT DEADLINE
     },
   });
@@ -84,15 +89,15 @@ export default async function NewTaskPage(props: any) {
           </div>
         </header>
 
-        <div className="bg-zGrey-1 w-full p-8 md:p-10 rounded-3xl border border-zGrey-2 shadow-2xl relative overflow-hidden">
-          <TaskForm
-            projectId={project.id}
-            projectName={project.name}
-            assignees={assignees}
-            currentUserId={currentUserId}
-            projectEndDate={project.endDate} // ✅ PASSED TO FORM
-          />
-        </div>
+        <TaskCreateModeSwitcher
+          projectId={project.id}
+          projectName={project.name}
+          assignees={assignees}
+          currentUserId={currentUserId}
+          projectStartDate={project.startDate}
+          projectEndDate={project.endDate}
+          initialMode={initialMode}
+        />
       </div>
     </div>
   );

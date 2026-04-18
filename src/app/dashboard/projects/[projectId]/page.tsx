@@ -9,6 +9,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import React from "react";
 import TaskRowClient from "./components/TaskRowClient";
+import ProjectGanttChart from "./components/ProjectGanttChart";
 
 type Props = {
   params?: Promise<{ projectId?: string }>;
@@ -135,6 +136,8 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
     );
   }
 
+  const canManageTasks = isManagerOrAdmin && !project.isArchived;
+
   // Employee sees only their tasks or subtasks
   const employeeTasks =
     userRole === UserRole.EMPLOYEE
@@ -206,10 +209,11 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
         </div>
       </header>
 
+
       {/* ========================================= */}
       {/* --- PROJECT OVERVIEW MASTER PANEL --- */}
       {/* ========================================= */}
-      <div className="bg-zGrey-1 border border-zGrey-2 p-6 md:p-8 rounded-3xl shadow-2xl mb-10">
+      <div className="bg-zGrey-1/50 border border-zGrey-2 p-6 md:p-7 rounded-3xl shadow-xl mb-10">
 
         {/* Panel Header */}
         <div className="mb-6 flex items-center gap-3">
@@ -217,44 +221,50 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
         </div>
 
         {/* --- STATS ROW --- */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <div className="bg-zBlack border border-zGrey-2 p-6 rounded-2xl shadow-inner flex flex-col justify-center hover:border-zGrey-3 transition-colors">
-            <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest block mb-1 font-mono">Lead / Manager</span>
-            <p className="text-lg font-black text-white truncate uppercase tracking-wide">{project.manager?.name ?? "N/A"}</p>
-          </div>
+        <div className="flex flex-col md:flex-row bg-zBlack/30 border border-zGrey-2 rounded-xl mb-6 divide-y md:divide-y-0 md:divide-x divide-zGrey-2/50 overflow-hidden">
+  
+  {/* Lead / Manager */}
+  <div className="flex-1 py-3 px-5 hover:bg-zGrey-1/40 transition-colors flex flex-col justify-center">
+    <span className="text-[10px] text-zGrey-3 font-semibold uppercase tracking-wider mb-0.5">Lead / Manager</span>
+    <span className="text-sm font-bold text-white truncate">{project.manager?.name ?? "N/A"}</span>
+  </div>
 
-          <div className="bg-zBlack border border-zGrey-2 p-6 rounded-2xl shadow-inner flex flex-col justify-center hover:border-zGrey-3 transition-colors">
-            <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest block mb-1 font-mono">Priority</span>
-            <p className={`text-lg font-black uppercase tracking-widest ${priorityColors[project.priority]}`}>
-              {project.priority}
-            </p>
-          </div>
+  {/* Priority */}
+  <div className="flex-1 py-3 px-5 hover:bg-zGrey-1/40 transition-colors flex flex-col justify-center">
+    <span className="text-[10px] text-zGrey-3 font-semibold uppercase tracking-wider mb-0.5">Priority</span>
+    <span className={`text-sm font-bold tracking-wide ${priorityColors[project.priority]}`}>
+      {project.priority}
+    </span>
+  </div>
 
-          <div className="bg-zBlack border border-zGrey-2 p-6 rounded-2xl shadow-inner flex flex-col justify-center hover:border-zGrey-3 transition-colors">
-            <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest block mb-1 font-mono">Timeline</span>
-            <div className="flex items-center gap-2 text-sm font-bold text-white uppercase tracking-wider">
-              <span>{project.startDate ? new Date(project.startDate).toLocaleDateString("en-GB") : "--"}</span>
-              <span className="text-primaryRed text-xs">TO</span>
-              <span>{project.endDate ? new Date(project.endDate).toLocaleDateString("en-GB") : "TBD"}</span>
-            </div>
-          </div>
+  {/* Timeline */}
+  <div className="flex-1 py-3 px-5 hover:bg-zGrey-1/40 transition-colors flex flex-col justify-center">
+    <span className="text-[10px] text-zGrey-3 font-semibold uppercase tracking-wider mb-0.5">Timeline</span>
+    <div className="flex items-center gap-1.5 text-sm font-bold text-white">
+      <span>{project.startDate ? new Date(project.startDate).toLocaleDateString("en-GB") : "--"}</span>
+      <span className="text-zGrey-3 font-normal text-xs">→</span>
+      <span>{project.endDate ? new Date(project.endDate).toLocaleDateString("en-GB") : "TBD"}</span>
+    </div>
+  </div>
 
-          <div className="bg-zBlack border border-zGrey-2 p-6 rounded-2xl shadow-inner flex flex-col justify-center group hover:border-zGrey-3 transition-colors">
-            <div className="flex justify-between items-end mb-2">
-              <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest font-mono">Progress</span>
-              <span className="text-lg font-black text-white">{project.progress ?? 0}<span className="text-xs text-zGrey-3">%</span></span>
-            </div>
-            <div className="w-full bg-zGrey-1 border border-zGrey-2 rounded-full h-2 overflow-hidden">
-              <div
-                className="bg-primaryRed h-full transition-all duration-1000"
-                style={{ width: `${project.progress ?? 0}%` }}
-              ></div>
-            </div>
-          </div>
-        </div>
+  {/* Progress */}
+  <div className="flex-1 py-3 px-5 hover:bg-zGrey-1/40 transition-colors flex flex-col justify-center">
+    <div className="flex justify-between items-end mb-1.5">
+      <span className="text-[10px] text-zGrey-3 font-semibold uppercase tracking-wider">Progress</span>
+      <span className="text-xs font-bold text-white">{project.progress ?? 0}%</span>
+    </div>
+    <div className="w-full bg-zGrey-1 border border-zGrey-2/50 rounded-full h-1.5 overflow-hidden">
+      <div
+        className="bg-primaryRed h-full transition-all duration-1000 ease-out"
+        style={{ width: `${project.progress ?? 0}%` }}
+      />
+    </div>
+  </div>
+  
+</div>
 
         {/* --- DESCRIPTION BLOCK --- */}
-        <div className="bg-zBlack border border-zGrey-2 p-6 rounded-2xl shadow-inner">
+        <div className="bg-zBlack/40 border border-zGrey-2 p-6 rounded-2xl">
           <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest block mb-3 font-mono">Objective Brief</span>
           <p className="text-sm text-gray-300 leading-relaxed font-medium">
             {project.description || <span className="italic opacity-50">No objective brief provided.</span>}
@@ -268,6 +278,14 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
           )}
         </div>
 
+      </div>
+      {/* --- TIMELINE (GANTT) --- */}
+      <div className="mt-8 mb-10">
+        <ProjectGanttChart
+          tasks={displayedTasks}
+          projectStartDate={project.startDate}
+          projectEndDate={project.endDate}
+        />
       </div>
 
       <ProjectNotificationBar status={status} name={name} message={message} action={action} />
@@ -284,13 +302,22 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
         </div>
 
         {/* ✅ DISABLE NEW TASK BUTTON IF ARCHIVED */}
-        {isManagerOrAdmin && !project.isArchived && (
-          <Link
-            href={`/dashboard/projects/${project.id}/new`}
-            className="bg-zBlack border border-zGrey-2 text-[10px] font-black uppercase tracking-widest text-white py-3 px-5 rounded-xl hover:border-primaryRed hover:text-primaryRed transition-all flex items-center gap-2"
-          >
-            <BasilAdd className="h-4 w-4" /> Initialize Task
-          </Link>
+        {canManageTasks && (
+          <div className="flex items-center gap-3">
+            <Link
+              href={`/dashboard/projects/${project.id}/new`}
+              className="bg-zBlack border border-zGrey-2 text-[10px] font-black uppercase tracking-widest text-white py-3 px-5 rounded-xl hover:border-primaryRed hover:text-primaryRed transition-all flex items-center gap-2"
+            >
+              <BasilAdd className="h-4 w-4" /> Initialize Task
+            </Link>
+
+            <Link
+              href={`/dashboard/projects/${project.id}/new?mode=bulk`}
+              className="bg-zBlack border border-zGrey-2 text-[10px] font-black uppercase tracking-widest text-white py-3 px-5 rounded-xl hover:border-primaryRed hover:text-primaryRed transition-all"
+            >
+              Bulk Initialize
+            </Link>
+          </div>
         )}
       </div>
 
