@@ -75,7 +75,7 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
     URGENT: "border-primaryRed text-primaryRed bg-primaryRed/10 shadow-[0_0_8px_rgba(237,28,36,0.2)]",
   };
 
-  const filterLabelClass = "inline-flex gap-2 text-[9px] text-zGrey-3 font-black uppercase tracking-widest italic text-right min-w-[70px]";
+  const filterLabelClass = "inline-flex gap-2 text-xs text-zGrey-3 font-black uppercase tracking-widest italic text-right min-w-[70px]";
 
   return (
     <div className="p-8 text-white bg-zBlack min-h-screen">
@@ -114,10 +114,10 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
       </div>
 
       {/* --- HORIZONTAL FILTER SECTION --- */}
-      <div className="flex flex-col lg:flex-row gap-8 mb-10 bg-zGrey-1/20 p-6 rounded-[2.5rem] border border-zGrey-2/50 items-center justify-between">
+      <div className="flex flex-col gap-8 mb-10 bg-zGrey-1/20 p-6 rounded-xl border border-zGrey-2/50 justify-between">
 
         {/* LEFT: SEARCH BAR */}
-        <div className="w-full lg:w-[600px] shrink-0">
+        <div className="w-full h-12 shrink-0">
           <MindzedTableControls
             placeholder="Search projects..."
             filterKey="priority"
@@ -128,9 +128,9 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
         </div>
 
         {/* RIGHT: FILTERS */}
-        <div className="flex-1 flex flex-col gap-4 w-full items-end">
-          <div className="flex items-center gap-4">
-            <span className={filterLabelClass}>Priority</span>
+        <div className="flex flex-row gap-8 w-full items-end">
+          <div className="flex text-sm items-center gap-1">
+            <span className={`${filterLabelClass}`}>Priority</span>
             <MindzedTableControls
               filterKey="priority"
               hideSearch={true}

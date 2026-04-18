@@ -66,18 +66,18 @@ export default async function NewTaskPage(props: any) {
         <header className="mb-10 flex flex-col items-start gap-2">
           <Link
             href={`/dashboard/projects/${projectId}`}
-            className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest mb-6 group w-fit"
+            className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest group w-fit"
           >
             <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" />
-            Back to Mission Parameters
+            Back to project
           </Link>
 
           <h1 className="text-4xl md:text-5xl font-black uppercase text-white leading-[0.9] tracking-tight">
             Initialize <span className="text-primaryRed">Task</span>
           </h1>
           
-          <div className="flex items-center gap-3 mt-4">
-            <span className="h-[2px] w-8 bg-primaryRed" />
+          <div className="flex items-center gap-3 mt-1">
+            <span className="h-0.5 w-8 bg-primaryRed" />
             <p className="text-zGrey-3 text-[11px] font-black uppercase tracking-[0.2em]">
               Target Operation <span className="text-white italic ml-1">{project.name}</span>
             </p>

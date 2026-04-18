@@ -153,7 +153,7 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
       {/* ✅ DYNAMIC BACK BUTTON */}
       <Link
         href={project.isArchived ? "/dashboard/projects/archive" : "/dashboard/projects"}
-        className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest mb-8 group w-fit"
+        className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest mb-2 group w-fit"
       >
         <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" />
         {project.isArchived ? "Back to Archives" : "Back to Directory"}
@@ -181,17 +181,17 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
       )}
 
       {/* --- HEADER --- */}
-      <header className="mb-10 flex flex-col md:flex-row justify-between items-start gap-6">
+      <header className="mb-4 flex flex-col md:flex-row justify-between items-start gap-6">
         <div>
           <h1 className="text-4xl md:text-5xl font-black uppercase text-white leading-[0.9] tracking-tight">
             {project.name}
           </h1>
           <div className="flex items-center gap-3 mt-4">
-            <span className="h-[2px] w-8 bg-primaryRed" />
+            <span className="h-0.5 w-8 bg-primaryRed" />
             <p className="text-zGrey-3 text-[11px] font-black uppercase tracking-[0.2em]">
               Client <span className="text-white italic ml-1">{project.client?.name ?? "Unknown"}</span>
             </p>
-            <span className="h-[2px] w-4 bg-zGrey-2" />
+            <span className="h-0.5 w-4 bg-zGrey-2" />
             <p className="text-zGrey-3 text-[11px] font-black uppercase tracking-[0.2em]">
               PID <span className="text-white font-mono ml-1">{project.id.slice(-6)}</span>
             </p>
@@ -213,7 +213,7 @@ export default async function ProjectDetailPage({ params, searchParams }: Props)
 
         {/* Panel Header */}
         <div className="mb-6 flex items-center gap-3">
-          <h2 className="text-[10px] text-zGrey-3 font-black uppercase tracking-[0.2em]">Mission Overview</h2>
+          <h2 className="text-[10px] text-zGrey-3 font-black uppercase tracking-[0.2em]">Project Overview</h2>
         </div>
 
         {/* --- STATS ROW --- */}
