@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import * as echarts from "echarts";
 import type { TaskStatus } from "@prisma/client";
 
@@ -17,6 +17,8 @@ interface ProjectGanttChartProps {
   projectStartDate?: Date | string | null;
   projectEndDate?: Date | string | null;
 }
+
+const TODAY_TIMESTAMP = Date.now();
 
 function toTime(value: Date | string | null | undefined): number | null {
   if (!value) return null;
@@ -40,7 +42,6 @@ function formatDate(value: number): string {
 export default function ProjectGanttChart({ tasks, projectStartDate, projectEndDate }: ProjectGanttChartProps) {
   const elRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
-  const [todayTimestamp, setTodayTimestamp] = useState<number | null>(null);
 
   const theme = useMemo(() => {
     if (typeof window === "undefined") {
@@ -92,10 +93,6 @@ export default function ProjectGanttChart({ tasks, projectStartDate, projectEndD
     rows.sort((a, b) => a.start - b.start || a.end - b.end || a.name.localeCompare(b.name));
     return rows;
   }, [tasks]);
-
-  useEffect(() => {
-    setTodayTimestamp(Date.now());
-  }, []);
 
   const option = useMemo((): echarts.EChartsOption | null => {
     if (datedTasks.length === 0) return null;
@@ -280,7 +277,7 @@ export default function ProjectGanttChart({ tasks, projectStartDate, projectEndD
           },
           markLine: {
             symbol: ["none", "none"],
-            data: todayTimestamp ? [{ xAxis: todayTimestamp }] : [],
+            data: [{ xAxis: TODAY_TIMESTAMP }],
             label: {
               show: true,
               formatter: "Today",
@@ -302,7 +299,7 @@ export default function ProjectGanttChart({ tasks, projectStartDate, projectEndD
         } as any,
       ],
     };
-  }, [datedTasks, projectStartDate, projectEndDate, theme, todayTimestamp]);
+  }, [datedTasks, projectStartDate, projectEndDate, theme]);
 
   useEffect(() => {
     if (!elRef.current) return;
