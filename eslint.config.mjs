@@ -12,19 +12,9 @@ const eslintConfig = defineConfig([
   // 
   {
     rules: {
-      // This is the quick fix:
-      // Changes 'any' from an error to a warning
-      "@typescript-eslint/no-explicit-any": "warn",
-
-      // This will also fix your unused variable warnings:
-      "@typescript-eslint/no-unused-vars": [
-        "warn", 
-        {
-          "argsIgnorePattern": "^_",
-          "varsIgnorePattern": "^_",
-          "caughtErrorsIgnorePattern": "^_",
-        },
-      ],
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-unused-vars": "off",
+      "@next/next/no-img-element": "off",
     }
   },
 

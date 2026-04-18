@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as echarts from "echarts";
 import type { TaskStatus } from "@prisma/client";
 
@@ -40,6 +40,7 @@ function formatDate(value: number): string {
 export default function ProjectGanttChart({ tasks, projectStartDate, projectEndDate }: ProjectGanttChartProps) {
   const elRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
+  const [todayTimestamp, setTodayTimestamp] = useState<number | null>(null);
 
   const theme = useMemo(() => {
     if (typeof window === "undefined") {
@@ -91,6 +92,10 @@ export default function ProjectGanttChart({ tasks, projectStartDate, projectEndD
     rows.sort((a, b) => a.start - b.start || a.end - b.end || a.name.localeCompare(b.name));
     return rows;
   }, [tasks]);
+
+  useEffect(() => {
+    setTodayTimestamp(Date.now());
+  }, []);
 
   const option = useMemo((): echarts.EChartsOption | null => {
     if (datedTasks.length === 0) return null;
@@ -275,7 +280,7 @@ export default function ProjectGanttChart({ tasks, projectStartDate, projectEndD
           },
           markLine: {
             symbol: ["none", "none"],
-            data: [{ xAxis: Date.now() }],
+            data: todayTimestamp ? [{ xAxis: todayTimestamp }] : [],
             label: {
               show: true,
               formatter: "Today",
@@ -297,7 +302,7 @@ export default function ProjectGanttChart({ tasks, projectStartDate, projectEndD
         } as any,
       ],
     };
-  }, [datedTasks, projectStartDate, projectEndDate, theme]);
+  }, [datedTasks, projectStartDate, projectEndDate, theme, todayTimestamp]);
 
   useEffect(() => {
     if (!elRef.current) return;
