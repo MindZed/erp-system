@@ -10,8 +10,8 @@ interface TaskFormProps {
   projectName: string;
   assignees: { id: string; name: string; role: string }[];
   currentUserId: string;
-  projectStartDate?: Date | null; 
-  projectEndDate?: Date | null; 
+  projectStartDate?: Date | null;
+  projectEndDate?: Date | null;
 
   initialTask?: {
     id: string;
@@ -43,6 +43,7 @@ export default function TaskForm({
     : createTask.bind(null, projectId);
 
   const [state, dispatch] = useActionState(actionHandler, initialState);
+  const today = new Date().toISOString().split("T")[0];
 
   useEffect(() => {
     if (state.message) {
@@ -52,8 +53,12 @@ export default function TaskForm({
   }, [state.message]);
 
   // ✅ FORMAT BOTH LIMITS FOR HTML
-  const minProjectDate = projectStartDate ? new Date(projectStartDate).toISOString().split('T')[0] : undefined;
-  const maxProjectDate = projectEndDate ? new Date(projectEndDate).toISOString().split('T')[0] : undefined;
+  const minProjectDate = projectStartDate
+    ? new Date(projectStartDate).toISOString().split("T")[0]
+    : undefined;
+  const maxProjectDate = projectEndDate
+    ? new Date(projectEndDate).toISOString().split("T")[0]
+    : undefined;
 
   return (
     <form action={dispatch} className="space-y-6 w-full">
@@ -62,11 +67,11 @@ export default function TaskForm({
           {isEdit ? "Reconfigure Task" : "Task Initialization"}
         </h2>
         <div className="flex items-center gap-3 mt-3">
-          <span className="h-[2px] w-6 bg-primaryRed rounded-full"></span>
+          <span className="h-0.5 w-6 bg-primaryRed rounded-full"></span>
           <p className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">
             Operation: <span className="text-white italic">{projectName}</span>
           </p>
-          <span className="h-[2px] w-6 bg-primaryRed rounded-full"></span>
+          <span className="h-0.5 w-6 bg-primaryRed rounded-full"></span>
         </div>
       </div>
 
@@ -122,13 +127,19 @@ export default function TaskForm({
           style={{ colorScheme: "dark" }}
         >
           {assignees.map((user) => (
-            <option key={user.id} value={user.id} className="p-2 mb-1 rounded hover:bg-primaryRed/20 uppercase text-xs font-bold tracking-wider">
+            <option
+              key={user.id}
+              value={user.id}
+              className="p-2 mb-1 rounded hover:bg-primaryRed/20 uppercase text-xs font-bold tracking-wider"
+            >
               {user.name} ({user.role})
             </option>
           ))}
         </select>
         <p className="text-[9px] text-zGrey-3 font-bold uppercase tracking-widest mt-2">
-          Hold <span className="text-white">CTRL</span> (Windows) or <span className="text-white">CMD</span> (Mac) to select multiple operators.
+          Hold <span className="text-white">CTRL</span> (Windows) or{" "}
+          <span className="text-white">CMD</span> (Mac) to select multiple
+          operators.
         </p>
       </div>
 
@@ -140,9 +151,11 @@ export default function TaskForm({
           <input
             type="date"
             name="startDate"
-            min={minProjectDate} // ⬅️ FLOOR
-            max={maxProjectDate} // ⬅️ CEILING
-            defaultValue={initialTask?.startDate ? new Date(initialTask.startDate).toISOString().split('T')[0] : ""}
+            defaultValue={
+              initialTask?.startDate
+                ? new Date(initialTask.startDate).toISOString().split("T")[0]
+                : ""
+            }
             className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm"
             style={{ colorScheme: "dark" }}
           />
@@ -154,19 +167,29 @@ export default function TaskForm({
           <input
             type="date"
             name="endDate"
-            min={minProjectDate} // ⬅️ FLOOR
-            max={maxProjectDate} // ⬅️ CEILING
-            defaultValue={initialTask?.endDate ? new Date(initialTask.endDate).toISOString().split('T')[0] : ""}
+            min={today} // ⬅️ restrict past dates
+            defaultValue={
+              initialTask?.endDate
+                ? new Date(initialTask.endDate).toISOString().split("T")[0]
+                : ""
+            }
             className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm"
             style={{ colorScheme: "dark" }}
           />
         </div>
       </div>
-      
+
       {/* ℹ️ DATE BOUNDS HELPER TEXT */}
       {(minProjectDate || maxProjectDate) && (
         <p className="text-[9px] text-primaryRed font-bold uppercase tracking-widest mt-2 text-center">
-          Valid Operation Window: {minProjectDate ? new Date(minProjectDate).toLocaleDateString("en-GB") : "Any"} TO {maxProjectDate ? new Date(maxProjectDate).toLocaleDateString("en-GB") : "Any"}
+          Valid Operation Window:{" "}
+          {minProjectDate
+            ? new Date(minProjectDate).toLocaleDateString("en-GB")
+            : "Any"}{" "}
+          TO{" "}
+          {maxProjectDate
+            ? new Date(maxProjectDate).toLocaleDateString("en-GB")
+            : "Any"}
         </p>
       )}
 
@@ -185,7 +208,7 @@ export default function TaskForm({
             >
               {Object.values(TaskStatus).map((status) => (
                 <option key={status} value={status}>
-                  {status.replace('_', ' ')}
+                  {status.replace("_", " ")}
                 </option>
               ))}
             </select>

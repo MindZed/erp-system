@@ -66,7 +66,7 @@ export default function MindzedTableControls({
   }
 
   return (
-    <div className={`flex items-center w-full gap-6 ${hideSearch ? "justify-start" : "justify-between"}`}>
+    <div className={`flex flex-col gap-6 ${hideSearch ? "justify-start" : "justify-between"}`}>
       {/* SEARCH BAR */}
       {!hideSearch && (
         <div className={`relative group shrink-0 ${searchWidth}`}>
@@ -92,7 +92,7 @@ export default function MindzedTableControls({
           <>
             <button
               onClick={() => handleFilter("ALL")}
-              className={`px-5 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all border cursor-pointer ${
+              className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all border cursor-pointer ${
                 currentFilter === "ALL"
                   ? "bg-white text-zBlack border-white shadow-lg"
                   : "bg-zGrey-1 text-zGrey-3 border-zGrey-2 hover:border-white"
@@ -104,7 +104,7 @@ export default function MindzedTableControls({
               <button
                 key={opt.value}
                 onClick={() => handleFilter(opt.value)}
-                className={`px-5 py-2.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all border cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all border cursor-pointer ${
                   currentFilter === opt.value
                     ? `${opt.colorClass} text-white border-transparent shadow-lg shadow-current/20`
                     : "bg-zGrey-1 text-zGrey-3 border-zGrey-2 hover:border-zGrey-3"
@@ -120,9 +120,9 @@ export default function MindzedTableControls({
         {showReset && hasAnyActiveFilter && (
           <button
             onClick={clearAllFilters}
-            className="ml-4 flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-primaryRed hover:text-white transition-all group/reset cursor-pointer relative z-50 py-2"
+            className="mt-8 flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-primaryRed hover:text-white transition-all group/reset cursor-pointer relative z-50 py-2"
           >
-            <BasilRefreshOutline className="h-4 w-4 group-hover/reset:rotate-[360deg] transition-transform duration-700 ease-in-out" />
+            <BasilRefreshOutline className="h-4 w-4 group-hover/reset:rotate-360 transition-transform duration-700 ease-in-out" />
             Reset
           </button>
         )}
