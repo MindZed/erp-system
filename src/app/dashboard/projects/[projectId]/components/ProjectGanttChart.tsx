@@ -40,7 +40,7 @@ function formatDate(value: number): string {
 export default function ProjectGanttChart({ tasks, projectStartDate, projectEndDate }: ProjectGanttChartProps) {
   const elRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
-  const [todayTimestamp] = useState(() => Date.now());
+  const [mountTimestamp] = useState(() => Date.now());
 
   const theme = useMemo(() => {
     if (typeof window === "undefined") {
@@ -276,7 +276,7 @@ export default function ProjectGanttChart({ tasks, projectStartDate, projectEndD
           },
           markLine: {
             symbol: ["none", "none"],
-            data: [{ xAxis: todayTimestamp }],
+            data: [{ xAxis: mountTimestamp }],
             label: {
               show: true,
               formatter: "Today",
@@ -298,7 +298,7 @@ export default function ProjectGanttChart({ tasks, projectStartDate, projectEndD
         } as any,
       ],
     };
-  }, [datedTasks, projectStartDate, projectEndDate, theme, todayTimestamp]);
+  }, [datedTasks, projectStartDate, projectEndDate, theme, mountTimestamp]);
 
   useEffect(() => {
     if (!elRef.current) return;
