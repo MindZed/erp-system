@@ -7,7 +7,7 @@ import bcrypt from 'bcryptjs';
 import { UserRole } from '@prisma/client';
 import { redirect } from 'next/navigation';
 import { auth, signOut } from "@/auth";
-import { recordAudit } from "@/lib/audit"; 
+import { recordAudit } from "@/lib/audit";
 import { sendOnboardingEmail } from "@/lib/mail"; // ✅ IMPORT NEW MAILER
 
 // --- Types ---
@@ -40,7 +40,7 @@ const checkAuth = async () => {
         `User attempted unauthorized access to ADMIN User Management sector.`
       );
     }
-    
+
     redirect("/unauthorized");
   }
 
@@ -92,7 +92,7 @@ export async function createUser(
     // ✅ 4. DISPATCH ONBOARDING EMAIL
     // We pass the raw 'password' variable here so the user sees the actual text
     const mailResult = await sendOnboardingEmail(email.trim(), name.trim(), password);
-    
+
     if (!mailResult.success) {
       console.warn(`User ${email} created, but onboarding email failed to send.`);
       return {
@@ -107,7 +107,7 @@ export async function createUser(
     };
   } catch (error) {
     if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) throw error;
-    
+
     console.error("CREATE_USER_ERROR", error);
     if (error && typeof error === "object" && "code" in error && error.code === "P2002") {
       return { message: "Error: A user with this email already exists.", isSuccess: false };
@@ -124,7 +124,7 @@ export async function updateUser(
   prevState: UserFormState,
   formData: FormData
 ): Promise<UserFormState> {
-  
+
   try {
     const currentAdmin = await checkAuth();
 
@@ -157,11 +157,11 @@ export async function updateUser(
   } catch (error) {
     if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) throw error;
     console.error("UPDATE_USER_ERROR", error);
-    
-    const errMsg = (error && typeof error === "object" && "code" in error && error.code === "P2002") 
-      ? "User already exists." 
+
+    const errMsg = (error && typeof error === "object" && "code" in error && error.code === "P2002")
+      ? "User already exists."
       : "Update failed.";
-    
+
     redirect(`/dashboard/admin/users?status=error&message=${encodeURIComponent(errMsg)}`);
   }
 }
@@ -175,29 +175,35 @@ export async function deleteUser(userId: string): Promise<DeleteActionResult> {
     const currentAdmin = await checkAuth();
 
     if (!userId) {
-       redirect(`/dashboard/admin/users?status=error&message=${encodeURIComponent("Missing User ID.")}`);
+      redirect(`/dashboard/admin/users?status=error&message=${encodeURIComponent("Missing User ID.")}`);
     }
 
     const isSelfDeletion = currentAdmin.id === userId;
 
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { name: true, email: true },
+      select: { name: true, email: true, role: true },
     });
-    
+
     if (!user) return { success: false, message: "User not found" };
 
+    // 🛡️ SECURITY FIX: Prevent admins from deleting other admins
+    if (user.role === UserRole.ADMIN && currentAdmin.id !== userId) {
+      return { success: false, message: "Security Breach: You cannot delete another Administrator!" };
+    }
+
     await prisma.$transaction(async (tx) => {
+
       await tx.auditLog.updateMany({
         where: { userId: userId },
-        data: { userId: null } 
+        data: { userId: null }
       });
 
       await recordAudit(
         currentAdmin.id,
         currentAdmin.role,
         "USER_DELETE",
-        userId, 
+        userId,
         `DELETED: User "${user.name}" (${user.email}). ${isSelfDeletion ? "Self-deletion performed." : ""}`
       );
 
