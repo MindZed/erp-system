@@ -70,31 +70,31 @@ export default function Sidebar({ userRole }: SidebarProps) {
   const getLinkStyles = (href: string) => {
     const isActive = pathname === href;
     return isActive 
-      ? "bg-primaryRed text-white shadow-lg shadow-primaryRed/20" 
-      : "text-gray-400 hover:text-white hover:bg-zGrey-2";
+      ? "bg-red-500 text-white shadow-lg shadow-red-500/20" 
+      : "text-gray-400 hover:text-white hover:bg-white/10";
   };
 
   return (
     <>
       <button 
         onClick={() => setIsOpen(true)}
-        className="border-2 rounded-3xl px-3 mr-5 border-zGrey-2 hover:bg-zGrey-2 transition-all duration-200 group"
+        className="border-2 rounded-3xl px-3 mr-5 border-white/10 hover:bg-white/10 transition-all duration-200 group"
       >
-        <JamMenu className="h-7 text-zGrey-3 group-hover:text-white transition-colors" />
+        <JamMenu className="h-7 text-white/40 group-hover:text-white transition-colors" />
       </button>
 
       {isOpen && (
         <div 
-          className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[99]" 
+          className="fixed inset-0 bg-black/60 backdrop-blur-md z-[99]" 
           onClick={() => setIsOpen(false)}
         />
       )}
 
-      <div className={`fixed top-0 left-0 h-full w-72 bg-zGrey-1 border-r border-zGrey-2 z-[100] transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <div className={`fixed top-0 left-0 h-full w-72 bg-white/5 border-r border-white/10 z-[100] transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="p-6 flex flex-col h-full">
           
           {/* LOGO */}
-          <div className="flex items-center gap-3 mb-10 pb-6 border-b border-zGrey-2">
+          <div className="flex items-center gap-3 mb-10 pb-6 border-b border-white/10">
             <MindzedSvg className="h-8" />
             <div className="flex flex-col">
               <span className="text-white font-black tracking-tighter leading-none tracking-wide uppercase">MINDZED</span>
@@ -123,8 +123,8 @@ export default function Sidebar({ userRole }: SidebarProps) {
           </nav>
 
           {/* IDENTITY & ACCOUNT SECTION */}
-          <div className="mt-auto pt-6 border-t border-zGrey-2">
-            <p className="text-[9px] font-black uppercase tracking-[0.3em] text-zGrey-3 italic mb-4 ml-2">
+          <div className="mt-auto pt-6 border-t border-white/10">
+            <p className="text-[9px] font-black uppercase tracking-[0.3em] text-white/40 italic mb-4 ml-2">
               Identity System
             </p>
             
@@ -138,7 +138,7 @@ export default function Sidebar({ userRole }: SidebarProps) {
             </Link>
 
             <div className="mt-6 text-center">
-              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-zGrey-3 italic">
+              <p className="text-[9px] font-black uppercase tracking-[0.3em] text-white/40 italic">
                 Authorized Access Only
               </p>
             </div>

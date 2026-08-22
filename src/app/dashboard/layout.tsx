@@ -22,7 +22,7 @@ export default async function DashboardLayout({
 
   // 2. Dashboard Structure
   return (
-    <div className="flex min-h-screen text-white">
+    <div className="flex min-h-screen text-white bg-[#0a0a0a] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#1a1a1a] via-[#0a0a0a] to-black">
       
       {/* 4. Main Content Area */}
       <div className="flex flex-col flex-1">

@@ -35,7 +35,7 @@ export default async function NewProjectPage() {
   }
 
   return (
-    <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center">
+    <div className="p-8 bg-transparent min-h-screen text-white flex flex-col items-center selection:bg-red-500/30">
       <div className="w-full max-w-4xl mt-4">
           <ProjectFormClientWrapper
             clients={clients}
@@ -45,7 +45,7 @@ export default async function NewProjectPage() {
       </div>
 
       <div className="mt-16 text-center opacity-70 pb-10">
-        <p className="text-[10px] font-black uppercase tracking-[0.5em] text-zGrey-3">
+        <p className="text-[10px] font-black uppercase tracking-[0.5em] text-white/40">
           MindZed Enterprise Architecture • Project Module v2.0
         </p>
       </div>

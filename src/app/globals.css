@@ -33,13 +33,13 @@ body {
 
 /* Inverts the calendar icon in dark inputs */
 input[type="date"]::-webkit-calendar-picker-indicator {
-    filter: invert(1);
-    cursor: pointer;
+  filter: invert(1);
+  cursor: pointer;
 }
 
 /* Force the calendar popup to use dark theme colors */
 input[type="date"] {
-    color-scheme: dark;
+  color-scheme: dark;
 }
 
 /* Remove default password toggle in Edge/Chrome */
@@ -54,4 +54,32 @@ input::-ms-clear {
 
 .eye-transition:active {
   transform: scale(0.8);
+}
+
+/* Universal Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Hide scrollbar when not hovered on the body, 
+   but it's tricky to do globally via pure CSS without JS. 
+   We will keep it slim and transparent by default. */
+html,
+body {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
 }

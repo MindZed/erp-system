@@ -1,8 +1,5 @@
-// src/app/dashboard/projects/[projectId]/[taskId]/components/KanbanBoard.tsx
-
 "use client";
 
-// ✅ ADDED useCallback to imports
 import { useState, useEffect, useTransition, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea/dnd";
@@ -38,7 +35,6 @@ export default function KanbanBoard({ taskId, projectId, initialSubtasks }: Kanb
   const [isPending, startTransition] = useTransition();
   const [isMounted, setIsMounted] = useState(false);
 
-  // ✅ FIX 1: Removed `as any` and provided a strict initial shape
   const [columns, setColumns] = useState<Record<TaskStatus, Subtask[]>>({
     PENDING: [],
     IN_PROGRESS: [],
@@ -52,7 +48,6 @@ export default function KanbanBoard({ taskId, projectId, initialSubtasks }: Kanb
     unsavedChangesRef.current = unsavedChanges;
   }, [unsavedChanges]);
 
-  // ✅ FIX 2: Wrapped resetBoard in useCallback and moved it ABOVE the useEffect
   const resetBoard = useCallback(() => {
     const initialCols: Record<TaskStatus, Subtask[]> = {
       PENDING: [],
@@ -69,9 +64,8 @@ export default function KanbanBoard({ taskId, projectId, initialSubtasks }: Kanb
 
     setColumns(initialCols);
     setUnsavedChanges({});
-  }, [initialSubtasks]); // Depends on initialSubtasks from props
+  }, [initialSubtasks]);
 
-  // 1. HYDRATION FIX (Runs once on mount, deferred to satisfy React 19)
   useEffect(() => {
     const timer = setTimeout(() => {
       setIsMounted(true);
@@ -79,17 +73,13 @@ export default function KanbanBoard({ taskId, projectId, initialSubtasks }: Kanb
     return () => clearTimeout(timer);
   }, []);
 
-  // 2. DATA SYNC (Updates local state when server props change)
   useEffect(() => {
-    // Pushing the state update to the next tick prevents the React "Cascading Render" warning
     const timer = setTimeout(() => {
       resetBoard();
     }, 0);
-
     return () => clearTimeout(timer);
   }, [resetBoard]);
 
-  // AUTO-REFRESH LISTENER (Pusher)
   useEffect(() => {
     const channel = pusherClient.subscribe(`task-${taskId}`);
 
@@ -107,10 +97,9 @@ export default function KanbanBoard({ taskId, projectId, initialSubtasks }: Kanb
   }, [taskId, router]);
 
   if (!isMounted) {
-    return <div className="p-10 text-center text-zGrey-3 font-mono animate-pulse">INITIALIZING TACTICAL BOARD...</div>;
+    return <div className="p-10 text-center text-white/40 font-mono animate-pulse">INITIALIZING TACTICAL BOARD...</div>;
   }
 
-  // DRAG AND DROP MATH
   const onDragEnd = (result: DropResult) => {
     const { source, destination, draggableId } = result;
 
@@ -169,15 +158,14 @@ export default function KanbanBoard({ taskId, projectId, initialSubtasks }: Kanb
   return (
     <div className="relative pb-20">
 
-      {/* MANUAL SYNC BUTTON */}
-      <div className="flex justify-end mb-4">
+      <div className="flex justify-end mb-6">
         <button
           onClick={() => startTransition(() => router.refresh())}
           disabled={isPending || pendingMovesCount > 0}
-          className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-zGrey-3 hover:text-white transition-colors disabled:opacity-50"
+          className="flex items-center gap-2 text-[9px] font-black uppercase tracking-widest text-white/40 hover:text-white transition-colors disabled:opacity-50"
           title="Sync with Server"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className={`w-3.5 h-3.5 ${isPending ? 'animate-spin text-primaryRed' : ''}`}>
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className={`w-3.5 h-3.5 ${isPending ? 'animate-spin text-red-500' : ''}`}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
           </svg>
           {isPending ? "Syncing..." : "Sync Data"}
@@ -185,15 +173,15 @@ export default function KanbanBoard({ taskId, projectId, initialSubtasks }: Kanb
       </div>
 
       <DragDropContext onDragEnd={onDragEnd}>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6">
           {COLUMNS.map((columnId) => (
-            <div key={columnId} className="bg-zBlack/50 border border-zGrey-2 rounded-2xl p-4 flex flex-col h-[600px]">
+            <div key={columnId} className="bg-black/40 backdrop-blur-md border border-white/5 rounded-3xl p-5 flex flex-col h-[600px] shadow-xl">
 
-              <div className="flex items-center justify-between mb-4 border-b border-zGrey-2 pb-2">
-                <h3 className="text-[10px] font-black uppercase tracking-widest text-zGrey-3">
+              <div className="flex items-center justify-between mb-4 border-b border-white/10 pb-3">
+                <h3 className="text-[10px] font-black uppercase tracking-widest text-white/60">
                   {formatEnum(columnId)}
                 </h3>
-                <span className="text-[10px] bg-zGrey-1 px-2 py-0.5 rounded text-white font-mono">
+                <span className="text-[10px] bg-white/10 px-2.5 py-0.5 rounded-full text-white font-mono shadow-[0_0_10px_rgba(255,255,255,0.05)]">
                   {columns[columnId]?.length || 0}
                 </span>
               </div>
@@ -203,8 +191,7 @@ export default function KanbanBoard({ taskId, projectId, initialSubtasks }: Kanb
                   <div
                     {...provided.droppableProps}
                     ref={provided.innerRef}
-                    className={`flex-1 overflow-y-auto space-y-3 transition-colors ${snapshot.isDraggingOver ? "bg-zGrey-1/20 rounded-xl" : ""
-                      }`}
+                    className={`flex-1 overflow-y-auto space-y-4 transition-colors p-1 ${snapshot.isDraggingOver ? "bg-white/5 rounded-2xl ring-1 ring-white/10" : ""}`}
                   >
                     {columns[columnId]?.map((task, index) => (
                       <Draggable key={task.id} draggableId={task.id} index={index}>
@@ -213,22 +200,22 @@ export default function KanbanBoard({ taskId, projectId, initialSubtasks }: Kanb
                             ref={provided.innerRef}
                             {...provided.draggableProps}
                             {...provided.dragHandleProps}
-                            className={`bg-zGrey-1 border p-4 rounded-xl shadow-lg transition-all group ${snapshot.isDragging
-                              ? "border-primaryRed shadow-primaryRed/20 scale-105 rotate-1 z-50"
-                              : "border-zGrey-2 hover:border-zGrey-3"
-                              } ${unsavedChanges[task.id] ? "border-l-2 border-l-primaryRed" : ""}`}
+                            className={`bg-[#131313]/90 border p-5 rounded-2xl shadow-lg transition-all group ${snapshot.isDragging
+                              ? "border-red-500 shadow-[0_0_20px_rgba(239,68,68,0.3)] scale-105 rotate-1 z-50 backdrop-blur-xl"
+                              : "border-white/10 hover:border-white/30"
+                              } ${unsavedChanges[task.id] ? "border-l-4 border-l-red-500" : ""}`}
                           >
-                            <p className="text-[11px] font-black uppercase tracking-wide text-white mb-3">
+                            <p className="text-xs font-black uppercase tracking-wide text-white mb-4 leading-tight">
                               {task.name}
                             </p>
 
                             <div className="flex justify-between items-end">
-                              <span className="text-[8px] bg-zBlack border border-zGrey-2 text-zGrey-3 font-black uppercase tracking-widest px-1.5 py-0.5 rounded">
+                              <span className="text-[9px] bg-black/40 border border-white/10 text-white/60 font-black uppercase tracking-widest px-2 py-1 rounded-xl">
                                 {task.assignedTo?.name || "UNASSIGNED"}
                               </span>
 
                               {unsavedChanges[task.id] && (
-                                <span className="text-[9px] text-primaryRed animate-pulse" title="Unsaved Move">⚠️</span>
+                                <span className="text-[10px] text-red-500 animate-pulse drop-shadow-[0_0_5px_rgba(239,68,68,0.5)]" title="Unsaved Move">⚠️</span>
                               )}
                             </div>
                           </div>
@@ -245,29 +232,28 @@ export default function KanbanBoard({ taskId, projectId, initialSubtasks }: Kanb
         </div>
       </DragDropContext>
 
-      {/* FLOATING DIRTY-STATE DEPLOYMENT BAR */}
       {pendingMovesCount > 0 && (
-        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-zGrey-1 border border-primaryRed px-6 py-4 rounded-full shadow-2xl shadow-primaryRed/20 flex items-center gap-6 animate-fade-in z-50">
-          <div className="flex items-center gap-2">
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 bg-[#131313]/90 backdrop-blur-xl border border-red-500 px-6 py-4 rounded-full shadow-[0_0_30px_rgba(239,68,68,0.2)] flex items-center gap-6 animate-fade-in z-50">
+          <div className="flex items-center gap-3">
             <span className="flex h-3 w-3 relative justify-center items-center">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primaryRed opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-primaryRed"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
             </span>
             <span className="text-[10px] text-white font-black uppercase tracking-widest">
               {pendingMovesCount} Unsaved Configuration{pendingMovesCount > 1 ? "s" : ""}
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             <button
               onClick={resetBoard}
-              className="text-[9px] font-black uppercase tracking-widest text-zGrey-3 hover:text-white transition-colors"
+              className="text-[9px] font-black uppercase tracking-widest text-white/40 hover:text-white transition-colors"
             >
               Discard
             </button>
             <button
               onClick={handleDeploy}
-              className="bg-primaryRed text-white text-[9px] font-black uppercase tracking-widest px-4 py-2 rounded-full hover:bg-red-700 transition-colors shadow-lg shadow-primaryRed/20"
+              className="bg-gradient-to-r from-red-600 to-rose-600 text-white text-[9px] font-black uppercase tracking-widest px-5 py-2.5 rounded-full hover:from-red-500 hover:to-rose-500 transition-all shadow-[0_0_15px_rgba(239,68,68,0.3)] hover:shadow-[0_0_20px_rgba(239,68,68,0.5)]"
             >
               Deploy Changes
             </button>

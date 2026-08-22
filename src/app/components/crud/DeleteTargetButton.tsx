@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast"; // ✅ Added for copy feedback
 
@@ -144,7 +145,7 @@ export default function DeleteTargetButton({
         <MdiDeleteOutline className="h-4 w-4" />
       </button>
 
-      {showConfirm && (
+      {showConfirm && typeof document !== "undefined" && createPortal(
         <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
           <div
             ref={modalRef}
@@ -300,7 +301,8 @@ export default function DeleteTargetButton({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

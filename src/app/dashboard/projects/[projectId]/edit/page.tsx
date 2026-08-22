@@ -57,17 +57,17 @@ export default async function EditProjectPage(props: any) {
   // --- 2. THEMED "NOT FOUND" HANDLING ---
   if (!project) {
     return (
-      <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center justify-center">
-        <div className="bg-[#111] p-10 rounded-3xl border border-white/10 shadow-2xl text-center max-w-lg backdrop-blur-md">
-          <h1 className="text-3xl font-black uppercase text-[#ed1c24] mb-4 italic tracking-widest">
+      <div className="p-8 bg-transparent min-h-screen text-white flex flex-col items-center justify-center selection:bg-red-500/30">
+        <div className="bg-[#131313]/80 backdrop-blur-xl p-10 rounded-[2rem] border border-white/5 shadow-2xl text-center max-w-lg">
+          <h1 className="text-3xl font-black uppercase text-red-500 mb-4 italic tracking-widest drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">
             Project Not Found
           </h1>
-          <p className="text-[#666] text-[10px] font-black uppercase tracking-widest mb-8">
+          <p className="text-white/40 text-[10px] font-black uppercase tracking-widest mb-8">
             The ID <span className="text-white font-mono">{projectId.slice(-8)}</span> is not in our records.
           </p>
           <Link
             href="/dashboard/projects"
-            className="inline-flex items-center gap-2 bg-[#000000] border border-white/10 px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-white hover:text-zBlack transition-all"
+            className="inline-flex items-center gap-2 bg-black/40 border border-white/10 px-6 py-3 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] hover:bg-white hover:text-black transition-all"
           >
             <MaterialSymbolsArrowBackRounded className="h-4 w-4" /> Return to Directory
           </Link>
@@ -85,7 +85,7 @@ export default async function EditProjectPage(props: any) {
 
   // --- 4. CLEAN RENDER ---
   return (
-    <div className="p-8 bg-[#000000] min-h-screen text-white flex flex-col items-center">
+    <div className="p-8 bg-transparent min-h-screen text-white flex flex-col items-center selection:bg-red-500/30">
       <div className="w-full max-w-4xl mt-4">
         <ProjectForm
           initialProject={initialProject}
@@ -97,7 +97,7 @@ export default async function EditProjectPage(props: any) {
       
       {/* SYSTEM FOOTER */}
       <div className="mt-16 text-center opacity-70 pb-10">
-        <p className="text-[10px] font-black uppercase tracking-[0.5em] text-[#666]">
+        <p className="text-[10px] font-black uppercase tracking-[0.5em] text-white/40">
           MindZed Tactical • Edit Module v2.0
         </p>
       </div>
