@@ -64,29 +64,29 @@ export default function NewUserPage() {
     toast.success("Secure Key Generated!");
   };
 
-  const inputClasses = "mt-2 block w-full pl-5 pr-14 py-4 border border-zGrey-2 rounded-xl text-white bg-zBlack focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 selection:bg-primaryRed";
-  const labelClasses = "text-[12px] text-zGrey-3 font-black uppercase tracking-[0.1em] ml-1";
+  const inputClasses = "mt-2 block w-full pl-5 pr-14 py-4 border border-white/10 rounded-2xl text-white bg-black/40 backdrop-blur-md focus:border-red-500 focus:bg-white/5 outline-none transition-all placeholder:text-white/20 selection:bg-red-500/30 shadow-inner";
+  const labelClasses = "text-[12px] text-white/40 font-black uppercase tracking-[0.1em] ml-1";
 
   return (
-    <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center">
+    <div className="p-4 md:p-8 bg-transparent min-h-screen text-white flex flex-col items-center selection:bg-red-500/30">
 
       {/* --- BRANDED HEADER --- */}
-      <div className="w-full max-w-2xl mb-12 flex justify-between items-end border-b border-zGrey-2/30 pb-8">
-        <div className="flex flex-col border-l-4 border-primaryRed pl-6">
-          <h1 className="inline-flex gap-4 text-5xl font-black uppercase tracking-wide leading-none">
-            Onboard <span className="text-primaryRed">User</span>
+      <div className="w-full max-w-2xl mb-12 flex justify-between items-end border-b border-white/10 pb-8">
+        <div className="flex flex-col border-l-4 border-red-500 pl-6 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">
+          <h1 className="inline-flex gap-4 text-5xl font-black uppercase tracking-tight leading-none text-transparent bg-clip-text bg-gradient-to-r from-white to-white/70">
+            Onboard <span className="text-red-500 bg-none text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-500">User</span>
           </h1>
-          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.3em] mt-4 opacity-80">
+          <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] mt-4">
             Provision System Access
           </p>
-          <p className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.3em] mt-4 opacity-80">
+          <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] mt-2">
             Assign Security Role
           </p>
         </div>
 
         <LinkNext
           href="/dashboard/admin/users"
-          className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest group pb-1"
+          className="flex items-center gap-2 text-white/40 hover:text-white transition-all text-[10px] font-black uppercase tracking-widest group pb-1"
         >
           <MaterialSymbolsArrowBackRounded className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
           Back to Staff
@@ -104,7 +104,7 @@ export default function NewUserPage() {
             return;
           }
         }}
-        className="w-full max-w-2xl bg-zGrey-1 p-10 rounded-[2.5rem] border border-zGrey-2 shadow-2xl space-y-8 relative"
+        className="w-full max-w-2xl bg-[#131313]/80 backdrop-blur-xl p-8 md:p-12 rounded-[2.5rem] border border-white/5 shadow-2xl space-y-8 relative transition-all hover:border-white/10"
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
@@ -120,16 +120,21 @@ export default function NewUserPage() {
 
           <div className="md:col-span-2">
             <label className={labelClasses}>Security Authorization Role</label>
-            <select name="role" defaultValue={UserRole.EMPLOYEE} className={inputClasses}>
-              {Object.values(UserRole).map((role) => (
-                <option key={role} value={role} className="bg-zGrey-1">{role.charAt(0) + role.slice(1).toLowerCase()}</option>
-              ))}
-            </select>
+            <div className="relative">
+              <select name="role" defaultValue={UserRole.EMPLOYEE} className={`${inputClasses} pr-14 appearance-none cursor-pointer [color-scheme:dark]`}>
+                {Object.values(UserRole).map((role) => (
+                  <option key={role} value={role} className="bg-black text-white">{role.charAt(0) + role.slice(1).toLowerCase()}</option>
+                ))}
+              </select>
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
+                <svg className="fill-current h-4 w-4 mt-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
+              </div>
+            </div>
           </div>
 
           {/* --- PASSWORD HEADER & GENERATOR BUTTON --- */}
           <div className="md:col-span-2 flex justify-between items-end mt-4">
-            <h3 className="text-xs font-black text-primaryRed uppercase tracking-widest border-b border-primaryRed/30 pb-1">
+            <h3 className="text-xs font-black text-red-500 uppercase tracking-widest border-b border-red-500/30 pb-1 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]">
               Authentication Credentials
             </h3>
             
@@ -137,7 +142,7 @@ export default function NewUserPage() {
             <button
               type="button"
               onClick={generateRandomPassword}
-              className="text-[10px] font-black uppercase tracking-widest text-zGrey-3 hover:text-white bg-zBlack px-3 py-1.5 rounded-lg border border-zGrey-2 hover:border-zGrey-3 transition-all flex items-center gap-2"
+              className="text-[10px] font-black uppercase tracking-widest text-white/40 hover:text-white bg-black/40 backdrop-blur-md px-4 py-2 rounded-xl border border-white/10 hover:border-white/30 transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(0,0,0,0.3)]"
             >
               Auto-Generate Key
             </button>
@@ -153,12 +158,12 @@ export default function NewUserPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className={`${inputClasses} ${showPasswordError && passwordsMismatch ? "border-primaryRed" : ""}`}
+                className={`${inputClasses} ${showPasswordError && passwordsMismatch ? "border-red-500 shadow-[0_0_10px_rgba(239,68,68,0.2)]" : ""}`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-5 top-1/2 -translate-y-1/2 text-zGrey-3 hover:text-primaryRed transition-colors mt-1"
+                className="absolute right-5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition-colors mt-1"
               >
                 {showPassword ? <MindzedEyeOpen className="h-5 w-5" /> : <MindzedEyeClosed className="h-5 w-5" />}
               </button>
@@ -179,12 +184,12 @@ export default function NewUserPage() {
                     setShowPasswordError(true);
                   }
                 }}
-                className={`${inputClasses} ${showPasswordError && passwordsMismatch ? "border-primaryRed" : ""}`}
+                className={`${inputClasses} ${showPasswordError && passwordsMismatch ? "border-red-500 shadow-[0_0_10px_rgba(239,68,68,0.2)]" : ""}`}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-5 top-1/2 -translate-y-1/2 text-zGrey-3 hover:text-primaryRed transition-colors mt-1"
+                className="absolute right-5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition-colors mt-1"
               >
                 {showPassword ? <MindzedEyeOpen className="h-5 w-5" /> : <MindzedEyeClosed className="h-5 w-5" />}
               </button>
@@ -193,23 +198,23 @@ export default function NewUserPage() {
         </div>
 
         {showPasswordError && passwordsMismatch && (
-          <p className="text-[10px] font-black uppercase text-primaryRed tracking-widest text-center italic animate-pulse">
+          <p className="text-[10px] font-black uppercase text-red-500 tracking-widest text-center italic animate-pulse drop-shadow-[0_0_5px_rgba(239,68,68,0.5)]">
             Integrity Error: Passwords do not match
           </p>
         )}
 
-        <div className="pt-6 border-t border-zGrey-2">
+        <div className="pt-6 border-t border-white/10">
           <button
             type="submit"
             disabled={isPending}
-            className="w-full bg-primaryRed text-white py-5 rounded-2xl text-xs font-black uppercase tracking-[0.2em] hover:bg-red-700 transition-all hover:scale-[1.01] shadow-xl shadow-primaryRed/20 disabled:opacity-50"
+            className="w-full py-5 rounded-2xl font-black uppercase tracking-[0.3em] text-xs transition-all duration-300 text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_30px_rgba(239,68,68,0.6)] hover:-translate-y-1 disabled:opacity-50 disabled:transform-none disabled:shadow-none"
           >
             {isPending ? "Synchronizing Credentials..." : "Finalize System Onboarding"}
           </button>
         </div>
       </form>
 
-      <p className="mt-12 text-[10px] font-black uppercase tracking-[0.4em] text-white opacity-80 text-center">
+      <p className="mt-12 text-[10px] font-black uppercase tracking-[0.4em] text-white/40 text-center">
         MindZed Security Protocol • Account Provisioning v3.2
       </p>
     </div>

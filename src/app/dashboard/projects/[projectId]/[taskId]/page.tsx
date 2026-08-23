@@ -19,10 +19,10 @@ const formatEnum = (value: string) =>
     .join(" ");
 
 const taskStatusStyles: Record<string, string> = {
-  PENDING: "border-gray-500 text-gray-400 bg-gray-500/10",
-  IN_PROGRESS: "border-blue-500 text-blue-400 bg-blue-500/10",
-  COMPLETED: "border-green-500 text-green-400 bg-green-500/10",
-  ON_HOLD: "border-orange-500 text-orange-400 bg-orange-500/10",
+  PENDING: "border-white/10 text-white/40 bg-black/40",
+  IN_PROGRESS: "border-blue-500/30 text-blue-400 bg-blue-500/10 shadow-[0_0_10px_rgba(59,130,246,0.1)]",
+  COMPLETED: "border-emerald-500/30 text-emerald-400 bg-emerald-500/10 shadow-[0_0_10px_rgba(16,185,129,0.1)]",
+  ON_HOLD: "border-amber-500/30 text-amber-400 bg-amber-500/10 shadow-[0_0_10px_rgba(245,158,11,0.1)]",
 };
 
 // ✅ ADDED searchParams TO PROPS
@@ -114,11 +114,11 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
   // Employee can only open tasks assigned to them
   if (userRole === UserRole.EMPLOYEE && !isMember) {
     return (
-      <div className="p-8 bg-zBlack min-h-screen text-primaryRed flex flex-col items-center justify-center">
-        <h1 className="text-3xl font-black uppercase tracking-widest mb-4">Access Denied</h1>
-        <p className="text-xs font-bold text-zGrey-3 uppercase tracking-widest mb-6">You are not assigned to this operation.</p>
-        <Link href={`/dashboard/projects/${projectId}`} className="text-zGrey-3 hover:text-white transition-colors text-[10px] font-black uppercase tracking-widest">
-          ← Return to Mission Parameters
+      <div className="p-4 md:p-8 bg-transparent min-h-screen text-red-500 flex flex-col items-center justify-center selection:bg-red-500/30">
+        <h1 className="text-3xl font-black uppercase tracking-widest mb-4 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">Access Denied</h1>
+        <p className="text-xs font-bold text-white/40 uppercase tracking-widest mb-6">You are not assigned to this operation.</p>
+        <Link href={`/dashboard/projects/${projectId}`} className="text-white/40 hover:text-white transition-colors text-[10px] font-black uppercase tracking-widest flex items-center gap-2 group">
+          <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" /> Return to Mission Parameters
         </Link>
       </div>
     );
@@ -128,13 +128,13 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
   const users = task.members.map((m) => m.user);
 
   return (
-    <div className="p-8 bg-zBlack min-h-screen text-white">
+    <div className="p-4 md:p-8 bg-transparent min-h-screen text-white selection:bg-red-500/30">
 
       {/* --- HEADER --- */}
       <header className="mb-10 flex flex-col items-start gap-2">
         <Link
           href={`/dashboard/projects/${projectId}`}
-          className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest mb-6 group w-fit"
+          className="flex items-center gap-2 text-white/40 hover:text-red-500 transition-all text-[10px] font-black uppercase tracking-widest mb-6 group w-fit"
         >
           <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" />
           Back to {task.project.name}
@@ -142,20 +142,20 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
 
         <div className="flex flex-col md:flex-row justify-between w-full items-start md:items-end gap-6">
           <div>
-            <h1 className="text-4xl md:text-5xl font-black uppercase text-white leading-[0.9] tracking-tight">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">
               {task.name}
             </h1>
             <div className="flex items-center gap-3 mt-4">
-              <span className="h-[2px] w-8 bg-primaryRed" />
-              <p className="text-zGrey-3 text-[11px] font-black uppercase tracking-[0.2em]">
+              <span className="h-[2px] w-8 bg-red-500/50" />
+              <p className="text-white/40 text-[11px] font-black uppercase tracking-[0.2em]">
                 Task Identity <span className="text-white font-mono ml-1">{task.id.slice(-6)}</span>
               </p>
             </div>
           </div>
 
-          <div className="bg-zGrey-1 px-8 py-4 rounded-2xl border border-zGrey-2 shadow-2xl text-center min-w-[140px]">
-            <span className="text-[9px] text-zGrey-3 font-black uppercase block tracking-[0.2em] mb-2">Op Status</span>
-            <span className={`text-[11px] font-black uppercase tracking-widest px-3 py-1.5 rounded border ${taskStatusStyles[task.status]}`}>
+          <div className="bg-[#131313]/80 backdrop-blur-xl px-8 py-5 rounded-[2rem] border border-white/5 shadow-2xl text-center min-w-[140px]">
+            <span className="text-[9px] text-white/40 font-black uppercase block tracking-[0.2em] mb-2">Op Status</span>
+            <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded border ${taskStatusStyles[task.status]}`}>
               {formatEnum(task.status)}
             </span>
           </div>
@@ -163,29 +163,29 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
       </header>
 
       {/* --- TASK DETAILS INFO GRID --- */}
-      <div className="bg-zGrey-1 border border-zGrey-2 p-8 rounded-3xl shadow-2xl mb-10">
-        <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest block mb-3 font-mono">Objective Brief</span>
-        <p className="text-sm text-gray-300 leading-relaxed font-medium pb-6 border-b border-zGrey-2">
+      <div className="bg-[#131313]/80 backdrop-blur-xl border border-white/5 p-8 rounded-[2.5rem] shadow-2xl mb-10 transition-all hover:border-white/10">
+        <span className="text-[10px] text-red-500 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)] font-black uppercase tracking-widest block mb-3 font-mono">Objective Brief</span>
+        <p className="text-sm text-white/80 leading-relaxed font-medium pb-6 border-b border-white/10">
           {task.description || <span className="italic opacity-50">No description provided.</span>}
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-6">
           <div>
-            <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest block mb-2 font-mono">Operators</span>
+            <span className="text-[10px] text-white/40 font-black uppercase tracking-widest block mb-2 font-mono">Operators</span>
             <div className="flex flex-wrap gap-2">
               {task.members.length > 0 ? task.members.map((m) => (
-                <span key={m.user.id} className="text-[10px] bg-zBlack border border-zGrey-2 text-white font-black uppercase tracking-widest px-2 py-1 rounded">
+                <span key={m.user.id} className="text-[10px] bg-black/40 border border-white/10 text-white/60 font-black uppercase tracking-widest px-3 py-1.5 rounded-xl shadow-[0_0_10px_rgba(0,0,0,0.2)]">
                   {m.user.name}
                 </span>
-              )) : <span className="text-[10px] text-zGrey-3 italic font-bold uppercase tracking-widest">Unassigned</span>}
+              )) : <span className="text-[10px] text-white/40 italic font-bold uppercase tracking-widest">Unassigned</span>}
             </div>
           </div>
           <div>
-            <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest block mb-2 font-mono">Author</span>
+            <span className="text-[10px] text-white/40 font-black uppercase tracking-widest block mb-2 font-mono">Author</span>
             <p className="text-sm font-black text-white uppercase tracking-wider">{task.createdBy?.name || "System"}</p>
           </div>
           <div>
-            <span className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest block mb-2 font-mono">Deadline</span>
+            <span className="text-[10px] text-white/40 font-black uppercase tracking-widest block mb-2 font-mono">Deadline</span>
             <p className="text-sm font-black text-white uppercase tracking-wider">{task.endDate ? new Date(task.endDate).toLocaleDateString("en-GB") : "TBD"}</p>
           </div>
         </div>
@@ -214,32 +214,32 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
 
           {/* --- SUBTASKS SECTION --- */}
           <div>
-            <div className="flex justify-between items-end mb-6 border-b border-zGrey-2 pb-4 mt-8">
+            <div className="flex justify-between items-end mb-6 border-b border-white/10 pb-6 mt-12">
               <div>
-                <h2 className="text-xl font-black uppercase tracking-wide text-white">
+                <h2 className="text-2xl font-black uppercase tracking-tight text-white">
                   Sub-Operations
                 </h2>
-                <p className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mt-1">
-                  Total Nodes: <span className="text-primaryRed">{task.subtasks.length}</span>
+                <p className="text-[10px] text-white/40 font-black uppercase tracking-widest mt-1">
+                  Total Nodes: <span className="text-red-500 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]">{task.subtasks.length}</span>
                 </p>
               </div>
 
               {/* ✅ NEW: VIEW MODE TOGGLE */}
-              <div className="flex items-center bg-zBlack border border-zGrey-2 rounded-lg p-1">
+              <div className="flex items-center bg-black/40 backdrop-blur-md border border-white/10 rounded-xl p-1 shadow-[0_0_15px_rgba(0,0,0,0.3)]">
                 <Link
                   href={`/dashboard/projects/${projectId}/${taskId}?view=list`}
-                  className={`px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md transition-all ${!isBoardView
-                    ? "bg-zGrey-1 text-white shadow-md border border-zGrey-2"
-                    : "text-zGrey-3 hover:text-white"
+                  className={`px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${!isBoardView
+                    ? "bg-[#131313]/80 text-white shadow-md border border-white/10"
+                    : "text-white/40 hover:text-white"
                     }`}
                 >
                   List
                 </Link>
                 <Link
                   href={`/dashboard/projects/${projectId}/${taskId}?view=board`}
-                  className={`px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-md transition-all ${isBoardView
-                    ? "bg-zGrey-1 text-white shadow-md border border-zGrey-2"
-                    : "text-zGrey-3 hover:text-white"
+                  className={`px-4 py-1.5 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${isBoardView
+                    ? "bg-[#131313]/80 text-white shadow-md border border-white/10"
+                    : "text-white/40 hover:text-white"
                     }`}
                 >
                   Board
@@ -255,24 +255,24 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
                 initialSubtasks={task.subtasks}
               />
             ) : (
-              <div className="bg-zGrey-1 border border-zGrey-2 shadow-2xl overflow-hidden rounded-2xl">
+              <div className="bg-[#131313]/80 backdrop-blur-xl border border-white/5 shadow-2xl overflow-hidden rounded-[2rem]">
                 {task.subtasks.length === 0 ? (
-                  <p className="p-10 text-center text-zGrey-3 text-xs font-black uppercase tracking-widest" style={{ wordSpacing: "0.3em" }}>
+                  <p className="p-12 text-center text-white/40 text-[10px] font-black uppercase tracking-widest italic" style={{ wordSpacing: "0.3em" }}>
                     No sub-operations detected.
                   </p>
                 ) : (
-                  <table className="min-w-full divide-y divide-zGrey-2">
-                    <thead className="bg-zGrey-2/50 text-[9px] text-zGrey-3 uppercase font-black tracking-widest">
+                  <table className="min-w-full divide-y divide-white/5">
+                    <thead className="bg-black/40 text-[9px] text-white/40 uppercase font-black tracking-widest border-b border-white/10">
                       <tr>
-                        <th className="px-6 py-4 text-left">Node Designation</th>
-                        <th className="px-6 py-4 text-left">Operator</th>
-                        <th className="px-6 py-4 text-left">Condition</th>
-                        <th className="px-6 py-4 text-center">Execute</th>
+                        <th className="px-6 py-5 text-left">Node Designation</th>
+                        <th className="px-6 py-5 text-left">Operator</th>
+                        <th className="px-6 py-5 text-left">Condition</th>
+                        <th className="px-6 py-5 text-center">Execute</th>
                       </tr>
                     </thead>
-                    <tbody className="bg-zBlack/40 divide-y divide-zGrey-2/50">
+                    <tbody className="divide-y divide-white/5">
                       {task.subtasks.map((st: any) => (
-                        <tr key={st.id} className="hover:bg-zGrey-2/20 transition-all">
+                        <tr key={st.id} className="hover:bg-white/5 transition-all group">
                           <td className="px-6 py-4">
                             <span className="text-[11px] font-black uppercase tracking-wide text-white block">
                               {st.name}
@@ -280,7 +280,7 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
                           </td>
 
                           <td className="px-6 py-4">
-                            <span className="text-[9px] bg-zGrey-1 border border-zGrey-2 text-zGrey-3 font-black uppercase tracking-widest px-2 py-1 rounded">
+                            <span className="text-[9px] bg-black/40 border border-white/10 text-white/60 font-black uppercase tracking-widest px-2 py-1 rounded">
                               {st.assignedTo?.name || "Unassigned"}
                             </span>
                           </td>
@@ -292,20 +292,22 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
                           </td>
 
                           <td className="px-6 py-4 text-center">
-                            <div className="flex justify-center items-center gap-2">
+                            <div className="flex justify-center items-center gap-2 opacity-50 group-hover:opacity-100 transition-opacity">
                               <Link
                                 href={`/dashboard/projects/${projectId}/${taskId}/${st.id}/edit`}
-                                className="flex items-center justify-center p-2 bg-zBlack border border-zGrey-2 text-zGrey-3 rounded hover:text-primaryRed hover:border-primaryRed transition-all"
+                                className="flex items-center justify-center p-2 bg-black/40 border border-white/10 text-white/60 rounded hover:text-white hover:border-white/30 transition-all"
                               >
                                 <AkarIconsEdit className="h-4 w-4" />
                               </Link>
 
-                              <DeleteTargetButton
-                                target="subtask"
-                                targetId={st.id}
-                                parentId={taskId}
-                                className="flex items-center justify-center p-2 bg-zBlack border border-zGrey-2 text-zGrey-3 rounded hover:text-primaryRed hover:border-primaryRed transition-all"
-                              />
+                              <div className="scale-110 ml-1">
+                                <DeleteTargetButton
+                                  target="subtask"
+                                  targetId={st.id}
+                                  parentId={taskId}
+                                  className="flex items-center justify-center p-2 bg-black/40 border border-white/10 text-white/60 rounded hover:text-red-400 hover:border-red-500/30 hover:bg-red-500/20 transition-all"
+                                />
+                              </div>
                             </div>
                           </td>
                         </tr>

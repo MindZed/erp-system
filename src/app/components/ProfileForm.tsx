@@ -48,13 +48,13 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
     }
   }, [passState]);
 
-  const inputClasses = "bg-zBlack border border-zGrey-2 rounded-xl p-4 text-md text-white focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 selection:bg-primaryRed";
-  const labelClasses = "text-[13px] text-zGrey-3 font-black uppercase tracking-widest mb-2 block";
+  const inputClasses = "mt-2 block w-full px-4 py-4 border border-white/10 rounded-2xl text-white bg-black/40 backdrop-blur-md focus:border-red-500 focus:bg-white/5 outline-none transition-all placeholder:text-white/20 shadow-inner [color-scheme:dark]";
+  const labelClasses = "text-[12px] text-white/40 font-black uppercase tracking-[0.1em] ml-1";
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       {/* --- SECTION 1: PROFESSIONAL IDENTITY --- */}
-      <div className="bg-zGrey-1 p-8 rounded-3xl border border-zGrey-2 shadow-xl">
+      <div className="bg-[#131313]/80 backdrop-blur-xl p-8 md:p-10 rounded-[2.5rem] border border-white/5 shadow-2xl transition-all hover:border-white/10">
         <form action={profileAction} className="space-y-6">
           <input type="hidden" name="userId" value={user.id} />
 
@@ -108,14 +108,14 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
           </div>
 
           {profileState.message && (
-            <p className={`text-[10px] font-black uppercase tracking-[0.2em] ${profileState.isSuccess ? "text-green-500" : "text-primaryRed"}`}>
+            <p className={`text-[10px] font-black uppercase tracking-[0.2em] ${profileState.isSuccess ? "text-emerald-500 drop-shadow-[0_0_10px_rgba(16,185,129,0.3)]" : "text-red-500 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]"}`}>
               {profileState.message}
             </p>
           )}
 
-          <div className="pt-4 border-t border-zGrey-2/30 flex justify-between items-center">
+          <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4">
             <p
-              className="text-[11px] text-zGrey-3 font-bold italic uppercase"
+              className="text-[11px] text-white/40 font-bold italic uppercase"
               style={{ wordSpacing: "0.2em" }}
             >
               Sync profile details with central directory.
@@ -124,7 +124,7 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
             <button
               type="submit"
               disabled={isProfilePending}
-              className="inline-flex px-10 py-4 bg-primaryRed text-white rounded-xl text-xs font-black uppercase tracking-wide hover:bg-red-700 transition-all disabled:opacity-50"
+              className="w-full md:w-auto py-4 px-10 rounded-2xl font-black uppercase tracking-[0.2em] text-xs transition-all duration-300 text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 shadow-[0_0_15px_rgba(239,68,68,0.3)] hover:shadow-[0_0_25px_rgba(239,68,68,0.5)] hover:-translate-y-1 disabled:opacity-50 disabled:transform-none disabled:shadow-none"
               style={{ wordSpacing: "0.3em" }}
             >
               {isProfilePending ? "Syncing..." : "Save Profile Details"}
@@ -135,10 +135,10 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
       </div>
 
       {/* --- SECTION 2: SECURITY PROTOCOL (PASSWORD) --- */}
-      <div className="bg-zGrey-1 p-8 rounded-3xl border border-zGrey-2 shadow-xl relative overflow-hidden group">
-        <div className="flex items-center gap-4 mb-8 border-b border-zGrey-2 pb-4">
-          <div className="h-2 w-2 rounded-full bg-primaryRed animate-pulse" />
-          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-white">
+      <div className="bg-[#131313]/80 backdrop-blur-xl p-8 md:p-10 rounded-[2.5rem] border border-white/5 shadow-2xl relative overflow-hidden group transition-all hover:border-white/10">
+        <div className="flex items-center gap-4 mb-8 border-b border-white/10 pb-4">
+          <div className="h-2 w-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.5)]" />
+          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-white/80">
             Credential Modification Interface
           </h3>
         </div>
@@ -198,7 +198,7 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
                 <button
                   type="button"
                   onClick={() => setShowNewPass(!showNewPass)}
-                  className="absolute right-5 top-1/2 -translate-y-1/2 text-zGrey-3 hover:text-primaryRed transition-colors mt-1"
+                  className="absolute right-5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition-colors mt-1"
                 >
                   {showNewPass ? <MindzedEyeOpen className="h-5 w-5" /> : <MindzedEyeClosed className="h-5 w-5" />}
                 </button>
@@ -206,14 +206,14 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
             </div>
           </div>
 
-          <div className="pt-6 border-t border-zGrey-2/30 flex justify-between items-center">
-            <p className="text-[9px] text-zGrey-3 font-bold uppercase tracking-widest max-w-[200px]">
+          <div className="pt-6 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p className="text-[9px] text-white/40 font-bold uppercase tracking-widest max-w-[200px] text-center md:text-left">
               {isPassPending ? "Security synchronization in progress..." : "Authentication changes require valid current verification."}
             </p>
             <button
               type="submit"
               disabled={isPassPending}
-              className="inline-flex px-8 py-4 bg-zBlack border border-zGrey-2 hover:border-primaryRed hover:text-primaryRed text-white text-[10px] font-black uppercase tracking-widest rounded-xl transition-all disabled:opacity-50"
+              className="w-full md:w-auto py-4 px-10 rounded-2xl font-black uppercase tracking-[0.2em] text-xs transition-all duration-300 text-white bg-black/40 backdrop-blur-md border border-white/10 hover:border-red-500 hover:text-red-400 hover:bg-red-500/10 hover:shadow-[0_0_20px_rgba(239,68,68,0.2)] disabled:opacity-50 disabled:hover:border-white/10 disabled:hover:bg-black/40 disabled:hover:text-white disabled:hover:shadow-none"
               style={{ wordSpacing: "0.3em" }}
             >
               {isPassPending ? "Processing..." : "Update Credentials"}

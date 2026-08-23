@@ -73,51 +73,51 @@ export default function AuditSearchFilter({
   const isFiltered = currentAction !== "ALL" || text !== "";
 
   return (
-    <div className="flex flex-col md:flex-row gap-4 items-center bg-zGrey-1 p-4 rounded-xl border border-zGrey-2 shadow-2xl transition-all">
+    <div className="flex flex-col md:flex-row gap-4 items-center bg-[#131313]/80 backdrop-blur-xl p-6 rounded-[2rem] border border-white/5 shadow-2xl transition-all hover:border-white/10">
       
       {/* 1. INSTANT SEARCH INPUT */}
       <div className="relative flex-1 w-full">
-        <div className={`absolute left-4 top-1/2 -translate-y-1/2 transition-colors ${isPending ? 'text-primaryRed' : 'text-gray-600'}`}>
-          <svg className={`h-4 w-4 ${isPending ? 'animate-pulse' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <div className={`absolute left-5 top-1/2 -translate-y-1/2 transition-colors ${isPending ? 'text-red-500 drop-shadow-[0_0_10px_rgba(239,68,68,0.5)]' : 'text-white/40'}`}>
+          <svg className={`h-5 w-5 ${isPending ? 'animate-pulse' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
         </div>
         <input
           type="text"
           placeholder="Start typing to filter audit trail..."
-          className="w-full bg-zBlack border border-zGrey-2 rounded-lg pl-12 pr-4 py-3 text-sm text-white placeholder:text-gray-600 focus:border-primaryRed outline-none transition shadow-inner"
+          className="w-full bg-black/40 border border-white/10 rounded-2xl pl-14 pr-4 py-4 text-sm text-white placeholder:text-white/20 focus:border-red-500 focus:bg-white/5 outline-none transition-all shadow-inner [color-scheme:dark]"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
       </div>
 
       {/* 2. ACTION TYPE DROPDOWN */}
-      <div className="w-full md:w-48 relative">
+      <div className="w-full md:w-56 relative">
         <select
-          className="w-full bg-zBlack border border-zGrey-2 rounded-lg px-4 py-3 text-[10px] text-gray-300 outline-none focus:border-primaryRed transition cursor-pointer font-black uppercase tracking-[0.15em] appearance-none pr-10"
+          className="w-full bg-black/40 border border-white/10 rounded-2xl px-5 py-4 text-[10px] text-white/70 outline-none focus:border-red-500 transition-all cursor-pointer font-black uppercase tracking-[0.15em] appearance-none pr-10 hover:border-white/30 [color-scheme:dark]"
           value={currentAction}
           onChange={(e) => handleActionChange(e.target.value)}
         >
-          <option value="ALL">All Action Types</option>
-          <option value="CREATE">➕ Created</option>
-          <option value="UPDATE">📝 Updated</option>
-          <option value="DELETE">🗑️ Deleted</option>
-          <option value="ARCHIVE">📦 Archived</option>
-          <option value="RESTORE">🔄 Restored</option>
+          <option value="ALL" className="bg-black text-white">All Action Types</option>
+          <option value="CREATE" className="bg-black text-white">➕ Created</option>
+          <option value="UPDATE" className="bg-black text-white">📝 Updated</option>
+          <option value="DELETE" className="bg-black text-white">🗑️ Deleted</option>
+          <option value="ARCHIVE" className="bg-black text-white">📦 Archived</option>
+          <option value="RESTORE" className="bg-black text-white">🔄 Restored</option>
         </select>
-        <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-gray-600">
-           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
+        <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-white/40">
+           <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
         </div>
       </div>
 
       {/* 3. RESET & SYNC CONTROLS */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
         <button
           onClick={() => startTransition(() => router.refresh())}
-          className="p-3 bg-zBlack border border-zGrey-2 rounded-lg hover:bg-zGrey-2 transition-all text-gray-400 hover:text-white"
+          className="p-4 bg-black/40 border border-white/10 rounded-2xl hover:bg-white/10 hover:border-white/30 transition-all text-white/40 hover:text-white hover:shadow-[0_0_15px_rgba(255,255,255,0.1)]"
           title="Manual Sync"
         >
-          <svg className={`h-4 w-4 ${isPending ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+          <svg className={`h-5 w-5 ${isPending ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
         </button>
@@ -125,7 +125,7 @@ export default function AuditSearchFilter({
         {isFiltered && (
           <button
             onClick={handleClear}
-            className="bg-zGrey-2 text-white hover:bg-white hover:text-zBlack px-4 py-3 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all shadow-md border border-zGrey-3"
+            className="px-6 py-4 bg-black/40 border border-white/10 rounded-2xl hover:bg-white hover:text-black hover:border-white transition-all text-white/70 text-[10px] font-black uppercase tracking-[0.2em] shadow-lg"
           >
             Clear Filters
           </button>

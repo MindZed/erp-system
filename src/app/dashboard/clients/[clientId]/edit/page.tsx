@@ -8,57 +8,51 @@ interface PageProps {
   params: Promise<{ clientId: string }>;
 }
 
-/**
- * EDIT CLIENT PAGE (QUICK EDIT)
- * Next.js 15 Build-Safe & MindZed Aesthetic 
- */
 export default async function EditClientPage({ params }: PageProps) {
   
-  // 1. Await params for Next.js 15 compatibility
   const { clientId } = await params;
 
-  // 2. Fetch the specific client's data including the new companyName field
   const client = await prisma.client.findUnique({
     where: { id: clientId },
     select: {
       id: true,
-      name: true,        // The Person
-      companyName: true, // The Business
+      name: true,        
+      companyName: true, 
       contactEmail: true,
       phone: true,
       status: true,
     },
   });
 
-  // 3. Handle case where client is not found
   if (!client) {
-    notFound(); // Using Next.js notFound() for better DX
+    notFound(); 
   }
 
   return (
-    <div className="p-8 bg-zBlack min-h-screen text-white flex flex-col items-center">
+    <div className="p-8 bg-transparent min-h-screen text-white flex flex-col items-center selection:bg-red-500/30">
       {/* HEADER AREA */}
       <div className="w-full max-w-2xl mb-8">
-
         <div className="flex justify-between items-end">
           <div>
-            <h1 className="inline-flex gap-2 text-3xl font-black uppercase tracking-wide">
-              Modify <span className="text-primaryRed">Client</span>
+            <h1 className="inline-flex gap-2 text-4xl font-black uppercase tracking-tighter">
+              Modify <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">Client</span>
             </h1>
-            <p className="text-zGrey-3 text-[12px] font-black uppercase tracking-widest mt-1">
-              Editing: <span className="text-white">{client.name}</span> 
+            <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] mt-2">
+              Editing: <span className="text-white font-bold">{client.name}</span> 
             </p>
-            <p className="text-zGrey-3 text-[14px] font-black uppercase tracking-widest mt-1">
-              {client.companyName && <span className="text-primaryRed"> @ {client.companyName}</span>}
-            </p>
+            {client.companyName && (
+              <p className="text-white/30 text-[10px] font-black uppercase tracking-[0.3em] mt-1">
+                @ <span className="text-red-400">{client.companyName}</span>
+              </p>
+            )}
           </div>
           <Link
-          href="/dashboard/clients"
-          className="flex items-center gap-1 text-zGrey-3 hover:text-primaryRed transition-all text-xs font-bold uppercase tracking-widest mb-6 w-fit group"
-        >
-          <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" />
-          Back to List
-        </Link>
+            href="/dashboard/clients"
+            className="flex items-center gap-2 text-white/40 hover:text-red-500 transition-all text-xs font-black uppercase tracking-widest mb-6 w-fit group"
+          >
+            <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" />
+            Back to List
+          </Link>
         </div>
       </div>
 
@@ -69,7 +63,7 @@ export default async function EditClientPage({ params }: PageProps) {
 
       {/* FOOTER NOTE */}
       <div className="mt-8 text-center">
-        <p className="text-white text-[10px] font-black uppercase tracking-[0.2em] opacity-60">
+        <p className="text-white/20 text-[9px] font-black uppercase tracking-[0.3em]">
           Internal MindZed CRM System • Entry ID: {client.id}
         </p>
       </div>

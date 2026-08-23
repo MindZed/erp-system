@@ -29,41 +29,37 @@ export default function ClearLogsButton({ logType = "AUDIT" }: ClearLogsButtonPr
       {/* ⚠️ Low-prominence trigger (not button-like) */}
       <button
         onClick={() => setIsOpen(true)}
-        className="text-[12px] font-black uppercase tracking-widest
-                   text-red-500/40 hover:text-red-500
-                   border-b border-dashed border-red-500/30
-                   hover:border-red-500
-                   transition-colors"
+        className="text-[10px] font-black uppercase tracking-[0.2em] text-red-500/60 hover:text-red-400 border-b border-dashed border-red-500/30 hover:border-red-400 transition-colors drop-shadow-[0_0_10px_rgba(239,68,68,0.3)] mt-2"
       >
         Clear {labelText}
       </button>
 
       {/* 🔥 Danger Modal */}
       {isOpen && (
-        <div className="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-zGrey-1 border border-red-900/60 p-8 rounded-2xl max-w-md w-full shadow-2xl">
+        <div className="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+          <div className="bg-[#131313]/95 border border-red-900/60 p-10 rounded-[2rem] max-w-md w-full shadow-[0_0_50px_rgba(239,68,68,0.15)] relative overflow-hidden">
 
             {/* Title */}
-            <h2 className="text-2xl font-extrabold text-red-500 uppercase mb-3">
+            <h2 className="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-red-800 uppercase tracking-tight mb-4 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]">
               Clear {labelText} History
             </h2>
 
             {/* Warning text */}
-            <p className="text-gray-300 text-sm leading-relaxed">
+            <p className="text-white/60 text-sm leading-relaxed tracking-wide">
               This action is{" "}
-              <span className="text-red-500 font-bold">PERMANENT</span>.
+              <span className="text-red-500 font-bold drop-shadow-[0_0_5px_rgba(239,68,68,0.5)]">PERMANENT</span>.
               <br />
               All {labelText.toLowerCase()} records will be deleted and{" "}
-              <span className="text-red-400 font-semibold">
+              <span className="text-red-400 font-semibold italic">
                 cannot be recovered
               </span>.
             </p>
 
             {/* Confirmation input */}
-            <div className="mt-6">
-              <label className="text-[12px] uppercase font-bold text-gray-500 mb-2 block">
+            <div className="mt-8">
+              <label className="text-[10px] uppercase font-black tracking-[0.2em] text-white/40 mb-3 block">
                 Type{" "}
-                <span className="text-white tracking-widest italic mx-1">
+                <span className="text-white bg-white/10 px-2 py-0.5 rounded font-mono mx-1 shadow-inner">
                   DELETE
                 </span>{" "}
                 to confirm
@@ -74,9 +70,7 @@ export default function ClearLogsButton({ logType = "AUDIT" }: ClearLogsButtonPr
                 value={confirmText}
                 onChange={(e) => setConfirmText(e.target.value)}
                 placeholder="DELETE"
-                className="w-full bg-zBlack border border-zGrey-2 rounded-lg
-                           px-4 py-3 text-white outline-none
-                           focus:border-red-500 transition"
+                className="w-full bg-black/40 border border-white/10 rounded-2xl px-5 py-4 text-white text-sm outline-none focus:border-red-500 focus:bg-white/5 transition-all placeholder:text-white/20 shadow-inner"
               />
             </div>
 
@@ -88,10 +82,7 @@ export default function ClearLogsButton({ logType = "AUDIT" }: ClearLogsButtonPr
                   setIsOpen(false);
                   setConfirmText("");
                 }}
-                className="flex-1 px-4 py-3 rounded-xl
-                           bg-gray-300 text-gray-900
-                           text-sm font-bold
-                           hover:bg-gray-400 transition"
+                className="flex-1 px-6 py-4 rounded-2xl bg-white/10 text-white/70 text-[10px] font-black uppercase tracking-[0.2em] hover:bg-white/20 hover:text-white transition-all"
               >
                 Cancel
               </button>
@@ -100,12 +91,11 @@ export default function ClearLogsButton({ logType = "AUDIT" }: ClearLogsButtonPr
               <button
                 disabled={confirmText !== "DELETE" || loading}
                 onClick={handleClear}
-                className={`flex-1 px-4 py-3 rounded-xl
-                            text-sm font-bold transition
+                className={`flex-1 px-6 py-4 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300
                             ${
                               confirmText === "DELETE" && !loading
-                                ? "bg-red-700 hover:bg-red-800 text-white"
-                                : "bg-red-900/30 text-red-900 cursor-not-allowed"
+                                ? "bg-gradient-to-r from-red-600 to-red-800 hover:from-red-500 hover:to-red-700 text-white shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:-translate-y-0.5"
+                                : "bg-red-900/20 border border-red-900/30 text-red-900/50 cursor-not-allowed"
                             }`}
               >
                 {loading ? "Clearing..." : "Yes, Clear Logs"}

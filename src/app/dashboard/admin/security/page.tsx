@@ -31,11 +31,13 @@ export default async function SecurityTrailsPage(props: any) {
   };
 
   return (
-    <div className="p-8 bg-zBlack min-h-screen text-white">
-      <div className="mb-8 flex justify-between items-start">
-        <div>
-          <h1 className="text-3xl font-bold uppercase text-white tracking-tight">Security Center</h1>
-          <p className="text-gray-300 text-md mt-1">Surveillance & Authentication Lifecycle</p>
+    <div className="p-4 md:p-8 bg-transparent min-h-screen text-white selection:bg-red-500/30">
+      <div className="mb-12 flex justify-between items-end border-b border-white/10 pb-8">
+        <div className="flex flex-col border-l-4 border-red-500 pl-6 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">
+          <h1 className="inline-flex gap-3 text-5xl font-black uppercase tracking-tight leading-none text-transparent bg-clip-text bg-gradient-to-r from-white to-white/70">
+            Security <span className="text-red-500 bg-none text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-500">Center</span>
+          </h1>
+          <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.4em] mt-4">Surveillance & Authentication Lifecycle</p>
         </div>
         <div className="flex gap-3 pt-2">
           <SyncButton />
@@ -44,13 +46,13 @@ export default async function SecurityTrailsPage(props: any) {
         </div>
       </div>
 
-      <div className="flex gap-1 mb-6 border-b border-zGrey-2 pb-px">
+      <div className="flex gap-1 mb-6 border-b border-white/10 pb-px">
         {tabs.map((tab) => (
           <Link
             key={tab.value}
             href={`/dashboard/admin/security?type=${tab.value}&action=${currentAction}&query=${currentSearch}`}
-            className={`px-6 py-3 text-[10px] font-black uppercase tracking-widest transition-all border-b-2 ${
-              currentType === tab.value ? "border-primaryRed text-white bg-zGrey-1" : "border-transparent text-gray-500 hover:text-gray-300"
+            className={`px-6 py-4 text-[10px] font-black uppercase tracking-widest transition-all border-b-2 ${
+              currentType === tab.value ? "border-red-500 text-white bg-white/5 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]" : "border-transparent text-white/40 hover:text-white/70 hover:bg-white/5"
             }`}
           >
             {tab.label}
@@ -60,36 +62,36 @@ export default async function SecurityTrailsPage(props: any) {
 
       <SecuritySearchFilter currentAction={currentAction} currentSearch={currentSearch} />
 
-      <div className="bg-zGrey-1 rounded-2xl border border-zGrey-2 overflow-hidden shadow-2xl mt-6">
-        <table className="min-w-full divide-y divide-zGrey-2">
-          <thead className="bg-zGrey-2 text-[12px] uppercase font-black tracking-widest text-gray-500">
+      <div className="bg-[#131313]/80 backdrop-blur-xl rounded-[2.5rem] border border-white/5 overflow-hidden shadow-2xl mt-6 transition-all hover:border-white/10">
+        <table className="min-w-full divide-y divide-white/5">
+          <thead className="bg-black/40 text-[10px] uppercase font-black tracking-[0.2em] text-white/40">
             <tr>
-              <th className="px-6 py-5 text-left">Time / Date</th>
-              <th className="px-6 py-5 text-left">Initiator</th>
-              <th className="px-6 py-5 text-left">Event</th>
-              <th className="px-6 py-5 text-left">Details</th>
+              <th className="px-8 py-6 text-left">Time / Date</th>
+              <th className="px-8 py-6 text-left">Initiator</th>
+              <th className="px-8 py-6 text-left">Event</th>
+              <th className="px-8 py-6 text-left">Details</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zGrey-2/50">
+          <tbody className="divide-y divide-white/5">
             {logs.length === 0 ? (
-              <tr><td colSpan={4} className="px-6 py-20 text-center text-gray-600 italic">No security incidents found.</td></tr>
+              <tr><td colSpan={4} className="px-8 py-24 text-center text-white/20 italic font-black uppercase tracking-widest text-[10px]">No security incidents found.</td></tr>
             ) : (
               logs.map((log: any) => (
-                <tr key={log.id} className="hover:bg-zGrey-2/20 transition-all group">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-300 font-mono">{new Date(log.timestamp).toLocaleDateString("en-GB")}</div>
-                    <div className="text-[12px] text-gray-500 uppercase font-black">{new Date(log.timestamp).toLocaleTimeString("en-GB")}</div>
+                <tr key={log.id} className="hover:bg-white/5 transition-all group">
+                  <td className="px-8 py-6 whitespace-nowrap">
+                    <div className="text-sm text-white font-medium">{new Date(log.timestamp).toLocaleDateString("en-GB")}</div>
+                    <div className="text-[12px] text-white/40 uppercase font-black mt-1">{new Date(log.timestamp).toLocaleTimeString("en-GB")}</div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-md group-hover:text-primaryRed transition-colors uppercase">{log.user?.name || "SYSTEM"}</div>
-                    <div className="text-[11px] text-gray-300 uppercase font-black opacity-80">{log.userRole}</div>
+                  <td className="px-8 py-6 whitespace-nowrap">
+                    <div className="text-md text-white group-hover:text-red-500 transition-colors uppercase drop-shadow-[0_0_10px_rgba(255,255,255,0.2)] group-hover:drop-shadow-[0_0_15px_rgba(239,68,68,0.5)]">{log.user?.name || "SYSTEM"}</div>
+                    <div className="text-[10px] text-white/40 uppercase tracking-[0.2em] font-black mt-1">{log.userRole}</div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <span className={`px-2 py-1 text-[12px] font-black border tracking-wider rounded-md uppercase ${getSecurityStyle(log.action)}`}>
+                  <td className="px-8 py-6 whitespace-nowrap">
+                    <span className={`px-3 py-1.5 text-[10px] font-black border tracking-[0.2em] rounded-lg uppercase ${getSecurityStyle(log.action)}`}>
                       {log.action.replace(/_/g, " ")}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-sm text-gray-400 max-w-md truncate">{log.details}</td>
+                  <td className="px-8 py-6 text-sm text-white/60 leading-relaxed italic max-w-md truncate">{log.details}</td>
                 </tr>
               ))
             )}

@@ -29,17 +29,16 @@ export default async function GlobalAuditPage(props: any) {
   };
 
   return (
-    <div className="p-8 bg-zBlack min-h-screen text-white">
+    <div className="p-4 md:p-8 bg-transparent min-h-screen text-white selection:bg-red-500/30">
       {/* HEADER SECTION */}
-      <div className="mb-8 flex justify-between items-start">
-        <div>
-          <h1
-            className="text-3xl font-bold uppercase text-white"
-            style={{ wordSpacing: "0.4rem" }}
-          >
-            System Audit Trail
+      <div className="mb-12 flex justify-between items-end border-b border-white/10 pb-8">
+        <div className="flex flex-col border-l-4 border-red-500 pl-6 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">
+          <h1 className="inline-flex gap-4 text-5xl font-black uppercase tracking-tight leading-none text-transparent bg-clip-text bg-gradient-to-r from-white to-white/70">
+            System <span className="text-red-500 bg-none text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-500">Audit Trail</span>
           </h1>
-          <p className="text-gray-400 text-md mt-1">Monitor all administrative and lifecycle actions.</p>
+          <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.4em] mt-4">
+            Monitor all administrative and lifecycle actions
+          </p>
         </div>
 
         {/* ✅ CLEAR LOGS BUTTON (Top Right) - FIXED PROP */}
@@ -49,14 +48,14 @@ export default async function GlobalAuditPage(props: any) {
       </div>
 
       {/* CATEGORY TABS */}
-      <div className="flex gap-1 mb-6 border-b border-zGrey-2 pb-px">
+      <div className="flex gap-1 mb-6 border-b border-white/10 pb-px">
         {tabs.map((tab) => (
           <Link
             key={tab.value}
             href={`/dashboard/admin/logs?type=${tab.value}&action=${currentAction}&query=${currentSearch}`}
-            className={`px-6 py-3 text-[10px] font-black uppercase tracking-widest transition-all border-b-2 ${currentCategory === tab.value
-              ? "border-primaryRed text-white bg-zGrey-1"
-              : "border-transparent text-gray-500 hover:text-gray-300"
+            className={`px-6 py-4 text-[10px] font-black uppercase tracking-widest transition-all border-b-2 ${currentCategory === tab.value
+              ? "border-red-500 text-white bg-white/5 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]"
+              : "border-transparent text-white/40 hover:text-white/70 hover:bg-white/5"
               }`}
           >
             {tab.label}
@@ -72,63 +71,61 @@ export default async function GlobalAuditPage(props: any) {
       />
 
       {/* LOGS TABLE */}
-      <div className="bg-zGrey-1 rounded-2xl border border-zGrey-2 overflow-hidden shadow-2xl mt-6">
-        <table className="min-w-full divide-y divide-zGrey-2">
+      <div className="bg-[#131313]/80 backdrop-blur-xl rounded-[2.5rem] border border-white/5 overflow-hidden shadow-2xl mt-6 transition-all hover:border-white/10">
+        <table className="min-w-full divide-y divide-white/5">
           {/* ✅ Table Head added for clarity */}
-          <thead className="bg-zGrey-2 text-[12px] uppercase font-black tracking-widest text-gray-500">
+          <thead className="bg-black/40 text-[10px] uppercase font-black tracking-[0.2em] text-white/40">
             <tr>
-              <th className="px-6 py-5 text-left font-bold">Time / Date</th>
-              <th className="px-6 py-5 text-left font-bold">Initiator</th>
-              <th className="px-6 py-5 text-left font-bold">Action Taken</th>
-              <th className="px-6 py-5 text-left font-bold">Details & Remarks</th>
+              <th className="px-8 py-6 text-left">Time / Date</th>
+              <th className="px-8 py-6 text-left">Initiator</th>
+              <th className="px-8 py-6 text-left">Action Taken</th>
+              <th className="px-8 py-6 text-left">Details & Remarks</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zGrey-2">
+          <tbody className="divide-y divide-white/5">
             {logs.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-6 py-20 text-center text-gray-600 italic">
+                <td colSpan={4} className="px-8 py-24 text-center text-white/20 italic font-black uppercase tracking-widest text-[10px]">
                   No records match your filters.
                 </td>
               </tr>
             ) : (
               logs.map((log: any) => (
-                <tr key={log.id} className="hover:bg-zGrey-2/20 transition-all group">
-                  <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="text-sm text-gray-300 font-medium">
+                <tr key={log.id} className="hover:bg-white/5 transition-all group">
+                  <td className="px-8 py-6 whitespace-nowrap">
+                    <div className="text-sm text-white font-medium">
                       {new Date(log.timestamp).toLocaleDateString("en-GB")}
                     </div>
-                    <div className="text-[12px] text-gray-500 uppercase font-bold mt-0.5">
+                    <div className="text-[12px] text-white/40 uppercase font-black mt-1">
                       {new Date(log.timestamp).toLocaleTimeString("en-GB", {
                         hour: "2-digit",
                         minute: "2-digit",
                       })}
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="px-8 py-6 whitespace-nowrap">
                     <div
-                      className="text-md group-hover:text-primaryRed transition-colors"
-                      style={{ wordSpacing: "0.2em" }}
+                      className="text-md text-white group-hover:text-red-500 transition-colors drop-shadow-[0_0_10px_rgba(255,255,255,0.2)] group-hover:drop-shadow-[0_0_15px_rgba(239,68,68,0.5)]"
                     >
                       {log.user?.name || "Unknown"}
                     </div>
 
-                    <div className="text-[10px] text-gray-500 uppercase tracking-tighter font-black">
+                    <div className="text-[10px] text-white/40 uppercase tracking-[0.2em] font-black mt-1">
                       {log.userRole}
                     </div>
                   </td>
-                  <td className="px-6 py-4 whitespace-nowrap">
+                  <td className="px-8 py-6 whitespace-nowrap">
                     <span
-                      className={`px-2 py-1 text-[12px] font-black border rounded-md uppercase tracking-widest ${getActionStyle(
+                      className={`px-3 py-1.5 text-[10px] font-black border rounded-lg uppercase tracking-[0.2em] ${getActionStyle(
                         log.action
                       )}`}
-                      style={{ wordSpacing: "0.4em" }}
                     >
                       {log.action.replace(/_/g, " ")}
                     </span>
 
                   </td>
                   <td
-                    className="px-6 py-4 text-sm text-gray-400 leading-relaxed italic max-w-md truncate"
+                    className="px-8 py-6 text-sm text-white/60 leading-relaxed italic max-w-md truncate"
                     title={log.details}
                   >
                     {log.details}

@@ -126,31 +126,31 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
   };
 
   const dropdownItemClasses =
-    "w-full flex items-center gap-5 px-5 py-4 text-[11px] font-black uppercase tracking-widest text-zGrey-3 hover:text-white hover:bg-zGrey-2 rounded-xl transition-all group";
+    "w-full flex items-center gap-5 px-5 py-4 text-[11px] font-black uppercase tracking-widest text-white/40 hover:text-white hover:bg-white/10 rounded-xl transition-all group";
 
   return (
     <>
       {/* 🔒 LOGOUT CONFIRMATION MODAL */}
       {showLogoutModal && (
         <div className="fixed inset-0 z-110 flex items-center justify-center bg-black/70 backdrop-blur-md">
-          <div className="w-full max-w-sm bg-zBlack border border-primaryRed/30 rounded-2xl p-8 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+          <div className="w-full max-w-sm bg-black/40 border border-red-500/30 rounded-2xl p-8 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <h3 className="text-white font-black text-center mb-2 uppercase tracking-wide text-xl">
-              Confirm Termination
+              Confirm Log Out
             </h3>
-            <p className="text-[10px] text-zGrey-3 font-bold text-center mb-8 uppercase tracking-widest">
+            <p className="text-[10px] text-white/40 font-bold text-center mb-8 uppercase tracking-widest">
               You are about to end your current session.
             </p>
 
             <div className="flex gap-4">
               <button
                 onClick={() => signOut({ callbackUrl: "/" })}
-                className="flex-1 py-4 bg-primaryRed text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-all shadow-lg shadow-primaryRed/20"
+                className="flex-1 py-4 bg-red-500 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-all shadow-lg shadow-red-500/20"
               >
                 Logout
               </button>
               <button
                 onClick={() => setShowLogoutModal(false)}
-                className="flex-1 py-4 bg-zGrey-2 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-zGrey-3 transition-all"
+                className="flex-1 py-4 bg-white/10 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-white/20 transition-all"
               >
                 Cancel
               </button>
@@ -159,7 +159,7 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
         </div>
       )}
 
-      <nav className="grid grid-cols-3 items-center py-4 px-6 bg-zBlack text-zGrey-3 shadow-sm sticky top-0 z-50">
+      <nav className="grid grid-cols-3 items-center py-4 px-6 bg-black/40 text-white/40 shadow-sm sticky top-0 z-50">
         {/* LEFT - UNTOUCHED BRANDING */}
         <div className="flex">
           <div className="mr-5">
@@ -190,16 +190,16 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
               <Link
                 key={item.name}
                 href={item.href}
-                className={`border-2 rounded-full px-4 h-10 flex items-center transition-all bg-zGrey-1 whitespace-nowrap ${
+                className={`border-2 rounded-full px-4 h-10 flex items-center transition-all bg-white/5 whitespace-nowrap ${
                   isActive
-                    ? "text-primaryRed border-primaryRed/50 shadow-lg shadow-primaryRed/5"
-                    : "border-zGrey-2 hover:bg-zGrey-2 hover:border-zGrey-3"
+                    ? "text-red-500 border-red-500/50 shadow-lg shadow-red-500/5"
+                    : "border-white/10 hover:bg-white/10 hover:border-white/20"
                 }`}
               >
                 <div className="flex items-center gap-2 text-xs font-bold uppercase min-w-max">
                   {item.icon}
                   <span
-                    className={isActive ? "text-primaryRed" : "text-zGrey-3"}
+                    className={isActive ? "text-red-500" : "text-white/40"}
                   >
                     {item.name}
                   </span>
@@ -215,7 +215,7 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
           <div className="relative" ref={notifRef}>
             <button
               onClick={() => setShowNotif(!showNotif)}
-              className="relative p-2 text-zGrey-3 hover:text-white transition-colors rounded-full hover:bg-zGrey-2 cursor-pointer"
+              className="relative p-2 text-white/40 hover:text-white transition-colors rounded-full hover:bg-white/10 cursor-pointer"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -232,22 +232,22 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
                 />
               </svg>
               {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 h-3 w-3 bg-primaryRed border-2 border-zBlack rounded-full animate-pulse"></span>
+                <span className="absolute top-1 right-1 h-3 w-3 bg-red-500 border-2 border-zBlack rounded-full animate-pulse"></span>
               )}
             </button>
 
             {/* NOTIFICATION DROPDOWN PANEL */}
             {showNotif && (
-              <div className="absolute right-0 mt-3 w-80 bg-zBlack border border-zGrey-2 rounded-2xl shadow-2xl overflow-hidden z-50">
-                <div className="bg-zGrey-1 p-4 border-b border-zGrey-2 flex justify-between items-center">
+              <div className="absolute right-0 mt-3 w-80 bg-black/40 border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50">
+                <div className="bg-white/5 p-4 border-b border-white/10 flex justify-between items-center">
                   <h3 className="text-[11px] text-white font-black uppercase tracking-widest flex items-center gap-2">
-                    <span className="h-0.5 w-3 bg-primaryRed rounded-full"></span>
+                    <span className="h-0.5 w-3 bg-red-500 rounded-full"></span>
                     System Alerts
                   </h3>
                   {unreadCount > 0 && (
                     <button
                       onClick={handleClearAll}
-                      className="text-[9px] text-zGrey-3 hover:text-primaryRed font-bold uppercase tracking-wider transition-colors"
+                      className="text-[9px] text-white/40 hover:text-red-500 font-bold uppercase tracking-wider transition-colors"
                     >
                       Clear All
                     </button>
@@ -257,7 +257,7 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
                 <div className="max-h-[400px] overflow-y-auto">
                   {notifications.length === 0 ? (
                     <div className="p-8 text-center">
-                      <p className="text-[10px] text-zGrey-3 font-mono italic">
+                      <p className="text-[10px] text-white/40 font-mono italic">
                         No active alerts detected.
                       </p>
                     </div>
@@ -266,7 +266,7 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
                       {notifications.map((n) => (
                         <div
                           key={n.id}
-                          className="p-4 hover:bg-zGrey-1/50 transition-colors group relative"
+                          className="p-4 hover:bg-white/5/50 transition-colors group relative"
                         >
                           <button
                             onClick={() => handleMarkAsRead(n.id, n.link)}
@@ -274,14 +274,14 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
                           >
                             <h4 className="text-[11px] text-white font-black uppercase tracking-wide mb-1 flex justify-between items-start">
                               {n.title}
-                              <span className="text-[8px] text-primaryRed font-mono lowercase tracking-normal mt-0.5">
+                              <span className="text-[8px] text-red-500 font-mono lowercase tracking-normal mt-0.5">
                                 {new Date(n.createdAt).toLocaleTimeString([], {
                                   hour: "2-digit",
                                   minute: "2-digit",
                                 })}
                               </span>
                             </h4>
-                            <p className="text-[10px] text-zGrey-3 font-medium leading-relaxed pr-6 line-clamp-2">
+                            <p className="text-[10px] text-white/40 font-medium leading-relaxed pr-6 line-clamp-2">
                               {n.message}
                             </p>
                           </button>
@@ -292,7 +292,7 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
                               e.stopPropagation();
                               handleMarkAsRead(n.id, null);
                             }}
-                            className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-zGrey-3 hover:text-primaryRed transition-all"
+                            className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-white/40 hover:text-red-500 transition-all"
                             title="Dismiss"
                           >
                             ✖
@@ -309,16 +309,16 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
           <DropdownButton
             alignContent="right"
             label={
-              <div className="flex items-center gap-3 px-4 py-1 border border-zGrey-2 rounded-full hover:border-primaryRed/60 hover:bg-zGrey-1 transition-all cursor-pointer">
-                <div className="bg-zGrey-2 p-1.5 rounded-full">
-                  <FluentPerson16Filled className="h-5 w-5 text-primaryRed" />
+              <div className="flex items-center gap-3 px-4 py-1 border border-white/10 rounded-full hover:border-red-500/60 hover:bg-white/5 transition-all cursor-pointer">
+                <div className="bg-white/10 p-1.5 rounded-full">
+                  <FluentPerson16Filled className="h-5 w-5 text-red-500" />
                 </div>
 
                 <div className="flex flex-col items-start leading-tight">
                   <span className="font-semibold text-white text-sm">
                     {userName}
                   </span>
-                  <span className="text-[10px] text-primaryRed font-semibold uppercase">
+                  <span className="text-[10px] text-red-500 font-semibold uppercase">
                     {userRole.toLowerCase()}
                   </span>
                 </div>
@@ -330,8 +330,8 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
                 href="/dashboard/profile"
                 className={dropdownItemClasses}
               >
-                <MaterialSymbolsAccountCircle className="h-6 w-6 text-primaryRed shrink-0 group-hover:scale-110 transition-transform" />
-                <span>Manage Identity</span>
+                <MaterialSymbolsAccountCircle className="h-6 w-6 text-red-500 shrink-0 group-hover:scale-110 transition-transform" />
+                <span>My Profile</span>
               </Link>,
 
               <Link
@@ -339,22 +339,22 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
                 href="/dashboard/profile"
                 className={dropdownItemClasses}
               >
-                <RiBuilding2Fill className="h-6 w-6 text-white opacity-40 shrink-0 group-hover:text-primaryRed group-hover:opacity-100 transition-all" />
-                <span>Security Protocol</span>
+                <RiBuilding2Fill className="h-6 w-6 text-white opacity-40 shrink-0 group-hover:text-red-500 group-hover:opacity-100 transition-all" />
+                <span>Update Password</span>
               </Link>,
 
               <div
                 key="divider"
-                className="my-2 border-t border-zGrey-2/50 mx-4"
+                className="my-2 border-t border-white/10/50 mx-4"
               />,
 
               <button
                 key="terminate-session"
                 onClick={() => setShowLogoutModal(true)}
-                className="w-full flex items-center gap-5 px-5 py-4 text-[11px] font-black uppercase tracking-widest text-primaryRed hover:bg-primaryRed/10 rounded-xl transition-all group"
+                className="w-full flex items-center gap-5 px-5 py-4 text-[11px] font-black uppercase tracking-widest text-red-500 hover:bg-red-500/10 rounded-xl transition-all group"
               >
                 <MaterialSymbolsExitToAppRounded className="h-6 w-6 shrink-0 group-hover:translate-x-1 transition-transform" />
-                <span>Terminate Session</span>
+                <span>Log Out</span>
               </button>,
             ]}
           />

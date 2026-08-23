@@ -18,7 +18,7 @@ interface TableControlsProps {
   options: FilterOption[];
   hideSearch?: boolean;
   searchWidth?: string;
-  showReset?: boolean; // NEW PROP
+  showReset?: boolean;
 }
 
 export default function MindzedTableControls({
@@ -27,7 +27,7 @@ export default function MindzedTableControls({
   options,
   hideSearch = false,
   searchWidth = "w-full md:w-1/3",
-  showReset = false, // Defaulted to false
+  showReset = false,
 }: TableControlsProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -36,7 +36,6 @@ export default function MindzedTableControls({
 
   const currentFilter = searchParams.get(filterKey) || "ALL";
 
-  // UNIVERSAL LOGIC: Show Reset if any query parameters exist at all
   const hasAnyActiveFilter = searchParams.size > 0;
 
   function handleSearch(term: string) {
@@ -72,7 +71,7 @@ export default function MindzedTableControls({
         <div className={`relative group shrink-0 ${searchWidth}`}>
           <MaterialSymbolsSearchRounded
             className={`absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 transition-colors ${
-              isPending ? "text-primaryRed animate-pulse" : "text-zGrey-3 group-focus-within:text-primaryRed"
+              isPending ? "text-red-500 animate-pulse" : "text-white/30 group-focus-within:text-red-500"
             }`}
           />
           <input
@@ -81,21 +80,21 @@ export default function MindzedTableControls({
             placeholder={placeholder}
             defaultValue={searchParams.get("search")?.toString() || ""}
             onChange={(e) => handleSearch(e.target.value)}
-            className="w-full bg-zBlack border border-zGrey-2 rounded-2xl py-3.5 pl-12 pr-4 text-sm text-white focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 italic"
+            className="w-full bg-black/40 backdrop-blur-md border border-white/10 rounded-2xl py-4 pl-12 pr-4 text-sm text-white focus:border-red-500 outline-none transition-all placeholder:text-white/30 hover:border-white/20 focus:bg-white/5 focus:shadow-[0_0_15px_rgba(239,68,68,0.2)] italic"
           />
         </div>
       )}
 
       {/* FILTER PILLS */}
-      <div className="flex flex-wrap gap-2 items-center">
+      <div className="flex flex-wrap gap-3 items-center">
         {options.length > 0 && (
           <>
             <button
               onClick={() => handleFilter("ALL")}
-              className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all border cursor-pointer ${
+              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border cursor-pointer hover:-translate-y-0.5 ${
                 currentFilter === "ALL"
-                  ? "bg-white text-zBlack border-white shadow-lg"
-                  : "bg-zGrey-1 text-zGrey-3 border-zGrey-2 hover:border-white"
+                  ? "bg-white text-black border-white shadow-[0_0_20px_rgba(255,255,255,0.4)]"
+                  : "bg-black/40 text-white/50 border-white/10 hover:border-white/30 hover:text-white"
               }`}
             >
               All
@@ -104,10 +103,10 @@ export default function MindzedTableControls({
               <button
                 key={opt.value}
                 onClick={() => handleFilter(opt.value)}
-                className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest transition-all border cursor-pointer ${
+                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all border cursor-pointer hover:-translate-y-0.5 ${
                   currentFilter === opt.value
-                    ? `${opt.colorClass} text-white border-transparent shadow-lg shadow-current/20`
-                    : "bg-zGrey-1 text-zGrey-3 border-zGrey-2 hover:border-zGrey-3"
+                    ? `${opt.colorClass}` 
+                    : "bg-black/40 text-white/50 border-white/10 hover:border-white/30 hover:text-white"
                 }`}
               >
                 {opt.label}
@@ -116,14 +115,14 @@ export default function MindzedTableControls({
           </>
         )}
 
-        {/* UNIVERSAL RESET BUTTON - Now controlled by showReset prop */}
+        {/* UNIVERSAL RESET BUTTON */}
         {showReset && hasAnyActiveFilter && (
           <button
             onClick={clearAllFilters}
-            className="mt-8 flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-primaryRed hover:text-white transition-all group/reset cursor-pointer relative z-50 py-2"
+            className="mt-8 md:mt-0 ml-2 flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.2em] text-red-500 hover:text-red-400 transition-all group/reset cursor-pointer relative z-50 py-2 hover:drop-shadow-[0_0_8px_rgba(239,68,68,0.5)]"
           >
-            <BasilRefreshOutline className="h-4 w-4 group-hover/reset:rotate-360 transition-transform duration-700 ease-in-out" />
-            Reset
+            <BasilRefreshOutline className="h-4 w-4 group-hover/reset:rotate-180 transition-transform duration-500 ease-in-out" />
+            Reset Filters
           </button>
         )}
       </div>

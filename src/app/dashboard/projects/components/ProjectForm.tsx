@@ -1,5 +1,3 @@
-//src\app\dashboard\projects\components\ProjectForm.tsx
-
 "use client";
 
 import { useActionState, useEffect } from "react";
@@ -13,7 +11,6 @@ import {
   MindzedCalendarIcon
 } from "@/app/components/Svgs/svgs";
 
-// --- INTERFACES ---
 interface ProjectFormData {
   id?: string;
   name: string;
@@ -40,7 +37,6 @@ interface ProjectFormProps {
   currentUser: { id: string; role: UserRole };
 }
 
-// --- CONSTANTS & HELPERS ---
 const initialState = { message: "" };
 
 const formatEnum = (value: string) =>
@@ -88,10 +84,9 @@ export default function ProjectForm({
     return d.toISOString().split("T")[0];
   };
 
-  // --- STYLING (The "Invisible Trigger" Logic) ---
   const inputClasses = `
-    mt-1 w-full bg-zBlack border border-zGrey-2 rounded-xl py-4 pl-5 pr-14 text-lg text-white 
-    focus:border-primaryRed outline-none transition-all placeholder:text-zGrey-3 
+    mt-1 w-full bg-black/40 backdrop-blur-md border border-white/10 rounded-2xl py-4 pl-5 pr-14 text-sm text-white font-bold
+    focus:border-red-500 outline-none transition-all placeholder:text-white/20 hover:border-white/20 focus:bg-white/5 focus:shadow-[0_0_15px_rgba(239,68,68,0.2)]
     [color-scheme:dark]
     [&::-webkit-calendar-picker-indicator]:absolute 
     [&::-webkit-calendar-picker-indicator]:right-0
@@ -102,21 +97,21 @@ export default function ProjectForm({
     [&::-webkit-calendar-picker-indicator]:z-10
   `;
 
-  const labelClasses = "text-[10px] text-zGrey-3 font-black uppercase tracking-widest mb-1 block";
+  const labelClasses = "text-[10px] text-white/40 font-black uppercase tracking-widest mb-1 block";
 
   return (
-    <div className="flex flex-col items-center w-full selection:bg-primaryRed selection:text-white">
+    <div className="flex flex-col items-center w-full selection:bg-red-500/30 selection:text-white p-4 md:p-8 bg-transparent min-h-screen">
       {/* --- BRANDED HEADER --- */}
-      <div className="w-full max-w-4xl mb-10 flex justify-between items-end border-b border-zGrey-2/30 pb-6">
-        <div className="flex flex-col border-l-4 border-primaryRed pl-6">
-          <h1 className="inline-flex items-center gap-5 text-5xl font-black uppercase leading-none text-white">
+      <div className="w-full max-w-4xl mb-10 flex flex-col md:flex-row justify-between items-start md:items-end border-b border-white/10 pb-6 gap-6">
+        <div className="flex flex-col border-l-4 border-red-500 pl-6">
+          <h1 className="inline-flex flex-wrap items-center gap-3 md:gap-5 text-4xl md:text-5xl font-black uppercase leading-none tracking-tighter text-white">
             <span>{isEdit ? "Update" : "Initialize"}</span>
-            <span className="text-primaryRed">
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">
               {isEdit ? initialProject.name : "Project"}
             </span>
           </h1>
 
-          <p className="text-zGrey-3 text-[12px] font-black uppercase tracking-[0.3em] mt-3">
+          <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] mt-3">
             {isEdit
               ? "Modifying Lifecycle & Operational Parameters"
               : "Setup Scope, Stakeholders, and Project Leadership"}
@@ -125,7 +120,7 @@ export default function ProjectForm({
 
         <Link
           href="/dashboard/projects"
-          className="flex items-center gap-2 text-zGrey-3 hover:text-primaryRed transition-all text-[10px] font-black uppercase tracking-widest group pb-1"
+          className="flex items-center gap-2 text-white/40 hover:text-red-500 transition-all text-[10px] font-black uppercase tracking-widest group pb-1 whitespace-nowrap"
         >
           <MaterialSymbolsArrowBackRounded className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
           Back to List
@@ -135,60 +130,75 @@ export default function ProjectForm({
       {/* --- FORM BODY --- */}
       <form
         action={dispatch}
-        className="w-full max-w-4xl bg-zGrey-1 p-10 rounded-[2.5rem] border border-zGrey-2 shadow-2xl space-y-10"
+        className="w-full max-w-4xl bg-[#131313]/80 backdrop-blur-xl p-6 md:p-10 rounded-[2rem] border border-white/5 shadow-2xl space-y-10 transition-all duration-300 hover:border-white/10"
       >
         {/* IDENTITY SECTION */}
         <div>
-          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
+          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-red-400 mb-6 border-b border-white/10 pb-2 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]">
             Project Identity
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2">
-              <label htmlFor="name" className={labelClasses}>Project Title <span className="text-primaryRed">*</span></label>
+              <label htmlFor="name" className={labelClasses}>Project Title <span className="text-red-500">*</span></label>
               <input type="text" id="name" name="name" required defaultValue={initialProject?.name || ""} className={inputClasses} placeholder="e.g., Infrastructure Overhaul" />
             </div>
 
             <div>
               <label htmlFor="clientId" className={labelClasses}>Client / Lead</label>
-              <select
-                id="clientId"
-                name="clientId"
-                required
-                defaultValue={initialProject?.clientId || preSelectedClientId || ""}
-                className={inputClasses}
-              >
-                <option value="" className="bg-zGrey-1">Select Client</option>
-                {clients.map((c: UserClientData) => (
-                  <option key={c.id} value={c.id} className="bg-zGrey-1">{c.name}</option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="clientId"
+                  name="clientId"
+                  required
+                  defaultValue={initialProject?.clientId || preSelectedClientId || ""}
+                  className={`${inputClasses} appearance-none cursor-pointer`}
+                >
+                  <option value="" className="bg-black text-white">Select Client</option>
+                  {clients.map((c: UserClientData) => (
+                    <option key={c.id} value={c.id} className="bg-black text-white">{c.name}</option>
+                  ))}
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
+                  <svg className="fill-current h-4 w-4 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
+                </div>
+              </div>
             </div>
 
             <div>
               <label htmlFor="managerId" className={labelClasses}>Operational Manager</label>
-              <select id="managerId" name="managerId" required defaultValue={defaultManagerId} disabled={!isEdit && isManager} className={`${inputClasses} ${!isEdit && isManager ? "opacity-50" : ""}`}>
-                <option value="" className="bg-zGrey-1">Select Manager</option>
-                {managers.map((m: UserClientData) => (
-                  <option key={m.id} value={m.id} className="bg-zGrey-1">{m.name}</option>
-                ))}
-              </select>
+              <div className="relative">
+                <select id="managerId" name="managerId" required defaultValue={defaultManagerId} disabled={!isEdit && isManager} className={`${inputClasses} appearance-none cursor-pointer ${!isEdit && isManager ? "opacity-50" : ""}`}>
+                  <option value="" className="bg-black text-white">Select Manager</option>
+                  {managers.map((m: UserClientData) => (
+                    <option key={m.id} value={m.id} className="bg-black text-white">{m.name}</option>
+                  ))}
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
+                  <svg className="fill-current h-4 w-4 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
         {/* ROADMAP SECTION */}
         <div>
-          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
+          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-red-400 mb-6 border-b border-white/10 pb-2 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]">
             Lifecycle & Roadmap
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-2">
               <label htmlFor="priority" className={labelClasses}>Execution Priority</label>
-              <select id="priority" name="priority" required defaultValue={initialProject?.priority || Priority.MEDIUM} className={inputClasses}>
-                {Object.values(Priority).map((p) => (
-                  <option key={p} value={p} className="bg-zGrey-1">{formatEnum(p)}</option>
-                ))}
-              </select>
+              <div className="relative">
+                <select id="priority" name="priority" required defaultValue={initialProject?.priority || Priority.MEDIUM} className={`${inputClasses} appearance-none cursor-pointer`}>
+                  {Object.values(Priority).map((p) => (
+                    <option key={p} value={p} className="bg-black text-white">{formatEnum(p)}</option>
+                  ))}
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
+                  <svg className="fill-current h-4 w-4 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
+                </div>
+              </div>
             </div>
 
             {/* START DATE */}
@@ -202,7 +212,7 @@ export default function ProjectForm({
                   defaultValue={formatDate(initialProject?.startDate)}
                   className={inputClasses}
                 />
-                <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-primaryRed group-focus-within:opacity-100 transition-all pointer-events-none">
+                <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-red-500 group-focus-within:opacity-100 transition-all pointer-events-none mt-0.5">
                   <MindzedCalendarIcon className="h-5 w-5" />
                 </div>
               </div>
@@ -219,7 +229,7 @@ export default function ProjectForm({
                   defaultValue={formatDate(initialProject?.endDate)}
                   className={inputClasses}
                 />
-                <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-primaryRed group-focus-within:opacity-100 transition-all pointer-events-none">
+                <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-red-500 group-focus-within:opacity-100 transition-all pointer-events-none mt-0.5">
                   <MindzedCalendarIcon className="h-5 w-5" />
                 </div>
               </div>
@@ -229,7 +239,7 @@ export default function ProjectForm({
 
         {/* SCOPE SECTION */}
         <div>
-          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">
+          <h3 className="text-sm font-black uppercase tracking-[0.2em] text-red-400 mb-6 border-b border-white/10 pb-2 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]">
             Project Scope & Narrative
           </h3>
           <div className="space-y-6">
@@ -239,17 +249,22 @@ export default function ProjectForm({
             </div>
 
             {isEdit && (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-zBlack/40 rounded-2xl border border-zGrey-2/50">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-black/20 rounded-[1.5rem] border border-white/5">
                 <div className="md:col-span-2 mb-2">
-                  <p className="text-[9px] font-black text-primaryRed uppercase tracking-[0.3em]">Lifecycle Updates</p>
+                  <p className="text-[9px] font-black text-red-500 uppercase tracking-[0.3em]">Lifecycle Updates</p>
                 </div>
                 <div>
                   <label htmlFor="status" className={labelClasses}>Current Status</label>
-                  <select id="status" name="status" required defaultValue={initialProject.status} className={inputClasses}>
-                    {Object.values(ProjectStatus).map((s) => (
-                      <option key={s} value={s} className="bg-zGrey-1">{formatEnum(s)}</option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <select id="status" name="status" required defaultValue={initialProject.status} className={`${inputClasses} appearance-none cursor-pointer`}>
+                      {Object.values(ProjectStatus).map((s) => (
+                        <option key={s} value={s} className="bg-black text-white">{formatEnum(s)}</option>
+                      ))}
+                    </select>
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
+                      <svg className="fill-current h-4 w-4 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
+                    </div>
+                  </div>
                 </div>
                 <div>
                   <label htmlFor="progress" className={labelClasses}>Completion (%)</label>
@@ -261,15 +276,15 @@ export default function ProjectForm({
         </div>
 
         {/* FOOTER ACTIONS */}
-        <div className="pt-8 border-t border-zGrey-2 flex flex-col md:flex-row gap-6 items-center justify-between">
-          <Link href="/dashboard/projects" className="text-[12px] font-black uppercase tracking-[0.2em] text-zGrey-3 hover:text-white transition-all">
+        <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row gap-6 items-center justify-between">
+          <Link href="/dashboard/projects" className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 hover:text-white transition-all">
             Discard Changes
           </Link>
 
           <button
             type="submit"
             disabled={isPending}
-            className="w-full md:w-auto px-16 py-5 bg-primaryRed text-white rounded-2xl text-xs font-black uppercase tracking-[0.3em] hover:bg-red-700 transition-all disabled:opacity-50 shadow-xl shadow-primaryRed/20"
+            className="w-full md:w-auto px-16 py-5 bg-gradient-to-r from-red-600 to-rose-600 text-white rounded-2xl text-xs font-black uppercase tracking-[0.3em] hover:from-red-500 hover:to-rose-500 hover:-translate-y-1 transition-all disabled:opacity-50 disabled:hover:translate-y-0 shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_30px_rgba(239,68,68,0.6)] cursor-pointer"
           >
             {isPending ? "Applying Protocols..." : isEdit ? "Update Project Engine" : "Initialize Project"}
           </button>

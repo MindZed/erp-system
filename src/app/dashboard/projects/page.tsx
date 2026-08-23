@@ -1,14 +1,12 @@
-// src/app/dashboard/projects/page.tsx
-
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { UserRole, ProjectStatus, Priority } from "@prisma/client";
 import Link from "next/link";
-import { BasilAdd, AkarIconsEdit, RiBuilding2Fill } from "@/app/components/Svgs/svgs";
-import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
+import { BasilAdd } from "@/app/components/Svgs/svgs";
 import ProjectNotificationBar from "./components/ProjectNotificationBar";
 import MindzedTableControls from "@/app/components/MindzedTableControls";
 import { redirect } from "next/navigation";
+import ProjectTableClient from "./components/ProjectTableClient";
 
 interface ProjectListPageProps {
   searchParams: Promise<{
@@ -59,52 +57,35 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
     }
   });
 
-  const statusStyles: Record<ProjectStatus, string> = {
-    PENDING: "border-zGrey-3 text-zGrey-3 bg-zGrey-3/10",
-    ACTIVE: "border-blue-500 text-blue-500 bg-blue-500/10",
-    COMPLETED: "border-green-500 text-green-500 bg-green-500/10",
-    ON_HOLD: "border-amber-500 text-amber-500 bg-amber-500/10",
-    DELAYED: "border-orange-600 text-orange-600 bg-orange-600/10",
-    CANCELLED: "border-primaryRed text-primaryRed bg-primaryRed/10",
-  };
-
-  const priorityStyles: Record<Priority, string> = {
-    LOW: "border-zGrey-3 text-zGrey-3 bg-zGrey-3/5",
-    MEDIUM: "border-blue-400 text-blue-400 bg-blue-400/5",
-    HIGH: "border-orange-500 text-orange-500 bg-orange-500/5",
-    URGENT: "border-primaryRed text-primaryRed bg-primaryRed/10 shadow-[0_0_8px_rgba(237,28,36,0.2)]",
-  };
-
-  const filterLabelClass = "inline-flex gap-2 text-xs text-zGrey-3 font-black uppercase tracking-widest italic text-right min-w-[70px]";
+  const filterLabelClass = "inline-flex gap-2 text-[10px] text-white/40 font-black uppercase tracking-[0.2em] italic text-right min-w-[70px]";
 
   return (
-    <div className="p-8 text-white bg-zBlack min-h-screen">
-      <div className="flex justify-between items-end mb-8">
+    <div className="p-4 md:p-8 min-h-screen text-white bg-transparent selection:bg-red-500/30">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-12 gap-6">
         <div>
-          <h1 className="inline-flex items-center gap-2 text-3xl font-black uppercase leading-none">
-            Project
-            <span className="text-primaryRed">Action</span>
-            <span className="text-zGrey-3 text-3xl">({projects.length})</span>
+          <h1 className="inline-flex gap-3 text-5xl md:text-6xl font-black uppercase tracking-tighter items-center">
+            Project <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">Action</span>
+            <span className="text-2xl text-white/30 ml-2 font-bold tracking-widest">({projects.length})</span>
           </h1>
 
-          <p className="text-zGrey-3 text-[12px] font-black uppercase tracking-widest mt-2">
+          <p className="text-white/40 text-[10px] md:text-xs font-black uppercase tracking-[0.3em] mt-2">
             Tactical Execution & Deliverable Tracking
           </p>
         </div>
 
         {/* TOP ACTION GROUP */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           {isManagerOrAdmin && (
             <>
               <Link 
                 href="/dashboard/projects/archive" 
-                className="bg-zGrey-1 border border-zGrey-2 text-[10px] text-zGrey-3 py-3.5 px-6 rounded-xl hover:bg-zGrey-2 hover:text-white transition-all font-black uppercase tracking-widest flex items-center gap-2"
+                className="bg-black/40 backdrop-blur-md border border-white/10 text-white/60 py-3.5 px-6 rounded-xl hover:bg-white/10 hover:border-white/30 hover:text-white transition-all font-black uppercase tracking-widest text-[10px] flex items-center gap-2"
               >
                 View Archive
               </Link>
               <Link 
                 href="/dashboard/projects/new" 
-                className="bg-primaryRed text-[10px] text-white py-3.5 px-6 rounded-xl hover:bg-red-700 transition-all font-black uppercase tracking-widest flex items-center gap-2"
+                className="bg-gradient-to-r from-red-600 to-rose-600 text-xs text-white py-3.5 px-6 rounded-xl hover:from-red-500 hover:to-rose-500 transition-all flex items-center justify-center gap-2 font-black uppercase tracking-[0.2em] shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_30px_rgba(239,68,68,0.6)] hover:-translate-y-1"
               >
                 <BasilAdd className="h-5 w-5" /> Initialize Project
               </Link>
@@ -114,46 +95,45 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
       </div>
 
       {/* --- HORIZONTAL FILTER SECTION --- */}
-      <div className="flex flex-col gap-8 mb-10 bg-zGrey-1/20 p-6 rounded-xl border border-zGrey-2/50 justify-between">
-
+      <div className="flex flex-col xl:flex-row gap-8 mb-10 bg-[#131313]/80 backdrop-blur-xl p-6 rounded-[2rem] border border-white/5 justify-between">
         {/* LEFT: SEARCH BAR */}
-        <div className="w-full h-12 shrink-0">
+        <div className="w-full xl:w-1/3 shrink-0">
           <MindzedTableControls
             placeholder="Search projects..."
             filterKey="priority"
-            searchWidth="md:w-full"
+            searchWidth="w-full"
             options={[]}
             showReset={true}
           />
         </div>
 
         {/* RIGHT: FILTERS */}
-        <div className="flex flex-row gap-8 w-full items-end">
-          <div className="flex text-sm items-center gap-1">
+        <div className="flex flex-col sm:flex-row gap-6 xl:gap-8 w-full xl:w-auto items-start sm:items-end xl:justify-end">
+          <div className="flex flex-col sm:flex-row text-sm items-start sm:items-center gap-2 w-full sm:w-auto">
             <span className={`${filterLabelClass}`}>Priority</span>
             <MindzedTableControls
               filterKey="priority"
               hideSearch={true}
               options={[
-                { label: "Urgent", value: "URGENT", colorClass: "bg-primaryRed" },
-                { label: "High", value: "HIGH", colorClass: "bg-orange-500" },
-                { label: "Medium", value: "MEDIUM", colorClass: "bg-blue-400" },
-                { label: "Low", value: "LOW", colorClass: "bg-zGrey-3" },
+                { label: "Urgent", value: "URGENT", colorClass: "text-red-500 bg-red-500/20 border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.2)]" },
+                { label: "High", value: "HIGH", colorClass: "text-orange-400 bg-orange-500/10 border-orange-500/30" },
+                { label: "Medium", value: "MEDIUM", colorClass: "text-blue-400 bg-blue-400/10 border-blue-400/30" },
+                { label: "Low", value: "LOW", colorClass: "text-white/40 bg-black/40 border-white/10" },
               ]}
             />
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 w-full sm:w-auto">
             <span className={filterLabelClass}>Status</span>
             <MindzedTableControls
               filterKey="status"
               hideSearch={true}
               options={[
-                { label: "Active", value: "ACTIVE", colorClass: "bg-blue-500" },
-                { label: "On Hold", value: "ON_HOLD", colorClass: "bg-amber-500" },
-                { label: "Pending", value: "PENDING", colorClass: "bg-zGrey-2" },
-                { label: "Completed", value: "COMPLETED", colorClass: "bg-green-500" },
-                { label: "Delayed", value: "DELAYED", colorClass: "bg-orange-600" },
+                { label: "Active", value: "ACTIVE", colorClass: "text-blue-400 bg-blue-500/10 border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.2)]" },
+                { label: "On Hold", value: "ON_HOLD", colorClass: "text-amber-400 bg-amber-500/10 border-amber-500/30 shadow-[0_0_15px_rgba(245,158,11,0.2)]" },
+                { label: "Pending", value: "PENDING", colorClass: "text-white/40 bg-black/40 border-white/10" },
+                { label: "Completed", value: "COMPLETED", colorClass: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" },
+                { label: "Delayed", value: "DELAYED", colorClass: "text-orange-400 bg-orange-500/10 border-orange-500/30" },
               ]}
             />
           </div>
@@ -163,82 +143,19 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
       <ProjectNotificationBar status={status} name={name} message={message} action={action} />
 
       {/* TABLE SECTION */}
-      <div className="bg-zGrey-1 shadow-2xl overflow-hidden rounded-2xl border border-zGrey-2">
-        <table className="min-w-full divide-y divide-zGrey-2">
-          <thead className="bg-zBlack/50 text-zGrey-3 uppercase tracking-widest text-[12px] font-black">
+      <div className="bg-[#131313]/80 backdrop-blur-xl shadow-2xl overflow-hidden rounded-[2rem] border border-white/5 transition-all duration-300 hover:border-white/10">
+        <table className="min-w-full divide-y divide-white/5">
+          <thead className="bg-black/40 text-white/40 uppercase tracking-[0.2em] text-[10px] font-black border-b border-white/10">
             <tr>
-              <th className="px-6 py-4 text-left">Project</th>
-              <th className="px-6 py-4 text-left">Client / Lead</th>
-              <th className="px-6 py-4 text-center">Status</th>
-              <th className="px-6 py-4 text-center">Priority</th>
-              <th className="px-6 py-4 text-center">Progress</th>
-              <th className="px-6 py-4 text-center">Actions</th>
+              <th className="px-6 py-5 text-left">Project</th>
+              <th className="px-6 py-5 text-left">Client / Lead</th>
+              <th className="px-6 py-5 text-center">Status</th>
+              <th className="px-6 py-5 text-center">Priority</th>
+              <th className="px-6 py-5 text-center">Progress</th>
+              <th className="px-6 py-5 text-center">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zGrey-2/30">
-            {projects.length > 0 ? projects.map((project) => (
-              <tr key={project.id} className="hover:bg-zBlack/20 transition-colors group">
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex flex-col">
-                    <Link
-                      href={`/dashboard/projects/${project.id}`}
-                      className="text-md font-black text-white uppercase tracking-wide group-hover:text-primaryRed transition-colors"
-                      style={{ wordSpacing: "0.2em" }}
-                    >
-                      {project.name}
-                    </Link>
-
-                    <span className="text-[11px] text-zGrey-3 font-bold mt-1 opacity-60">
-                      Due: {project.endDate ? new Date(project.endDate).toLocaleDateString("en-GB", { day: '2-digit', month: 'short' }) : "---"}
-                    </span>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="inline-flex gap-1 flex-col text-sm font-bold text-white uppercase tracking-wide">
-                    <span style={{ wordSpacing: "0.2em" }}>
-                      {project.client.name}
-                    </span>
-
-                    <span className="text-[12px] text-zGrey-3 opacity-70 italic font-medium lowercase">
-                      manager: {project.manager.name}
-                    </span>
-                  </div>
-
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-center">
-                  <span className={`px-3 py-1 text-[11px] font-black rounded-full border tracking-wider uppercase italic ${statusStyles[project.status]}`}>
-                    {project.status.replace("_", " ")}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-center">
-                  <span className={`px-3 py-1 text-[11px] font-black rounded-full border tracking-wider uppercase italic ${priorityStyles[project.priority]}`}>
-                    {project.priority}
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex flex-col items-center">
-                    <div className="w-24 bg-zBlack border border-zGrey-2 rounded-full h-1.5 overflow-hidden mb-1">
-                      <div className="bg-primaryRed h-full shadow-[0_0_8px_rgba(237,28,36,0.5)]" style={{ width: `${project.progress}%` }}></div>
-                    </div>
-                    <span className="text-[12px] font-black text-zGrey-3 font-mono">{project.progress}%</span>
-                  </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-center">
-                  <div className="flex justify-center items-center gap-2">
-                    <Link href={`/dashboard/projects/${project.id}`} className="p-2 bg-zBlack border border-zGrey-2 rounded-lg hover:bg-primaryRed text-white transition-all"><RiBuilding2Fill className="h-4 w-4" /></Link>
-                    {isManagerOrAdmin && (
-                      <>
-                        <Link href={`/dashboard/projects/${project.id}/edit`} className="p-2 bg-zBlack border border-zGrey-2 rounded-lg hover:bg-white hover:text-zBlack transition-all"><AkarIconsEdit className="h-4 w-4" /></Link>
-                        <DeleteTargetButton targetId={project.id} className="p-2 bg-zBlack border border-zGrey-2 rounded-lg hover:bg-red-900/50 transition-all" target="project" targetName={project.name} />
-                      </>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            )) : (
-              <tr><td colSpan={6} className="px-6 py-20 text-center text-zGrey-3 text-xs font-black uppercase italic tracking-widest">No results matched your filters.</td></tr>
-            )}
-          </tbody>
+          <ProjectTableClient projects={projects} isManagerOrAdmin={isManagerOrAdmin} />
         </table>
       </div>
     </div>
