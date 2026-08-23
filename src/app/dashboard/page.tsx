@@ -1,206 +1,409 @@
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { fetchDashboardData } from "@/actions/dashboard.actions";
-import { UserRole } from "@prisma/client";
+import type { DashboardData, ActionItem, ProjectListItem } from "@/actions/dashboard.actions";
 import { BasilAdd } from "../components/Svgs/svgs";
+import {
+  WeeklyHoursChart,
+  GaugeChart,
+  ProjectTimelineChart,
+} from "./components/DashboardCharts";
 
-// --- Helper Components for Dashboard Layout ---
+// ─── KPI STAT CARD ─────────────────────────────────────────
 
 interface KPICardProps {
-    title: string;
-    value: number;
-    subtext?: string;
-    subvalue?: number;
-    total?: number;
-    color?: string;
+  title: string;
+  value: number;
+  statusLabel: string;
+  statusColor?: string;
+  footerLeft: string;
+  footerLeftValue: number | string;
+  footerRight: string;
+  footerRightValue: number | string;
 }
 
-const KPICard: React.FC<KPICardProps> = ({ title, value, subtext, subvalue, total, color = 'text-primaryRed' }) => (
-    <div className="bg-zGrey-1 p-5 rounded-xl shadow-lg flex flex-col space-y-2 border border-zGrey-2 hover:border-zGrey-3 transition-all">
-        <h3 className="text-zGrey-3 text-[10px] uppercase font-black tracking-widest">{title}</h3>
-        <p className={`text-5xl font-extrabold tracking-tighter ${color}`}>
-            {value !== undefined ? value.toString().padStart(2, '0') : "00"}
+function KPICard({
+  title,
+  value,
+  statusLabel,
+  statusColor = "text-primaryRed",
+  footerLeft,
+  footerLeftValue,
+  footerRight,
+  footerRightValue,
+}: KPICardProps) {
+  return (
+    <div className="dashboard-card group relative overflow-hidden">
+      {/* Subtle glow on hover */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primaryRed/0 to-primaryRed/0 group-hover:from-primaryRed/5 group-hover:to-transparent transition-all duration-500 rounded-xl" />
+
+      <div className="relative z-10">
+        <h3 className="text-zGrey-3 text-[10px] uppercase font-black tracking-[0.2em] mb-1">
+          {title}
+        </h3>
+        <p className="text-[52px] font-black tracking-tighter leading-none text-white">
+          {value.toString().padStart(2, "0")}
         </p>
-        {(subtext && subvalue !== undefined) && (
-            <p className="text-[10px] text-zGrey-3 uppercase font-bold">
-                {subtext}: <span className="text-white">{subvalue}</span>
+        <p className={`text-xs font-bold mt-1 ${statusColor}`}>
+          {statusLabel}
+        </p>
+
+        <div className="flex justify-between items-center mt-4 pt-3 border-t border-zGrey-2/50">
+          <p className="text-[9px] text-primaryRed uppercase font-bold">
+            {footerLeft}:{" "}
+            <span className="text-white">{footerLeftValue}</span>
+          </p>
+          <p className="text-[9px] text-zGrey-3 uppercase font-bold">
+            {footerRight}:{" "}
+            <span className="text-white">{footerRightValue}</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── PROJECT OVERVIEW PANEL ─────────────────────────────────
+
+function ProjectOverviewPanel({
+  data,
+}: {
+  data: DashboardData["projectOverview"];
+}) {
+  if (!data) {
+    return (
+      <div className="dashboard-card h-full flex items-center justify-center">
+        <p className="text-zGrey-3 text-xs italic">No active projects</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="dashboard-card h-full flex flex-col">
+      {/* Header */}
+      <h3 className="text-zGrey-3 text-[10px] uppercase font-black tracking-[0.2em] mb-4">
+        Project Overview
+      </h3>
+
+      {/* Project Info */}
+      <div className="border-b border-zGrey-2/50 pb-4 mb-4">
+        <div className="flex justify-between items-start">
+          <div>
+            <h4 className="text-white text-xl font-black uppercase tracking-tight">
+              {data.name}
+            </h4>
+            <p className="text-[10px] text-zGrey-3 font-medium mt-0.5">
+              {data.companyName}
             </p>
-        )}
-        {total !== undefined && (
-            <p className="text-[10px] text-zGrey-3 uppercase font-bold">Total {title}s: <span className="text-white">{total}</span></p>
-        )}
-    </div>
-);
+          </div>
+          <div className="text-right">
+            <p className="text-[9px] text-zGrey-3 uppercase font-bold">
+              Tech Lead
+            </p>
+            <p className="text-[10px] text-white font-bold">{data.techLead}</p>
+          </div>
+        </div>
 
-const MockCircularChart = ({ title, percent }: { title: string, percent: number }) => (
-    <div className="flex flex-col items-center space-y-2 w-1/2">
-        <div className="relative h-20 w-20">
-            <div className="h-full w-full rounded-full border-4 border-zGrey-2 absolute"></div>
+        {/* Progress bar */}
+        <div className="flex items-center gap-3 mt-3">
+          <div className="flex-1 bg-zBlack rounded-full h-1.5 overflow-hidden">
             <div
-                className="h-full w-full rounded-full border-4 border-primaryRed absolute transition-all duration-1000"
-                style={{
-                    clipPath: `polygon(50% 0%, 50% 50%, 100% 50%, 100% 0%)`,
-                    transform: `rotate(${(percent / 100) * 360}deg)`
-                }}
-            ></div>
-            <span className="absolute inset-0 flex items-center justify-center font-bold text-white text-sm">
-                {percent}%
-            </span>
+              className="h-full bg-gradient-to-r from-primaryRed to-red-400 transition-all duration-1000 rounded-full"
+              style={{ width: `${data.progress}%` }}
+            />
+          </div>
+          <span className="text-xs font-black text-primaryRed min-w-[36px] text-right">
+            {data.progress}%
+          </span>
+          <span className="text-[10px] font-bold text-white">
+            {data.deadline}
+          </span>
         </div>
-        <p className="text-[10px] uppercase font-black text-zGrey-3 tracking-widest">{title}</p>
+      </div>
+
+      {/* Project Timeline label */}
+      <p className="text-[9px] text-zGrey-3 uppercase font-black tracking-[0.15em] mb-2">
+        Project Timeline:
+      </p>
+
+      {/* Timeline chart */}
+      <div className="flex-1 min-h-[180px]">
+        <ProjectTimelineChart phases={data.timeline} />
+      </div>
     </div>
-);
+  );
+}
 
-const ProjectOverviewSection = ({ techLead, projects }: any) => {
-    const featuredProject = projects && projects.length > 0 ? projects[0] : { name: "No Active Projects", progress: 0 };
+// ─── ACTIONS REQUIRED PANEL ──────────────────────────────────
 
-    const phases = [
-        { id: 'p1', name: 'Deployment', color: 'bg-red-500' },
-        { id: 'p2', name: 'Testing', color: 'bg-pink-500' },
-        { id: 'p3', name: 'Backend', color: 'bg-green-500' },
-        { id: 'p4', name: 'Frontend', color: 'bg-yellow-500' },
-        { id: 'p5', name: 'UX/UI', color: 'bg-purple-500' },
-        { id: 'p6', name: 'Planning', color: 'bg-indigo-500' },
-    ];
-
-    const xAxisDates = ['22 Oct', '29 Oct', '8 Nov', '15 Nov', '22 Nov', '29 Nov', '8 Dec', '15 Dec'];
-
-    return (
-        <div className="bg-zGrey-1 p-6 rounded-xl shadow-lg flex flex-col h-full border border-zGrey-2">
-            <h3 className="text-white text-xs font-black uppercase tracking-[0.2em] mb-6 text-zGrey-3">Project Overview</h3>
-
-            <div className="border-b border-zGrey-2 pb-6 mb-6">
-                <h4 className="text-white text-2xl font-black italic uppercase tracking-tighter">{featuredProject.name}</h4>
-                <div className="flex items-center mt-4">
-                    <div className="w-full bg-zBlack rounded-full h-1.5 overflow-hidden">
-                        <div className="bg-primaryRed h-full transition-all duration-1000" style={{ width: `${featuredProject.progress}%` }}></div>
-                    </div>
-                    <span className="text-[10px] font-black text-primaryRed ml-3">{featuredProject.progress}%</span>
-                </div>
-                <div className="flex justify-between text-[10px] font-bold uppercase text-zGrey-3 mt-4 tracking-widest">
-                    <p>Lead: <span className="text-white">{techLead || "Not Assigned"}</span></p>
-                    <p>Status: <span className="text-active">Active Tracking</span></p>
-                </div>
-            </div>
-
-            <div className="flex-1 space-y-3">
-                {phases.map((phase, idx) => (
-                    <div key={phase.id} className="flex items-center text-[9px] font-black uppercase tracking-tighter text-zGrey-3">
-                        <span className="w-20">{phase.name}</span>
-                        <div className="flex-1 h-2 bg-zBlack rounded-full relative">
-                            <div
-                                className={`absolute h-full rounded-full ${phase.color} opacity-40`}
-                                style={{ width: '40%', left: `${idx * 10}%` }}
-                            ></div>
-                        </div>
-                    </div>
-                ))}
-                <div className="flex text-[8px] font-bold text-zGrey-3 mt-4 justify-between pl-20 uppercase tracking-widest">
-                    {xAxisDates.map((d, i) => <span key={`date-${i}`}>{d}</span>)}
-                </div>
-            </div>
-        </div>
+function ActionsRequiredPanel({ actions }: { actions: ActionItem[] }) {
+  const formatDueDate = (dueDate: string | null) => {
+    if (!dueDate) return "No Date";
+    const now = new Date();
+    const due = new Date(dueDate);
+    const diffDays = Math.ceil(
+      (due.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
     );
-};
 
-// --- MAIN PAGE COMPONENT ---
-export default async function DashboardPage() {
-    const session = await auth();
-    if (!session?.user) redirect('/login');
+    if (diffDays < 0) return `${Math.abs(diffDays)}d over`;
+    if (diffDays === 0) return "Today";
+    if (diffDays <= 7) return `+${diffDays}d`;
+    return due.toLocaleDateString("en-US", { day: "numeric", month: "short" });
+  };
 
-    const data = await fetchDashboardData();
-    const { client, project, talent, projectOverviewList, mockedData } = data;
+  return (
+    <div className="dashboard-card h-full flex flex-col">
+      <div className="flex justify-between items-center mb-4">
+        <h3 className="text-zGrey-3 text-[10px] uppercase font-black tracking-[0.2em]">
+          Actions Required
+        </h3>
+        <button className="h-6 w-6 rounded-full bg-active/20 text-active flex items-center justify-center hover:bg-active/30 transition-colors">
+          <BasilAdd className="h-4 w-4" />
+        </button>
+      </div>
 
-    const getDeadlineInfo = (endDate: string | Date | null) => {
-        if (!endDate) return { text: "No Date", isOver: false };
-        const now = new Date();
-        const end = new Date(endDate);
-        const diffTime = end.getTime() - now.getTime();
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      <div className="flex-1 overflow-y-auto space-y-3 pr-1 dashboard-scrollbar">
+        {actions.length === 0 ? (
+          <p className="text-xs text-zGrey-3 italic py-4 text-center">
+            No pending actions
+          </p>
+        ) : (
+          actions.map((action) => (
+            <a
+              key={action.id}
+              href={action.link}
+              className="flex items-start gap-3 group cursor-pointer py-2 hover:bg-zGrey-2/30 rounded-lg px-2 -mx-2 transition-colors"
+            >
+              {/* Checkbox */}
+              <div
+                className={`mt-0.5 h-4 w-4 rounded border-2 flex items-center justify-center shrink-0 transition-colors ${
+                  action.isCompleted
+                    ? "bg-active border-active"
+                    : "border-zGrey-3/50 group-hover:border-white"
+                }`}
+              >
+                {action.isCompleted && (
+                  <svg
+                    className="h-2.5 w-2.5 text-white"
+                    viewBox="0 0 12 12"
+                    fill="none"
+                  >
+                    <path
+                      d="M2 6L5 9L10 3"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+              </div>
 
-        if (diffDays < 0) return { text: `${Math.abs(diffDays)}d over`, isOver: true };
-        return { text: `${diffDays}d remaining`, isOver: false };
-    };
-
-    return (
-        <div className="p-8 bg-zBlack min-h-screen text-white">
-            <header className="mb-8">
-                <h1 className="text-4xl font-black uppercase inline-flex gap-3">
-                    <span>System</span>
-                    <span className="text-primaryRed">Control</span>
-                </h1>
-                <p className="text-zGrey-3 text-xs font-bold uppercase tracking-widest mt-1 ml-1">
-                    Enterprise Resource Overview
+              <div className="flex-1 min-w-0">
+                <p className="text-white text-xs font-bold leading-tight group-hover:text-primaryRed transition-colors truncate">
+                  {action.name}
                 </p>
+                <p className="text-[9px] text-zGrey-3 uppercase font-bold mt-0.5">
+                  FROM {action.fromUser},{" "}
+                  <span className="text-zGrey-3/70">{action.fromRole}</span>
+                </p>
+              </div>
 
-            </header>
+              <span className="text-[9px] font-bold text-zGrey-3 whitespace-nowrap mt-0.5">
+                {formatDueDate(action.dueDate)}
+              </span>
+            </a>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
 
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+// ─── PROJECTS LIST PANEL ─────────────────────────────────────
 
-                {/* KPI SECTION */}
-                <div className="lg:col-span-2 grid grid-cols-2 gap-4">
-                    <KPICard title="Client" value={client.active} subtext="On Hold" subvalue={client.onHold} total={client.total} />
-                    <KPICard title="Project" value={project.active} subtext="Archived" subvalue={project.total - project.active} total={project.total} />
-                    <KPICard title="Talent" value={talent.currentlyWorking} subtext="Lead" subvalue={1} total={talent.totalMembers} color="text-active" />
-                    <KPICard title="Work Hours" value={mockedData.workHoursTotal} subtext="Yearly" subvalue={mockedData.workHoursThisYear} color="text-yellow-500" />
-                </div>
-
-                {/* PROJECT OVERVIEW */}
-                <div className="lg:col-span-2">
-                    <ProjectOverviewSection techLead={talent.techLead} projects={projectOverviewList} />
-                </div>
-
-                {/* WEEKLY CHART */}
-                <div className="bg-zGrey-1 p-6 rounded-xl border border-zGrey-2 lg:col-span-2">
-                    <h3 className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.2em] mb-8">Weekly Utilization</h3>
-                    <div className="h-48 flex items-end justify-around">
-                        {mockedData.weeklyHours.map((item: any, i: number) => (
-                            <div key={`weekly-${item.day || i}`} className="flex flex-col items-center h-full justify-end group">
-                                <div className="text-[10px] font-bold text-white mb-2 opacity-0 group-hover:opacity-100 transition-opacity">{item.hours}h</div>
-                                <div
-                                    className="w-10 bg-primaryRed rounded-t-sm transition-all duration-500 hover:bg-white"
-                                    style={{ height: `${(item.hours / 10) * 100}%` }}
-                                ></div>
-                                <span className="text-[10px] font-black uppercase text-zGrey-3 mt-3">{item.day}</span>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-
-                {/* PROJECTS LIST */}
-                <div className="bg-zGrey-1 p-6 rounded-xl border border-zGrey-2 lg:col-span-1">
-                    <h3 className="text-zGrey-3 text-[10px] font-black uppercase tracking-[0.2em] mb-6">Live Projects</h3>
-                    <div className="space-y-4">
-                        {projectOverviewList && projectOverviewList.length > 0 ? (
-                            projectOverviewList.slice(0, 5).map((p: any, index: number) => {
-                                const deadline = getDeadlineInfo(p.endDate);
-                                return (
-                                    <div key={p.id || `live-proj-${index}`} className="flex flex-col space-y-1">
-                                        <div className="flex justify-between items-center">
-                                            <span className="text-xs font-bold truncate pr-4">{p.name}</span>
-                                            <span className={`text-[9px] font-black uppercase ${deadline.isOver ? 'text-primaryRed' : 'text-active'}`}>
-                                                {deadline.text}
-                                            </span>
-                                        </div>
-                                        <div className="w-full bg-zBlack h-1 rounded-full">
-                                            <div className="bg-zGrey-3 h-full rounded-full" style={{ width: `${p.progress}%` }}></div>
-                                        </div>
-                                    </div>
-                                );
-                            })
-                        ) : (
-                            <p className="text-xs text-zGrey-3 italic">No active projects found.</p>
-                        )}
-                    </div>
-                </div>
-
-                {/* CIRCULAR DATA */}
-                <div className="bg-zGrey-1 p-6 rounded-xl border border-zGrey-2 flex items-center justify-around lg:col-span-1">
-                    <MockCircularChart title="Effort" percent={mockedData.contributionPercentage} />
-                    <MockCircularChart title="Output" percent={mockedData.salesPercentage} />
-                </div>
-
-            </div>
-        </div>
+function ProjectsListPanel({ projects }: { projects: ProjectListItem[] }) {
+  const getDeadlineInfo = (endDate: Date | null) => {
+    if (!endDate) return { text: "No Date", isOver: false };
+    const now = new Date();
+    const end = new Date(endDate);
+    const diffDays = Math.ceil(
+      (end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)
     );
+
+    if (diffDays < 0)
+      return { text: `${Math.abs(diffDays)}d over`, isOver: true };
+    return { text: `${diffDays}d remaining`, isOver: false };
+  };
+
+  return (
+    <div className="dashboard-card h-full flex flex-col">
+      <h3 className="text-zGrey-3 text-[10px] uppercase font-black tracking-[0.2em] mb-4">
+        Projects List
+      </h3>
+
+      <div className="flex-1 space-y-3 overflow-y-auto dashboard-scrollbar">
+        {projects.length === 0 ? (
+          <p className="text-xs text-zGrey-3 italic text-center py-4">
+            No active projects
+          </p>
+        ) : (
+          projects.map((project) => {
+            const deadline = getDeadlineInfo(project.endDate);
+            return (
+              <div key={project.id} className="space-y-1.5">
+                <div className="flex justify-between items-center gap-2">
+                  <span className="text-xs font-bold text-white uppercase truncate">
+                    {project.name}
+                  </span>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-[10px] font-black text-white">
+                      {project.progress}%
+                    </span>
+                    <span className="text-[9px] font-bold">
+                      /{" "}
+                      <span
+                        className={
+                          deadline.isOver ? "text-primaryRed" : "text-active"
+                        }
+                      >
+                        {deadline.text}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+                {/* Progress bar */}
+                <div className="w-full bg-zBlack h-1 rounded-full overflow-hidden">
+                  <div
+                    className="h-full rounded-full transition-all duration-500"
+                    style={{
+                      width: `${project.progress}%`,
+                      background:
+                        project.progress >= 80
+                          ? "#0ACF83"
+                          : project.progress >= 40
+                            ? "#EAB308"
+                            : "#b33030",
+                    }}
+                  />
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════
+// MAIN DASHBOARD PAGE
+// ═══════════════════════════════════════════════════════════
+
+export default async function DashboardPage() {
+  const session = await auth();
+  if (!session?.user) redirect("/login");
+
+  const data = await fetchDashboardData();
+
+  return (
+    <div className="p-4 lg:p-6 bg-zBlack min-h-screen text-white">
+      {/* ═══ DASHBOARD GRID ═══ */}
+      <div className="dashboard-grid">
+        {/* ─── ROW 1: KPI Cards + Project Overview ─── */}
+
+        {/* KPI Cards (4 in a 2×2 sub-grid on the left) */}
+        <div className="grid grid-cols-2 gap-3 lg:gap-4 col-span-2 lg:col-span-4">
+          <KPICard
+            title="Client"
+            value={data.client.active}
+            statusLabel="Active"
+            statusColor="text-primaryRed"
+            footerLeft="On Hold"
+            footerLeftValue={data.client.onHold}
+            footerRight="Total Clients"
+            footerRightValue={data.client.total}
+          />
+          <KPICard
+            title="Project"
+            value={data.project.active}
+            statusLabel="Active"
+            statusColor="text-primaryRed"
+            footerLeft={`On Hold: ${data.project.onHold}`}
+            footerLeftValue=""
+            footerRight="Total Projects"
+            footerRightValue={data.project.total}
+          />
+          <KPICard
+            title="Talent"
+            value={data.talent.totalMembers}
+            statusLabel="Total"
+            statusColor="text-active"
+            footerLeft="Currently Working"
+            footerLeftValue={data.talent.currentlyWorking}
+            footerRight=""
+            footerRightValue=""
+          />
+          <KPICard
+            title="Work Hour"
+            value={data.workHour.total}
+            statusLabel="Hours/Per Year"
+            statusColor="text-yellow-400"
+            footerLeft=""
+            footerLeftValue=""
+            footerRight="Total Members"
+            footerRightValue={data.workHour.totalMembers}
+          />
+        </div>
+
+        {/* Project Overview (right side, spans 2 rows) */}
+        <div className="col-span-2 lg:col-span-3 row-span-2">
+          <ProjectOverviewPanel data={data.projectOverview} />
+        </div>
+
+        {/* ─── ROW 2: Weekly Hours + Actions Required ─── */}
+
+        {/* Weekly Hours Chart */}
+        <div className="dashboard-card col-span-2 lg:col-span-2">
+          <h3 className="text-zGrey-3 text-[10px] uppercase font-black tracking-[0.2em] mb-2">
+            Weekly Hours
+          </h3>
+          <p className="text-[9px] text-zGrey-3/60 uppercase font-bold mb-3">
+            Hours
+          </p>
+          <div className="h-[200px]">
+            <WeeklyHoursChart data={data.weeklyHours} />
+          </div>
+        </div>
+
+        {/* Actions Required */}
+        <div className="col-span-2 lg:col-span-2">
+          <ActionsRequiredPanel actions={data.actionsRequired} />
+        </div>
+
+        {/* ─── ROW 3: Gauges + Projects List ─── */}
+
+        {/* Contribution Gauge */}
+        <div className="dashboard-card flex items-center justify-center">
+          <GaugeChart
+            percent={data.contributionPercentage}
+            title="Contribution"
+          />
+        </div>
+
+        {/* Sales Gauge */}
+        <div className="dashboard-card flex items-center justify-center">
+          <GaugeChart percent={data.salesPercentage} title="Sales" />
+        </div>
+
+        {/* Projects List */}
+        <div className="col-span-2 lg:col-span-2 row-span-1">
+          <ProjectsListPanel projects={data.projectsList} />
+        </div>
+
+        {/* Spacer for alignment */}
+        <div className="hidden lg:block col-span-3" />
+      </div>
+    </div>
+  );
 }
