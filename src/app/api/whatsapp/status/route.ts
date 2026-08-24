@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
 import QRCode from "qrcode";
+import { getConnectionStatus } from "@/lib/whatsapp/wa-client";
 
 export async function GET() {
   const session = await auth();
@@ -10,9 +11,6 @@ export async function GET() {
   }
 
   try {
-    // Dynamically import to avoid running Baileys in edge routes if Next.js tries to
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { getConnectionStatus } = require("@/lib/whatsapp/wa-client");
     const status = getConnectionStatus();
 
     let qrCodeBase64 = null;

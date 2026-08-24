@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
+import { requestRestart, requestLogout, initWhatsApp } from "@/lib/whatsapp/wa-client";
 
 export async function POST(req: NextRequest) {
   const session = await auth();
@@ -10,9 +11,6 @@ export async function POST(req: NextRequest) {
 
   try {
     const { action } = await req.json();
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { requestRestart, requestLogout, initWhatsApp } = require("@/lib/whatsapp/wa-client");
-
     if (action === "restart") {
       await requestRestart();
       return NextResponse.json({ success: true });
