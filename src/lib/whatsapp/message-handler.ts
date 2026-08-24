@@ -74,7 +74,7 @@ export async function handleIncomingMessage(phoneNumber: string, incomingText: s
 
     try {
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15s timeout
+      const timeoutId = setTimeout(() => controller.abort(), 90000); // 90s timeout for GPU cold starts
       
       console.log("[WA-AI] Firing fetch request...");
       const response = await fetch(apiUrl, {
