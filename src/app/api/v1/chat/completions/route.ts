@@ -7,8 +7,10 @@ import { hashApiKey } from "@/lib/generate-api-key";
 export async function POST(req: NextRequest) {
   try {
     // 1. Authenticate the Client
+    console.log("[GATEWAY] Received request for model:", req.method);
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
+      console.error("[GATEWAY] Missing or invalid Authorization header");
       return new Response("Missing or invalid Authorization header", { status: 401 });
     }
     const token = authHeader.replace("Bearer ", "");
@@ -99,6 +101,7 @@ export async function POST(req: NextRequest) {
     // 5. Forward Request to Modal
     const modalUrl = `${selectedEndpoint.baseUrl.replace(/\/$/, "")}/chat/completions`;
     
+    console.log(`[GATEWAY] Forwarding request to Modal upstream: ${modalUrl}`);
     const modalResponse = await fetch(modalUrl, {
       method: "POST",
       headers: {
@@ -110,12 +113,14 @@ export async function POST(req: NextRequest) {
 
     if (!modalResponse.ok) {
       const errorText = await modalResponse.text();
-      console.error("Modal Upstream Error:", errorText);
+      console.error("[GATEWAY] Modal Upstream Error:", errorText);
       return new Response(JSON.stringify({ error: `Upstream Error: ${modalResponse.statusText}` }), { 
         status: modalResponse.status,
         headers: { "Content-Type": "application/json" }
       });
     }
+
+    console.log(`[GATEWAY] Upstream responded with status: ${modalResponse.status}`);
 
     // 6. Handle Streaming vs Non-Streaming
     if (isStreaming) {

@@ -62,7 +62,7 @@ export async function handleIncomingMessage(phoneNumber: string, incomingText: s
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || `http://127.0.0.1:${port}`;
     const apiUrl = `${baseUrl.replace(/\/$/, "")}/api/v1/chat/completions`;
     
-    console.log(`[WA-AI] Generating reply using ${payload.model}...`);
+    console.log(`[WA-AI] Generating reply using ${payload.model}... (Targeting: ${apiUrl})`);
     
     // We require the API Key to be set in the active demo.
     const rawKey = activeDemo.apiKey;
@@ -72,14 +72,23 @@ export async function handleIncomingMessage(phoneNumber: string, incomingText: s
        return;
     }
 
-    const response = await fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${rawKey}`
-      },
-      body: JSON.stringify(payload)
-    });
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000); // 15s timeout
+      
+      console.log("[WA-AI] Firing fetch request...");
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${rawKey}`
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      
+      console.log(`[WA-AI] Gateway responded with status: ${response.status}`);
 
     if (!response.ok) {
       console.error("[WA-AI] AI Gateway error:", await response.text());
@@ -94,6 +103,9 @@ export async function handleIncomingMessage(phoneNumber: string, incomingText: s
       await sendMessage(phoneNumber, replyText);
     }
 
+    } catch (innerError) {
+      console.error("[WA-AI] Inner fetch error:", innerError);
+    }
   } catch (error) {
     console.error("[WA-AI] Error handling message:", error);
   }
