@@ -22,9 +22,13 @@ export default function WhatsAppManagerClient() {
 
   useEffect(() => {
     fetchStatus();
-    const interval = setInterval(fetchStatus, 3000);
+    
+    // Poll fast (3s) if disconnected or showing QR, slow (30s) if connected to keep Heroku logs clean
+    const intervalTime = status?.connected ? 30000 : 3000;
+    
+    const interval = setInterval(fetchStatus, intervalTime);
     return () => clearInterval(interval);
-  }, []);
+  }, [status?.connected]);
 
   const handleAction = async (action: string) => {
     setLoading(true);
