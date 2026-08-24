@@ -36,7 +36,7 @@ export async function initWhatsApp() {
 
   WAState.sock.ev.on("creds.update", saveCreds);
 
-  WAState.sock.ev.on("connection.update", (update) => {
+  WAState.sock.ev.on("connection.update", (update: any) => {
     const { connection, lastDisconnect, qr } = update;
     
     if (qr) {
@@ -67,7 +67,7 @@ export async function initWhatsApp() {
     }
   });
 
-  WAState.sock.ev.on("messages.upsert", async (m) => {
+  WAState.sock.ev.on("messages.upsert", async (m: any) => {
     if (m.type !== "notify") return;
     for (const msg of m.messages) {
       if (!msg.message || msg.key.fromMe) continue;
