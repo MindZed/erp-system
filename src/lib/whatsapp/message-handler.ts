@@ -97,10 +97,15 @@ export async function handleIncomingMessage(phoneNumber: string, incomingText: s
     }
 
     const data = await response.json();
+    console.log("[WA-AI] Raw AI Gateway Response:", JSON.stringify(data).substring(0, 500));
     const replyText = data.choices?.[0]?.message?.content;
 
     if (replyText) {
+      console.log(`[WA-AI] Sending WhatsApp reply to ${phoneNumber}...`);
       await sendMessage(phoneNumber, replyText);
+      console.log("[WA-AI] WhatsApp message successfully dispatched.");
+    } else {
+      console.error("[WA-AI] AI Gateway did not return 'choices[0].message.content'. Full payload:", JSON.stringify(data));
     }
 
     } catch (innerError) {

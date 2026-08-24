@@ -77,6 +77,19 @@ export async function addToWhitelist(phoneNumber: string, label: string) {
   const res = await prisma.whatsAppWhitelist.create({
     data: { phoneNumber, label }
   });
+  
+  try {
+    const waState = (globalThis as any).WAState;
+    if (waState && waState.sock) {
+      await waState.sock.sendMessage(`${phoneNumber}@s.whatsapp.net`, { 
+        text: "✅ *Success!*\nYour number has been whitelisted for the AI Demo Gateway. You can now chat with the active AI persona." 
+      });
+      console.log(`[WA-AI] Sent whitelist confirmation to ${phoneNumber}`);
+    }
+  } catch (e) {
+    console.error("[WA-AI] Failed to send whitelist confirmation:", e);
+  }
+
   revalidatePath("/dashboard/admin/whatsapp");
   return res;
 }
