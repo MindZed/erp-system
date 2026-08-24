@@ -54,6 +54,12 @@ const sidebarItems = [
     requiredRole: UserRole.ADMIN,
     icon: <JamMenu className="h-5 mr-3" />,
   },
+  {
+    name: "API Gateway",
+    href: "/dashboard/admin/gateway",
+    requiredRole: UserRole.ADMIN,
+    icon: <JamMenu className="h-5 mr-3" />,
+  },
 ];
 
 const isVisible = (linkRole: UserRole | null, userRole: UserRole): boolean => {

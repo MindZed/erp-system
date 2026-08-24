@@ -93,6 +93,10 @@ model Client {
 
   // Project Relations
   projects     Project[]
+
+  // --- API Gateway Relations ---
+  walletBalance Float          @default(0)
+  apiKeys       ClientApiKey[]
 }
 
 enum ClientStatus {
@@ -389,4 +393,109 @@ model PasswordResetToken {
   createdAt DateTime @default(now())
 
   @@unique([email, token])
+}
+
+// ==========================================
+// API GATEWAY LAYER
+// ==========================================
+
+model GpuPricing {
+  id              String   @id @default(cuid())
+  name            String   @unique             // e.g., "NVIDIA T4", "NVIDIA L4"
+  costPer1kTokens Float                        // Cost we charge the client
+  
+  endpoints       ModalEndpoint[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  @@map("GpuPricing")
+}
+
+model ModalEndpoint {
+  id          String   @id @default(cuid())
+  name        String                         // e.g., "Modal Account 1"
+  baseUrl     String                         // e.g., "https://your-app--openmodal-serve.modal.run/v1"
+  masterKey   String                         // Your root Modal API key
+  status      EndpointStatus @default(ACTIVE)
+  priority    Int      @default(1)           // Lower = higher priority
+
+  // Link to Pricing
+  gpuPricingId String?
+  gpuPricing   GpuPricing? @relation(fields: [gpuPricingId], references: [id], onDelete: SetNull)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("ModalEndpoint")
+}
+
+enum EndpointStatus {
+  ACTIVE
+  INACTIVE
+  MAINTENANCE
+}
+
+enum ApiKeyOwnerType {
+  CLIENT
+  INTERNAL
+  CUSTOM
+}
+
+model ClientApiKey {
+  id             String   @id @default(cuid())
+  name           String                      // e.g., "WhatsApp Bot - Main"
+  
+  keyHash        String   @unique @default("")
+  keyPrefix      String   @default("")
+
+  // Ownership
+  ownerType      ApiKeyOwnerType @default(CLIENT)
+  clientId       String?                     // Optional: only for CLIENT type
+  client         Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  ownerName      String?                     // For INTERNAL or CUSTOM types
+
+  // Controls
+  isActive       Boolean  @default(true)
+  rateLimitRpm   Int                         // Defined by admin per-key
+
+  // Stats
+  totalTokensUsed  BigInt   @default(0)
+  totalCostIncurred Float   @default(0)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  usageLogs      GatewayUsageLog[]
+
+  @@index([clientId])
+  @@index([keyHash])
+  @@map("ClientApiKey")
+}
+
+model GatewayUsageLog {
+  id             String   @id @default(cuid())
+  
+  clientApiKeyId String
+  clientApiKey   ClientApiKey @relation(fields: [clientApiKeyId], references: [id], onDelete: Cascade)
+
+  // Request details
+  model          String?                     
+  promptTokens   Int      @default(0)
+  completionTokens Int    @default(0)
+  totalTokens    Int      @default(0)
+  cost           Float    @default(0)        // Cost charged (if CLIENT)
+
+  // Routing info
+  endpointUsed   String?                     // Which Modal endpoint served this
+  gpuTierUsed    String?                     // e.g. "NVIDIA T4"
+
+  // Status
+  statusCode     Int      @default(200)
+  errorMessage   String?
+
+  createdAt      DateTime @default(now())
+
+  @@index([clientApiKeyId])
+  @@index([createdAt])
+  @@map("GatewayUsageLog")
 }
