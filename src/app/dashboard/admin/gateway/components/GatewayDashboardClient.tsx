@@ -17,6 +17,9 @@ export default function GatewayDashboardClient({ stats }: { stats: any }) {
           </p>
         </div>
         <div className="flex gap-4">
+          <Link href="/dashboard/admin/gateway/pricing" className="text-xs text-white/70 py-3 px-6 rounded-xl hover:bg-white/5 border border-white/10 transition-all font-black uppercase tracking-[0.2em]">
+            GPU Pricing
+          </Link>
           <Link href="/dashboard/admin/gateway/endpoints" className="text-xs text-white/70 py-3 px-6 rounded-xl hover:bg-white/5 border border-white/10 transition-all font-black uppercase tracking-[0.2em]">
             Manage Endpoints
           </Link>

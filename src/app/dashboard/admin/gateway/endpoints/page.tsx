@@ -1,10 +1,13 @@
-import { getModalEndpoints, createModalEndpoint, deleteModalEndpoint } from "@/actions/gateway.actions";
+import { getModalEndpoints, createModalEndpoint, deleteModalEndpoint, getGpuPricing } from "@/actions/gateway.actions";
 import { revalidatePath } from "next/cache";
 import DeleteFormClient from "../components/DeleteFormClient";
 import { BasilAdd } from "@/app/components/Svgs/svgs";
 
 export default async function EndpointsPage() {
-  const endpoints = await getModalEndpoints();
+  const [endpoints, pricingTiers] = await Promise.all([
+    getModalEndpoints(),
+    getGpuPricing()
+  ]);
 
   async function handleCreate(formData: FormData) {
     "use server";
@@ -12,7 +15,7 @@ export default async function EndpointsPage() {
       name: formData.get("name") as string,
       baseUrl: formData.get("baseUrl") as string,
       masterKey: formData.get("masterKey") as string,
-      gpuPricingId: "", 
+      gpuPricingId: formData.get("gpuPricingId") as string || null, 
       priority: parseInt(formData.get("priority") as string) || 1,
     });
     revalidatePath("/dashboard/admin/gateway/endpoints");
@@ -57,6 +60,15 @@ export default async function EndpointsPage() {
               <div>
                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-2 block">Master Key</label>
                 <input name="masterKey" placeholder="sk-..." required type="password" className="w-full bg-black/50 border border-white/10 p-4 rounded-xl text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all text-white placeholder:text-white/20" />
+              </div>
+              <div>
+                <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-2 block">GPU Pricing Tier</label>
+                <select name="gpuPricingId" required className="w-full bg-black/50 border border-white/10 p-4 rounded-xl text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all text-white [&>option]:bg-black">
+                  <option value="" disabled selected>Select a Pricing Tier</option>
+                  {pricingTiers.map(p => (
+                    <option key={p.id} value={p.id}>{p.name} (${p.costPer1kTokens.toFixed(6)}/1k)</option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-2 block">Routing Priority</label>

@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { UserRole, ApiKeyOwnerType, EndpointStatus } from "@prisma/client";
 import { generateClientApiKey, hashApiKey } from "@/lib/generate-api-key";
+import { revalidatePath } from "next/cache";
 
 // --- HELPERS ---
 async function requireAdmin() {
@@ -24,7 +25,10 @@ export async function getGpuPricing() {
 
 export async function createGpuPricing(data: { name: string; costPer1kTokens: number }) {
   await requireAdmin();
-  return prisma.gpuPricing.create({ data });
+  const res = await prisma.gpuPricing.create({ data });
+  revalidatePath("/dashboard/admin/gateway/pricing");
+  revalidatePath("/dashboard/admin/gateway/endpoints");
+  return res;
 }
 
 export async function updateGpuPricing(id: string, data: { name: string; costPer1kTokens: number }) {
@@ -34,7 +38,10 @@ export async function updateGpuPricing(id: string, data: { name: string; costPer
 
 export async function deleteGpuPricing(id: string) {
   await requireAdmin();
-  return prisma.gpuPricing.delete({ where: { id } });
+  const res = await prisma.gpuPricing.delete({ where: { id } });
+  revalidatePath("/dashboard/admin/gateway/pricing");
+  revalidatePath("/dashboard/admin/gateway/endpoints");
+  return res;
 }
 
 // =========================================

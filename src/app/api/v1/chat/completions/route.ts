@@ -120,23 +120,82 @@ export async function POST(req: NextRequest) {
 
     // 6. Handle Streaming vs Non-Streaming
     if (isStreaming) {
-      process.nextTick(async () => {
-        try {
-          await prisma.gatewayUsageLog.create({
-            data: {
-              clientApiKeyId: clientKey.id,
-              model: targetModel,
-              endpointUsed: selectedEndpoint!.name,
-              gpuTierUsed: selectedEndpoint!.gpuPricing?.name || "Unknown",
-              statusCode: 200,
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finalPromptTokens = 0;
+      let finalCompletionTokens = 0;
+      let finalTotalTokens = 0;
+
+      const transformStream = new TransformStream({
+        transform(chunk, controller) {
+          // Pass chunk through immediately to client
+          controller.enqueue(chunk);
+          
+          // Decode and parse chunk for usage stats
+          buffer += decoder.decode(chunk, { stream: true });
+          
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || ""; // Keep incomplete line in buffer
+          
+          for (const line of lines) {
+            if (line.trim() === "") continue;
+            if (line.startsWith("data: ") && !line.includes("[DONE]")) {
+              try {
+                const data = JSON.parse(line.slice(6));
+                if (data.usage && typeof data.usage.total_tokens === 'number') {
+                  finalPromptTokens = data.usage.prompt_tokens || 0;
+                  finalCompletionTokens = data.usage.completion_tokens || 0;
+                  finalTotalTokens = data.usage.total_tokens || 0;
+                }
+              } catch (e) {
+                // Ignore JSON parse errors for incomplete chunks
+              }
             }
-          });
-        } catch (e) {
-          console.error("Failed to log stream start:", e);
+          }
+        },
+        async flush() {
+          // Stream is finished. Now we log to DB.
+          try {
+            // Re-fetch selectedEndpoint just in case Prisma context is stale in stream closure
+            const costPer1k = selectedEndpoint?.gpuPricing?.costPer1kTokens || 0;
+            const costToClient = (finalTotalTokens / 1000) * costPer1k;
+
+            if (clientKey.ownerType === ApiKeyOwnerType.CLIENT && clientKey.clientId && costToClient > 0) {
+              await prisma.client.update({
+                where: { id: clientKey.clientId },
+                data: { walletBalance: { decrement: costToClient } },
+              });
+            }
+
+            await prisma.$transaction([
+              prisma.gatewayUsageLog.create({
+                data: {
+                  clientApiKeyId: clientKey.id,
+                  model: targetModel,
+                  promptTokens: finalPromptTokens,
+                  completionTokens: finalCompletionTokens,
+                  totalTokens: finalTotalTokens,
+                  cost: clientKey.ownerType === ApiKeyOwnerType.CLIENT ? costToClient : 0,
+                  endpointUsed: selectedEndpoint!.name,
+                  gpuTierUsed: selectedEndpoint!.gpuPricing?.name || "Unknown",
+                  statusCode: 200,
+                },
+              }),
+              prisma.clientApiKey.update({
+                where: { id: clientKey.id },
+                data: {
+                  totalTokensUsed: { increment: finalTotalTokens },
+                  totalCostIncurred: { increment: costToClient },
+                }
+              })
+            ]);
+          } catch (e) {
+            console.error("Failed to log stream usage:", e);
+          }
         }
       });
 
-      return new Response(modalResponse.body, {
+      return new Response(modalResponse.body?.pipeThrough(transformStream), {
         headers: {
           "Content-Type": "text/event-stream",
           "Cache-Control": "no-cache",
