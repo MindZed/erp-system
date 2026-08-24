@@ -139,6 +139,7 @@ export default function WhitelistClient({ initialWhitelist }: { initialWhitelist
               No numbers whitelisted
             </div>
           ) : (
+            initialWhitelist.map((item) => (
               <div key={item.id} className="flex justify-between items-center bg-white/5 px-4 py-3 rounded-xl border border-white/5 hover:border-white/10 transition-colors">
                 <div>
                   <div className="font-bold text-sm text-white flex items-center gap-2">
