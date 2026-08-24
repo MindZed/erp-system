@@ -23,24 +23,21 @@ export async function getGpuPricing() {
   return prisma.gpuPricing.findMany({ orderBy: { name: "asc" } });
 }
 
-export async function createGpuPricing(data: { name: string; costPer1kTokens: number }) {
+export async function upsertGpuPricing(name: string, costPer1kTokens: number) {
   await requireAdmin();
-  const res = await prisma.gpuPricing.create({ data });
+  const res = await prisma.gpuPricing.upsert({
+    where: { name },
+    update: { costPer1kTokens },
+    create: { name, costPer1kTokens }
+  });
   revalidatePath("/dashboard/admin/gateway/pricing");
-  revalidatePath("/dashboard/admin/gateway/endpoints");
   return res;
-}
-
-export async function updateGpuPricing(id: string, data: { name: string; costPer1kTokens: number }) {
-  await requireAdmin();
-  return prisma.gpuPricing.update({ where: { id }, data });
 }
 
 export async function deleteGpuPricing(id: string) {
   await requireAdmin();
   const res = await prisma.gpuPricing.delete({ where: { id } });
   revalidatePath("/dashboard/admin/gateway/pricing");
-  revalidatePath("/dashboard/admin/gateway/endpoints");
   return res;
 }
 
@@ -51,7 +48,6 @@ export async function deleteGpuPricing(id: string) {
 export async function getModalEndpoints() {
   await requireAdmin();
   return prisma.modalEndpoint.findMany({
-    include: { gpuPricing: true },
     orderBy: { priority: "asc" },
   });
 }
@@ -60,7 +56,6 @@ export async function createModalEndpoint(data: {
   name: string;
   baseUrl: string;
   masterKey: string;
-  gpuPricingId?: string | null;
   priority?: number;
 }) {
   await requireAdmin();
@@ -69,7 +64,6 @@ export async function createModalEndpoint(data: {
       name: data.name,
       baseUrl: data.baseUrl,
       masterKey: data.masterKey,
-      gpuPricingId: data.gpuPricingId || null,
       priority: data.priority || 1,
     },
   });

@@ -78,7 +78,6 @@ export async function POST(req: NextRequest) {
     // Route to specific endpoints based on model name, or fallback to priority
     const activeEndpoints = await prisma.modalEndpoint.findMany({
       where: { status: EndpointStatus.ACTIVE },
-      include: { gpuPricing: true },
     });
 
     if (activeEndpoints.length === 0) {
@@ -156,8 +155,8 @@ export async function POST(req: NextRequest) {
         async flush() {
           // Stream is finished. Now we log to DB.
           try {
-            // Re-fetch selectedEndpoint just in case Prisma context is stale in stream closure
-            const costPer1k = selectedEndpoint?.gpuPricing?.costPer1kTokens || 0;
+            const pricing = await prisma.gpuPricing.findUnique({ where: { name: targetModel } });
+            const costPer1k = pricing?.costPer1kTokens || 0;
             const costToClient = (finalTotalTokens / 1000) * costPer1k;
 
             if (clientKey.ownerType === ApiKeyOwnerType.CLIENT && clientKey.clientId && costToClient > 0) {
@@ -177,7 +176,7 @@ export async function POST(req: NextRequest) {
                   totalTokens: finalTotalTokens,
                   cost: clientKey.ownerType === ApiKeyOwnerType.CLIENT ? costToClient : 0,
                   endpointUsed: selectedEndpoint!.name,
-                  gpuTierUsed: selectedEndpoint!.gpuPricing?.name || "Unknown",
+                  gpuTierUsed: pricing?.name || "Unknown",
                   statusCode: 200,
                 },
               }),
@@ -210,10 +209,11 @@ export async function POST(req: NextRequest) {
       const completionTokens = data.usage?.completion_tokens || 0;
       const totalTokens = data.usage?.total_tokens || 0;
 
-      const costPer1k = selectedEndpoint.gpuPricing?.costPer1kTokens || 0;
+      const pricing = await prisma.gpuPricing.findUnique({ where: { name: targetModel } });
+      const costPer1k = pricing?.costPer1kTokens || 0;
       const costToClient = (totalTokens / 1000) * costPer1k;
 
-      if (clientKey.ownerType === ApiKeyOwnerType.CLIENT && clientKey.clientId) {
+      if (clientKey.ownerType === ApiKeyOwnerType.CLIENT && clientKey.clientId && costToClient > 0) {
         await prisma.client.update({
           where: { id: clientKey.clientId },
           data: { walletBalance: { decrement: costToClient } },
@@ -230,7 +230,7 @@ export async function POST(req: NextRequest) {
             totalTokens,
             cost: clientKey.ownerType === ApiKeyOwnerType.CLIENT ? costToClient : 0,
             endpointUsed: selectedEndpoint!.name,
-            gpuTierUsed: selectedEndpoint!.gpuPricing?.name || "Unknown",
+            gpuTierUsed: pricing?.name || "Unknown",
             statusCode: 200,
           },
         }),

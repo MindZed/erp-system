@@ -401,11 +401,9 @@ model PasswordResetToken {
 
 model GpuPricing {
   id              String   @id @default(cuid())
-  name            String   @unique             // e.g., "NVIDIA T4", "NVIDIA L4"
+  name            String   @unique             // e.g., "llama-3.1"
   costPer1kTokens Float                        // Cost we charge the client
   
-  endpoints       ModalEndpoint[]
-
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   @@map("GpuPricing")
@@ -418,10 +416,6 @@ model ModalEndpoint {
   masterKey   String                         // Your root Modal API key
   status      EndpointStatus @default(ACTIVE)
   priority    Int      @default(1)           // Lower = higher priority
-
-  // Link to Pricing
-  gpuPricingId String?
-  gpuPricing   GpuPricing? @relation(fields: [gpuPricingId], references: [id], onDelete: SetNull)
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
