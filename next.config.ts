@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
   },
   productionBrowserSourceMaps: false,
   output: "standalone", // CRITICAL: This is required for Docker deployments
+  serverExternalPackages: ["@whiskeysockets/baileys", "ws", "qrcode"],
 };
 
 export default nextConfig;

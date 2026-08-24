@@ -4,14 +4,20 @@ import pino from "pino";
 import { getPostgresAuthState } from "./pg-auth-state";
 import { handleIncomingMessage } from "./message-handler";
 
-let sock: ReturnType<typeof makeWASocket> | null = null;
-let currentQrCode: string | null = null;
-let isConnected = false;
-let userPhoneNumber: string | null = null;
+const WAState = (globalThis as any).WAState || {
+  sock: null,
+  currentQrCode: null,
+  isConnected: false,
+  userPhoneNumber: null
+};
+
+if (process.env.NODE_ENV !== "production") {
+  (globalThis as any).WAState = WAState;
+}
 
 // The singleton initializer
 export async function initWhatsApp() {
-  if (sock) {
+  if (WAState.sock) {
     console.log("[WA] Socket already initialized.");
     return;
   }
@@ -20,7 +26,7 @@ export async function initWhatsApp() {
   
   const { state, saveCreds } = await getPostgresAuthState();
 
-  sock = makeWASocket({
+  WAState.sock = makeWASocket({
     auth: state,
     printQRInTerminal: false, // We render it in the dashboard
     browser: Browsers.macOS("Desktop"),
@@ -28,25 +34,25 @@ export async function initWhatsApp() {
     logger: pino({ level: "silent" }) as any,
   });
 
-  sock.ev.on("creds.update", saveCreds);
+  WAState.sock.ev.on("creds.update", saveCreds);
 
-  sock.ev.on("connection.update", (update) => {
+  WAState.sock.ev.on("connection.update", (update) => {
     const { connection, lastDisconnect, qr } = update;
     
     if (qr) {
-      currentQrCode = qr;
-      isConnected = false;
+      WAState.currentQrCode = qr;
+      WAState.isConnected = false;
       console.log("[WA] New QR Code generated.");
     }
 
     if (connection === "close") {
-      isConnected = false;
+      WAState.isConnected = false;
       const shouldReconnect = (lastDisconnect?.error as Boom)?.output?.statusCode !== DisconnectReason.loggedOut;
       console.log("[WA] Connection closed due to ", lastDisconnect?.error, ", reconnecting ", shouldReconnect);
       
       // Destroy old socket
-      sock = null;
-      currentQrCode = null;
+      WAState.sock = null;
+      WAState.currentQrCode = null;
       
       if (shouldReconnect) {
         initWhatsApp();
@@ -54,14 +60,14 @@ export async function initWhatsApp() {
         console.log("[WA] Logged out. Needs new QR scan.");
       }
     } else if (connection === "open") {
-      isConnected = true;
-      currentQrCode = null;
-      userPhoneNumber = sock?.user?.id?.split(":")[0] || null;
-      console.log("[WA] Connected successfully as", userPhoneNumber);
+      WAState.isConnected = true;
+      WAState.currentQrCode = null;
+      WAState.userPhoneNumber = WAState.sock?.user?.id?.split(":")[0] || null;
+      console.log("[WA] Connected successfully as", WAState.userPhoneNumber);
     }
   });
 
-  sock.ev.on("messages.upsert", async (m) => {
+  WAState.sock.ev.on("messages.upsert", async (m) => {
     if (m.type !== "notify") return;
     for (const msg of m.messages) {
       if (!msg.message || msg.key.fromMe) continue;
@@ -76,8 +82,8 @@ export async function initWhatsApp() {
         console.log(`[WA] Received from ${phoneNumber}: ${text}`);
         
         await handleIncomingMessage(phoneNumber, text, async (to, replyText) => {
-          if (sock) {
-            await sock.sendMessage(`${to}@s.whatsapp.net`, { text: replyText });
+          if (WAState.sock) {
+            await WAState.sock.sendMessage(`${to}@s.whatsapp.net`, { text: replyText });
           }
         });
       }
@@ -87,28 +93,28 @@ export async function initWhatsApp() {
 
 export function getConnectionStatus() {
   return {
-    connected: isConnected,
-    qrCode: currentQrCode,
-    phoneNumber: userPhoneNumber
+    connected: WAState.isConnected,
+    qrCode: WAState.currentQrCode,
+    phoneNumber: WAState.userPhoneNumber
   };
 }
 
 export async function requestRestart() {
   console.log("[WA] Dashboard requested restart.");
-  if (sock) {
-    sock.end(undefined);
-    sock = null;
+  if (WAState.sock) {
+    WAState.sock.end(undefined);
+    WAState.sock = null;
   }
   await initWhatsApp();
 }
 
 export async function requestLogout() {
   console.log("[WA] Dashboard requested logout.");
-  if (sock) {
-    await sock.logout();
-    sock = null;
-    isConnected = false;
-    currentQrCode = null;
-    userPhoneNumber = null;
+  if (WAState.sock) {
+    await WAState.sock.logout();
+    WAState.sock = null;
+    WAState.isConnected = false;
+    WAState.currentQrCode = null;
+    WAState.userPhoneNumber = null;
   }
 }
