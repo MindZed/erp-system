@@ -59,7 +59,8 @@ export async function handleIncomingMessage(phoneNumber: string, incomingText: s
     // we can hit the absolute URL of the deployed app, but since we don't know it,
     // we use localhost with the port we are running on.
     const port = process.env.PORT || 3000;
-    const apiUrl = `http://localhost:${port}/api/v1/chat/completions`;
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || `http://127.0.0.1:${port}`;
+    const apiUrl = `${baseUrl.replace(/\/$/, "")}/api/v1/chat/completions`;
     
     console.log(`[WA-AI] Generating reply using ${payload.model}...`);
     
