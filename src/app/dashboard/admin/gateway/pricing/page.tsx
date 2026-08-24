@@ -1,10 +1,10 @@
-import { getGpuPricing, deleteGpuPricing, getModalEndpoints } from "@/actions/gateway.actions";
+import { getModelPricing, deleteModelPricing, getModalEndpoints } from "@/actions/gateway.actions";
 import PricingFormClient from "./components/PricingFormClient";
 import DeleteFormClient from "../components/DeleteFormClient";
 
 export default async function PricingPage() {
   const [pricingTiers, endpoints] = await Promise.all([
-    getGpuPricing(),
+    getModelPricing(),
     getModalEndpoints()
   ]);
 
@@ -57,7 +57,7 @@ export default async function PricingPage() {
               <tr>
                 <th className="px-8 py-6">Model Name</th>
                 <th className="px-8 py-6 text-center">Status</th>
-                <th className="px-8 py-6 text-center">Cost / 1k Tokens</th>
+                <th className="px-8 py-6 text-center">Pricing Config</th>
                 <th className="px-8 py-6 text-center">Actions</th>
               </tr>
             </thead>
@@ -83,7 +83,7 @@ export default async function PricingPage() {
                       )}
                     </td>
                     <td className="px-8 py-4">
-                      <PricingFormClient modelName={modelName} currentPrice={pricingRecord?.costPer1kTokens} />
+                      <PricingFormClient modelName={modelName} currentPriceTokens={pricingRecord?.costPer1kTokens} currentPriceRequests={pricingRecord?.costPer1kRequests} />
                     </td>
                     <td className="px-8 py-6 text-center">
                       {pricingRecord && (
@@ -91,7 +91,7 @@ export default async function PricingPage() {
                           id={pricingRecord.id} 
                           action={async (formData: FormData) => {
                             "use server";
-                            await deleteGpuPricing(formData.get("id") as string);
+                            await deleteModelPricing(formData.get("id") as string);
                           }} 
                           confirmMessage={`Are you sure you want to remove pricing for ${modelName}? Usage will be billed at $0.00.`} 
                         />

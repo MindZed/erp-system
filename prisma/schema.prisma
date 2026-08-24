@@ -399,14 +399,15 @@ model PasswordResetToken {
 // API GATEWAY LAYER
 // ==========================================
 
-model GpuPricing {
-  id              String   @id @default(cuid())
-  name            String   @unique             // e.g., "llama-3.1"
-  costPer1kTokens Float                        // Cost we charge the client
+model ModelPricing {
+  id                String   @id @default(cuid())
+  name              String   @unique             // e.g., "llama-3.1"
+  costPer1kTokens   Float    @default(0)         // Cost per 1k tokens
+  costPer1kRequests Float    @default(0)         // Cost per 1k requests
   
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  @@map("GpuPricing")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  @@map("ModelPricing")
 }
 
 model ModalEndpoint {
@@ -480,8 +481,8 @@ model GatewayUsageLog {
   cost           Float    @default(0)        // Cost charged (if CLIENT)
 
   // Routing info
-  endpointUsed   String?                     // Which Modal endpoint served this
-  gpuTierUsed    String?                     // e.g. "NVIDIA T4"
+  endpointUsed          String?                     // Which Modal endpoint served this
+  appliedPricingModel   String?                     // e.g. "llama-3.1"
 
   // Status
   statusCode     Int      @default(200)
@@ -492,4 +493,44 @@ model GatewayUsageLog {
   @@index([clientApiKeyId])
   @@index([createdAt])
   @@map("GatewayUsageLog")
+}
+
+// ==========================================
+// WHATSAPP AUTOMATION LAYER
+// ==========================================
+
+// Stores Baileys auth credentials + Signal keys in Postgres
+// so sessions survive Heroku dyno restarts
+model WhatsAppAuthState {
+  id        String   @id                      // "creds" or key identifier
+  data      String   @db.Text                 // JSON-serialized auth data
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@map("WhatsAppAuthState")
+}
+
+// Custom demo types that admins can CRUD
+model WhatsAppDemoType {
+  id                String   @id @default(cuid())
+  name              String   @unique          // e.g., "Salon", "Restaurant", "Hotel"
+  systemPrompt      String   @db.Text         // AI persona instructions
+  businessData      String?  @db.Text         // JSON: services, menu, prices, hours, etc.
+  greetingMessage   String?  @db.Text         // First message sent on new conversation
+  faqPairs          String?  @db.Text         // JSON array of {q, a} pairs
+  modelName         String?                   // Which AI model to use (from ModelPricing)
+  apiKey            String?  @db.Text         // The Gateway API Key to use for this demo
+  isActive          Boolean  @default(false)  // Only ONE can be active at a time
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  @@map("WhatsAppDemoType")
+}
+
+// Whitelisted phone numbers that receive AI replies
+model WhatsAppWhitelist {
+  id          String   @id @default(cuid())
+  phoneNumber String   @unique               // E.164 format: "919876543210"
+  label       String?                        // e.g., "Abhinav Personal", "Client X"
+  createdAt   DateTime @default(now())
+  @@map("WhatsAppWhitelist")
 }

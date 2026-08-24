@@ -15,28 +15,28 @@ async function requireAdmin() {
 }
 
 // =========================================
-// GPU PRICING ACTIONS
+// MODEL PRICING ACTIONS
 // =========================================
 
-export async function getGpuPricing() {
+export async function getModelPricing() {
   await requireAdmin();
-  return prisma.gpuPricing.findMany({ orderBy: { name: "asc" } });
+  return prisma.modelPricing.findMany({ orderBy: { name: "asc" } });
 }
 
-export async function upsertGpuPricing(name: string, costPer1kTokens: number) {
+export async function upsertModelPricing(name: string, costPer1kTokens: number, costPer1kRequests: number) {
   await requireAdmin();
-  const res = await prisma.gpuPricing.upsert({
+  const res = await prisma.modelPricing.upsert({
     where: { name },
-    update: { costPer1kTokens },
-    create: { name, costPer1kTokens }
+    update: { costPer1kTokens, costPer1kRequests },
+    create: { name, costPer1kTokens, costPer1kRequests }
   });
   revalidatePath("/dashboard/admin/gateway/pricing");
   return res;
 }
 
-export async function deleteGpuPricing(id: string) {
+export async function deleteModelPricing(id: string) {
   await requireAdmin();
-  const res = await prisma.gpuPricing.delete({ where: { id } });
+  const res = await prisma.modelPricing.delete({ where: { id } });
   revalidatePath("/dashboard/admin/gateway/pricing");
   return res;
 }

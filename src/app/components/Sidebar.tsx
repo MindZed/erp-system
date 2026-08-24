@@ -10,7 +10,7 @@ import {
   MaterialSymbolsDashboard2Rounded,
   Fa7SolidHandBackFist,
   RiBuilding2Fill,
-  MaterialSymbolsPersonOutline 
+  MaterialSymbolsPersonOutline
 } from "./Svgs/svgs";
 
 interface SidebarProps {
@@ -57,6 +57,18 @@ const sidebarItems = [
   {
     name: "API Gateway",
     href: "/dashboard/admin/gateway",
+    requiredRole: UserRole.ADMIN,
+    icon: <JamMenu className="h-5 mr-3" />,
+  },
+  {
+    name: "WhatsApp Manager",
+    href: "/dashboard/admin/whatsapp",
+    requiredRole: UserRole.ADMIN,
+    icon: <JamMenu className="h-5 mr-3" />,
+  },
+  {
+    name: "AI Demos",
+    href: "/dashboard/admin/whatsapp/demos",
     requiredRole: UserRole.ADMIN,
     icon: <JamMenu className="h-5 mr-3" />,
   },

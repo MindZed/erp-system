@@ -1,0 +1,99 @@
+import prisma from "@/lib/prisma";
+
+// Map to track who we've already greeted this session
+const greetedNumbers = new Set<string>();
+
+export async function handleIncomingMessage(phoneNumber: string, incomingText: string, sendMessage: (to: string, text: string) => Promise<void>) {
+  try {
+    // 1. Check if number is whitelisted
+    const whitelist = await prisma.whatsAppWhitelist.findUnique({
+      where: { phoneNumber }
+    });
+    
+    if (!whitelist) {
+      console.log(`[WA-AI] Ignored message from ${phoneNumber} (not whitelisted)`);
+      return;
+    }
+
+    // 2. Fetch the active Demo Type
+    const activeDemo = await prisma.whatsAppDemoType.findFirst({
+      where: { isActive: true }
+    });
+
+    if (!activeDemo) {
+      console.log(`[WA-AI] No active demo type configured.`);
+      return;
+    }
+
+    // 3. Send greeting if first time
+    if (activeDemo.greetingMessage && !greetedNumbers.has(phoneNumber)) {
+      await sendMessage(phoneNumber, activeDemo.greetingMessage);
+      greetedNumbers.add(phoneNumber);
+      // Optional delay so it looks natural
+      await new Promise(resolve => setTimeout(resolve, 1500));
+    }
+
+    // 4. Build System Prompt
+    let fullSystemPrompt = activeDemo.systemPrompt;
+    if (activeDemo.businessData) {
+      fullSystemPrompt += `\n\nBusiness Data:\n${activeDemo.businessData}`;
+    }
+    if (activeDemo.faqPairs) {
+      fullSystemPrompt += `\n\nFAQ:\n${activeDemo.faqPairs}`;
+    }
+
+    // 5. Build payload for AI Gateway
+    const payload = {
+      model: activeDemo.modelName || "meta-llama/Meta-Llama-3.1-8B-Instruct",
+      messages: [
+        { role: "system", content: fullSystemPrompt },
+        { role: "user", content: incomingText }
+      ],
+      stream: false, // Don't stream to whatsapp
+    };
+
+    // 6. Call the internal AI Gateway
+    // NOTE: Because this is running server-side on the same network/host,
+    // we use a relative URL or direct function call. In a standalone server, we hit the absolute URL.
+    // For simplicity, since the Custom Next.js server handles API routes, 
+    // we can hit the absolute URL of the deployed app, but since we don't know it,
+    // we use localhost with the port we are running on.
+    const port = process.env.PORT || 3000;
+    const apiUrl = `http://localhost:${port}/api/v1/chat/completions`;
+    
+    console.log(`[WA-AI] Generating reply using ${payload.model}...`);
+    
+    // We require the API Key to be set in the active demo.
+    const rawKey = activeDemo.apiKey;
+    if (!rawKey) {
+       console.error("[WA-AI] No API Key set in the active demo.");
+       await sendMessage(phoneNumber, "Configuration error. Missing gateway API key for this demo.");
+       return;
+    }
+
+    const response = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${rawKey}`
+      },
+      body: JSON.stringify(payload)
+    });
+
+    if (!response.ok) {
+      console.error("[WA-AI] AI Gateway error:", await response.text());
+      await sendMessage(phoneNumber, "I'm having trouble thinking right now. Please try again later.");
+      return;
+    }
+
+    const data = await response.json();
+    const replyText = data.choices?.[0]?.message?.content;
+
+    if (replyText) {
+      await sendMessage(phoneNumber, replyText);
+    }
+
+  } catch (error) {
+    console.error("[WA-AI] Error handling message:", error);
+  }
+}
