@@ -107,3 +107,34 @@ export async function removeFromWhitelistAction(formData: FormData) {
   const id = formData.get("id") as string;
   if (id) await removeFromWhitelist(id);
 }
+
+export async function updateWhitelist(id: string, data: { phoneNumber: string; label: string }) {
+  await requireAdmin();
+  const res = await prisma.whatsAppWhitelist.update({
+    where: { id },
+    data
+  });
+  revalidatePath("/dashboard/admin/whatsapp");
+  return res;
+}
+
+export async function sendTestMessage(id: string) {
+  await requireAdmin();
+  const entry = await prisma.whatsAppWhitelist.findUnique({ where: { id } });
+  if (!entry) throw new Error("Not found");
+  
+  try {
+    const waState = (globalThis as any).WAState;
+    if (waState && waState.sock) {
+      await waState.sock.sendMessage(entry.phoneNumber, { 
+        text: "👋 This is a test message from the Mindzed ERP Dashboard!" 
+      });
+      return { success: true };
+    } else {
+      throw new Error("WhatsApp bot is not connected");
+    }
+  } catch (e: any) {
+    console.error("[WA-AI] Test message failed:", e);
+    throw new Error(e.message || "Failed to send test message");
+  }
+}

@@ -1,13 +1,44 @@
 import prisma from "@/lib/prisma";
+import { WAPinManager } from "./pin-manager";
 
 // Map to track who we've already greeted this session
 const greetedNumbers = new Set<string>();
 
-export async function handleIncomingMessage(phoneNumber: string, incomingText: string, sendMessage: (to: string, text: string) => Promise<void>) {
+export async function handleIncomingMessage(phoneNumber: string, remoteJid: string, incomingText: string, sendMessage: (to: string, text: string) => Promise<void>) {
   try {
-    // 1. Check if number is whitelisted
-    const whitelist = await prisma.whatsAppWhitelist.findUnique({
-      where: { phoneNumber }
+    const textToMatch = incomingText.trim();
+    
+    // 1a. Awaiting Name Check
+    if (WAPinManager.isAwaitingName(remoteJid)) {
+      await prisma.whatsAppWhitelist.updateMany({
+        where: { phoneNumber: remoteJid },
+        data: { label: textToMatch }
+      });
+      WAPinManager.consumeAwaitingName(remoteJid);
+      await sendMessage(phoneNumber, `✨ Thank you, ${textToMatch}! You are now ready to chat with the AI.`);
+      return;
+    }
+
+    // 1b. PIN Interception Check
+    if (textToMatch.startsWith("PIN-") && WAPinManager.isValidPin(textToMatch)) {
+      WAPinManager.consumePin(textToMatch);
+      // We save the full remoteJid to avoid suffix issues in the future
+      await prisma.whatsAppWhitelist.create({
+        data: { phoneNumber: remoteJid, label: "Pending Name" }
+      });
+      WAPinManager.setAwaitingName(remoteJid, "Pending Name");
+      await sendMessage(phoneNumber, "✅ Device Linked Successfully!\n\nPlease reply with your name so we can identify you:");
+      return;
+    }
+
+    // 1c. Check if number is whitelisted (using raw remoteJid or phoneNumber)
+    const whitelist = await prisma.whatsAppWhitelist.findFirst({
+      where: { 
+        OR: [
+          { phoneNumber },
+          { phoneNumber: remoteJid }
+        ]
+      }
     });
     
     if (!whitelist) {
