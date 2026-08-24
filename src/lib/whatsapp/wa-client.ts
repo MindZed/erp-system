@@ -83,7 +83,7 @@ export async function initWhatsApp() {
         
         await handleIncomingMessage(phoneNumber, text, async (to, replyText) => {
           if (WAState.sock) {
-            await WAState.sock.sendMessage(`${to}@s.whatsapp.net`, { text: replyText });
+            await WAState.sock.sendMessage(remoteJid, { text: replyText });
           }
         });
       }
