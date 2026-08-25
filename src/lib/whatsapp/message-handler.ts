@@ -4,7 +4,18 @@ import { WAPinManager } from "./pin-manager";
 // Map to track who we've already greeted this session
 const greetedNumbers = new Set<string>();
 
-export async function handleIncomingMessage(phoneNumber: string, remoteJid: string, incomingText: string, sendMessage: (to: string, text: string) => Promise<void>) {
+const userChats = ((globalThis as any).userChats || new Map<string, { role: string, content: string }[]>()) as Map<string, { role: string, content: string }[]>;
+if (process.env.NODE_ENV !== "production") {
+  (globalThis as any).userChats = userChats;
+}
+
+export async function handleIncomingMessage(
+  phoneNumber: string, 
+  remoteJid: string, 
+  incomingText: string, 
+  sendMessage: (to: string, text: string) => Promise<void>,
+  sendPresence?: () => Promise<void>
+) {
   try {
     const textToMatch = incomingText.trim();
     
@@ -56,6 +67,19 @@ export async function handleIncomingMessage(phoneNumber: string, remoteJid: stri
       return;
     }
 
+    // 2b. Check for /reset command
+    if (textToMatch === "/reset") {
+      userChats.delete(phoneNumber);
+      await sendMessage(phoneNumber, "🔄 Context has been reset. We can start a new conversation.");
+      return;
+    }
+
+    // 2c. Send typing presence
+    if (sendPresence) {
+      await sendPresence();
+      await new Promise(resolve => setTimeout(resolve, 1000));
+    }
+
     // 3. Send greeting if first time
     if (activeDemo.greetingMessage && !greetedNumbers.has(phoneNumber)) {
       await sendMessage(phoneNumber, activeDemo.greetingMessage);
@@ -73,13 +97,25 @@ export async function handleIncomingMessage(phoneNumber: string, remoteJid: stri
       fullSystemPrompt += `\n\nFAQ:\n${activeDemo.faqPairs}`;
     }
 
+    // Retrieve past context and append new message
+    let chatHistory = userChats.get(phoneNumber) || [];
+    chatHistory.push({ role: "user", content: incomingText });
+    
+    // Keep only last 8 messages
+    if (chatHistory.length > 8) {
+      chatHistory = chatHistory.slice(chatHistory.length - 8);
+    }
+    userChats.set(phoneNumber, chatHistory);
+
+    const payloadMessages = [
+      { role: "system", content: fullSystemPrompt },
+      ...chatHistory
+    ];
+
     // 5. Build payload for AI Gateway
     const payload = {
       model: activeDemo.modelName || "meta-llama/Meta-Llama-3.1-8B-Instruct",
-      messages: [
-        { role: "system", content: fullSystemPrompt },
-        { role: "user", content: incomingText }
-      ],
+      messages: payloadMessages,
       stream: false, // Don't stream to whatsapp
     };
 
@@ -132,6 +168,10 @@ export async function handleIncomingMessage(phoneNumber: string, remoteJid: stri
     const replyText = data.choices?.[0]?.message?.content;
 
     if (replyText) {
+      // Add assistant reply to history
+      chatHistory.push({ role: "assistant", content: replyText });
+      userChats.set(phoneNumber, chatHistory);
+
       console.log(`[WA-AI] Sending WhatsApp reply to ${phoneNumber}...`);
       await sendMessage(phoneNumber, replyText);
       console.log("[WA-AI] WhatsApp message successfully dispatched.");

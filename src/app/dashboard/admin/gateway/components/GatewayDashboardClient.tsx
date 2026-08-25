@@ -97,6 +97,33 @@ export default function GatewayDashboardClient({ stats }: { stats: any }) {
             )}
           </tbody>
         </table>
+
+        {/* Pagination Controls */}
+        {stats.totalPages > 1 && (
+          <div className="flex justify-between items-center px-6 py-4 border-t border-white/5 bg-black/20">
+            <div className="text-xs text-white/40 font-bold uppercase tracking-widest">
+              Page {stats.currentPage} of {stats.totalPages}
+            </div>
+            <div className="flex gap-2">
+              {stats.currentPage > 1 && (
+                <Link
+                  href={`/dashboard/admin/gateway?page=${stats.currentPage - 1}`}
+                  className="px-4 py-2 border border-white/10 hover:border-white/30 text-white text-[10px] font-black uppercase tracking-widest rounded-lg transition-colors"
+                >
+                  Previous
+                </Link>
+              )}
+              {stats.currentPage < stats.totalPages && (
+                <Link
+                  href={`/dashboard/admin/gateway?page=${stats.currentPage + 1}`}
+                  className="px-4 py-2 border border-white/10 hover:border-white/30 text-white text-[10px] font-black uppercase tracking-widest rounded-lg transition-colors"
+                >
+                  Next
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

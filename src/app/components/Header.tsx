@@ -38,24 +38,6 @@ const navItems = [
     requiredRole: null,
     icon: <MaterialSymbolsDashboard2Rounded className="h-7 py-1 pr-2" />,
   },
-  {
-    name: "User Action",
-    href: "/dashboard/admin/users",
-    requiredRole: UserRole.ADMIN,
-    icon: <Fa7SolidHandBackFist className="h-7 py-1.5 pr-2" />,
-  },
-  {
-    name: "Client Action",
-    href: "/dashboard/clients",
-    requiredRole: UserRole.MANAGER,
-    icon: <RiBuilding2Fill className="h-7 py-1.5 pr-2" />,
-  },
-  {
-    name: "Project Action",
-    href: "/dashboard/projects",
-    requiredRole: UserRole.EMPLOYEE,
-    icon: <Fa7SolidHandBackFist className="h-7 py-1.5 pr-2" />,
-  },
 ];
 
 const isLinkVisible = (

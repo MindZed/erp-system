@@ -139,16 +139,21 @@ export async function deleteClientApiKey(id: string) {
 // USAGE LOGS & DASHBOARD ACTIONS
 // =========================================
 
-export async function getGatewayDashboardStats() {
+export async function getGatewayDashboardStats(page: number = 1, pageSize: number = 20) {
   await requireAdmin();
-  const [totalKeys, activeKeys, totalEndpoints, activeEndpoints, usageLogs, totalCostAggr] = await Promise.all([
+  
+  const skip = (page - 1) * pageSize;
+  
+  const [totalKeys, activeKeys, totalEndpoints, activeEndpoints, totalLogs, usageLogs, totalCostAggr] = await Promise.all([
     prisma.clientApiKey.count(),
     prisma.clientApiKey.count({ where: { isActive: true } }),
     prisma.modalEndpoint.count(),
     prisma.modalEndpoint.count({ where: { status: EndpointStatus.ACTIVE } }),
+    prisma.gatewayUsageLog.count(),
     prisma.gatewayUsageLog.findMany({
       orderBy: { createdAt: "desc" },
-      take: 50, // Recent logs
+      skip,
+      take: pageSize,
       include: {
         clientApiKey: {
           select: { name: true, ownerType: true, client: { select: { companyName: true } }, ownerName: true },
@@ -160,6 +165,8 @@ export async function getGatewayDashboardStats() {
     }),
   ]);
 
+  const totalPages = Math.ceil(totalLogs / pageSize) || 1;
+
   return {
     totalKeys,
     activeKeys,
@@ -168,6 +175,8 @@ export async function getGatewayDashboardStats() {
     totalCostIncurred: totalCostAggr._sum.cost || 0,
     totalTokensUsed: totalCostAggr._sum.totalTokens || 0,
     recentLogs: usageLogs,
+    totalPages,
+    currentPage: page,
   };
 }
 

@@ -81,11 +81,21 @@ export async function initWhatsApp() {
       if (text) {
         console.log(`[WA] Received from ${phoneNumber}: ${text}`);
         
-        await handleIncomingMessage(phoneNumber, remoteJid, text, async (to, replyText) => {
-          if (WAState.sock) {
-            await WAState.sock.sendMessage(remoteJid, { text: replyText });
+        await handleIncomingMessage(
+          phoneNumber, 
+          remoteJid, 
+          text, 
+          async (to, replyText) => {
+            if (WAState.sock) {
+              await WAState.sock.sendMessage(remoteJid, { text: replyText });
+            }
+          },
+          async () => {
+            if (WAState.sock) {
+              await WAState.sock.sendPresenceUpdate("composing", remoteJid);
+            }
           }
-        });
+        );
       }
     }
   });
