@@ -1,0 +1,393 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import toast from "react-hot-toast";
+import { CampaignStatus, CampaignType } from "@prisma/client";
+import { createCampaign, updateCampaignStatus, deleteCampaign } from "@/actions/leads/campaign.actions";
+
+export default function CampaignsClient({
+  campaigns,
+  categories,
+}: {
+  campaigns: any[];
+  categories: any[];
+}) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [type, setType] = useState<CampaignType>(CampaignType.MULTI_CHANNEL);
+  const [categoryId, setCategoryId] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      toast.error("Please provide a campaign name");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await createCampaign({
+        name: name.trim(),
+        description: description.trim() || undefined,
+        type,
+        categoryId: categoryId || undefined,
+      });
+      toast.success("Campaign created successfully!");
+      setIsModalOpen(false);
+      setName("");
+      setDescription("");
+      startTransition(() => {
+        router.refresh();
+      });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to create campaign");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleToggleStatus = async (id: string, currentStatus: CampaignStatus) => {
+    const nextStatus =
+      currentStatus === CampaignStatus.ACTIVE
+        ? CampaignStatus.PAUSED
+        : CampaignStatus.ACTIVE;
+
+    try {
+      await updateCampaignStatus(id, nextStatus);
+      toast.success(`Campaign ${nextStatus.toLowerCase()}`);
+      startTransition(() => {
+        router.refresh();
+      });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to update campaign status");
+    }
+  };
+
+  const handleDelete = async (id: string, name: string) => {
+    if (!confirm(`Are you sure you want to delete campaign "${name}"?`)) return;
+
+    try {
+      await deleteCampaign(id);
+      toast.success("Campaign deleted");
+      startTransition(() => {
+        router.refresh();
+      });
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete campaign");
+    }
+  };
+
+  return (
+    <div className="p-6 md:p-8 max-w-7xl mx-auto w-full relative">
+      {/* Top Syncing Loader */}
+      {isPending && (
+        <div className="fixed top-0 left-0 right-0 z-50">
+          <div className="h-1 bg-gradient-to-r from-red-600 via-amber-400 to-red-600 animate-pulse" />
+        </div>
+      )}
+
+      {/* Header */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-2 text-white/40 text-xs font-bold uppercase tracking-wider">
+            <Link href="/dashboard/leads" className="hover:text-white transition-colors">
+              Lead Management
+            </Link>
+            <span>/</span>
+            <span className="text-red-500 font-black">Campaigns</span>
+          </div>
+          <h1 className="text-2xl font-black text-white uppercase tracking-wider">
+            Outreach Campaigns
+          </h1>
+          <p className="text-white/40 text-sm mt-1">
+            Automated Cold Email (Gmail SMTP) & WhatsApp sequences with safety limits.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-red-500/25 flex items-center gap-2"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+            </svg>
+            + New Campaign
+          </button>
+        </div>
+      </div>
+
+      {/* Metrics Row */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <span className="text-white/40 text-[10px] font-black uppercase tracking-wider">Total Campaigns</span>
+          <p className="text-2xl font-mono text-white mt-1">{campaigns.length}</p>
+          <span className="text-white/30 text-xs mt-1 block">Created outreach sequences</span>
+        </div>
+
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <span className="text-white/40 text-[10px] font-black uppercase tracking-wider">Active Campaigns</span>
+          <p className="text-2xl font-mono text-green-400 mt-1">
+            {campaigns.filter((c) => c.status === CampaignStatus.ACTIVE).length}
+          </p>
+          <span className="text-white/30 text-xs mt-1 block">Currently running</span>
+        </div>
+
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-white/40 text-[10px] font-black uppercase tracking-wider">WhatsApp Daily Cap</span>
+            <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+              Safe Limit
+            </span>
+          </div>
+          <p className="text-2xl font-mono text-white mt-1">
+            0 <span className="text-white/40 text-base">/ 15 msgs/day</span>
+          </p>
+          <span className="text-white/30 text-xs mt-1 block">Protects your WhatsApp account</span>
+        </div>
+
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
+          <div className="flex items-center justify-between">
+            <span className="text-white/40 text-[10px] font-black uppercase tracking-wider">Gmail SMTP</span>
+            <span className="text-[10px] font-bold text-red-400 bg-red-500/10 px-2 py-0.5 rounded-full border border-red-500/20">
+              Connected
+            </span>
+          </div>
+          <p className="text-base font-bold text-white mt-2 truncate">hello@mindzed.tech</p>
+          <span className="text-white/30 text-xs mt-1 block">Cold email delivery channel</span>
+        </div>
+      </div>
+
+      {/* Campaigns Table or Empty State */}
+      {campaigns.length > 0 ? (
+        <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden shadow-xl">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="bg-white/5 text-white/40 text-[10px] font-black uppercase tracking-widest border-b border-white/10">
+                  <th className="p-4">Campaign</th>
+                  <th className="p-4">Type</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4">Leads</th>
+                  <th className="p-4">Delivery Stats</th>
+                  <th className="p-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {campaigns.map((camp) => {
+                  const targetCat = categories.find((c) => c.id === camp.categoryId);
+                  return (
+                    <tr key={camp.id} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
+                      <td className="p-4">
+                        <p className="text-white font-bold text-sm">{camp.name}</p>
+                        <p className="text-white/40 text-xs mt-0.5">
+                          {targetCat ? `Target: ${targetCat.name}` : camp.description || "All Verticals"}
+                        </p>
+                      </td>
+                      <td className="p-4">
+                        <span className="px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider bg-red-500/10 text-red-300 border border-red-500/20">
+                          {camp.type}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        <span
+                          className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${
+                            camp.status === CampaignStatus.ACTIVE
+                              ? "bg-green-500/10 text-green-400 border-green-500/20"
+                              : camp.status === CampaignStatus.PAUSED
+                              ? "bg-yellow-500/10 text-yellow-400 border-yellow-500/20"
+                              : "bg-white/10 text-white/60 border-white/20"
+                          }`}
+                        >
+                          {camp.status}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        <span className="font-mono text-white text-sm">
+                          {camp._count?.campaignLeads || 0}
+                        </span>
+                      </td>
+                      <td className="p-4">
+                        <div className="flex items-center gap-3 text-xs text-white/50">
+                          <span>Sent: <strong className="text-white">{camp.totalSent}</strong></span>
+                          <span>Replied: <strong className="text-emerald-400">{camp.totalReplied}</strong></span>
+                        </div>
+                      </td>
+                      <td className="p-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStatus(camp.id, camp.status)}
+                            className="px-3 py-1.5 bg-white/5 hover:bg-white/10 text-white text-xs font-semibold rounded-lg transition-all border border-white/10"
+                          >
+                            {camp.status === CampaignStatus.ACTIVE ? "Pause" : "Activate"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(camp.id, camp.name)}
+                            className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold rounded-lg transition-all border border-red-500/20"
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-12 text-center max-w-xl mx-auto">
+          <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-500 mx-auto mb-4">
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <h3 className="text-white font-bold text-lg mb-1">No Outreach Campaigns Yet</h3>
+          <p className="text-white/40 text-sm mb-6">
+            Create automated outreach campaigns to send cold emails from your Gmail and WhatsApp messages directly to enrolled leads.
+          </p>
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="px-6 py-3 bg-red-500 hover:bg-red-600 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-red-500/25"
+          >
+            + Create First Campaign
+          </button>
+        </div>
+      )}
+
+      {/* New Campaign Modal */}
+      <AnimatePresence>
+        {isModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsModalOpen(false)}
+              className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+            />
+
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-lg bg-[#111111] border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl z-10 my-8"
+            >
+              {/* Red top accent bar */}
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-red-500" />
+
+              <div className="flex items-start justify-between pb-4 border-b border-white/10 mb-6">
+                <div>
+                  <h2 className="text-xl font-black text-white uppercase tracking-wider">
+                    Create Campaign
+                  </h2>
+                  <p className="text-white/40 text-xs mt-1">
+                    Set up an automated cold outreach campaign.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsModalOpen(false)}
+                  className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white flex items-center justify-center transition-all"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleCreate} className="space-y-5">
+                <div>
+                  <label className="block text-xs font-bold text-white/70 uppercase tracking-wider mb-2">
+                    Campaign Name <span className="text-red-400">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g., Delhi Cafes Q3 Outreach"
+                    className="w-full bg-[#181818] border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-white/30 focus:outline-none focus:border-red-500/50"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-white/70 uppercase tracking-wider mb-2">
+                    Channel Type
+                  </label>
+                  <select
+                    value={type}
+                    onChange={(e) => setType(e.target.value as CampaignType)}
+                    className="w-full bg-[#181818] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-red-500/50"
+                  >
+                    <option value={CampaignType.MULTI_CHANNEL}>Multi-Channel (Email + WhatsApp)</option>
+                    <option value={CampaignType.EMAIL}>Email Only (Gmail SMTP)</option>
+                    <option value={CampaignType.WHATSAPP}>WhatsApp Only (Max 15/day)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-white/70 uppercase tracking-wider mb-2">
+                    Target Vertical (Optional)
+                  </label>
+                  <select
+                    value={categoryId}
+                    onChange={(e) => setCategoryId(e.target.value)}
+                    className="w-full bg-[#181818] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-red-500/50"
+                  >
+                    <option value="">All Categories / Open</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-white/70 uppercase tracking-wider mb-2">
+                    Description
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="Targeting restaurant owners with personalized web design offer"
+                    className="w-full bg-[#181818] border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-white/30 focus:outline-none focus:border-red-500/50 resize-none"
+                  />
+                </div>
+
+                <div className="pt-4 border-t border-white/10 flex items-center justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setIsModalOpen(false)}
+                    className="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-white/70 hover:text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all border border-white/10"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="px-6 py-2.5 bg-red-500 hover:bg-red-600 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-red-500/25 disabled:opacity-50"
+                  >
+                    {isSubmitting ? "Creating..." : "Create Campaign"}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

@@ -60,6 +60,12 @@ model User {
 
   // Time Tracking Relation
   timeEntries        TimeEntry[]
+
+  // Lead Management Relations
+  assignedLeads      Lead[]            @relation("AssignedLeads")
+  leadActivities     LeadActivity[]    @relation("LeadActivities")
+  createdCampaigns   Campaign[]        @relation("CreatedCampaigns")
+  createdTemplates   MessageTemplate[] @relation("CreatedTemplates")
 }
 
 enum UserRole {
@@ -103,6 +109,9 @@ model Client {
   // --- API Gateway Relations ---
   walletBalance Float          @default(0)
   apiKeys       ClientApiKey[]
+
+  // Lead Management Relation
+  convertedFromLead Lead?
 }
 
 enum ClientStatus {
@@ -706,4 +715,300 @@ model ExternalDependency {
   
   @@index([projectId])
   @@map("ExternalDependency")
+}
+
+// ==========================================
+// LEAD MANAGEMENT & CRM PIPELINE
+// ==========================================
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+  ARCHIVED
+}
+
+enum LeadSource {
+  CSV_IMPORT
+  EXCEL_IMPORT
+  MANUAL
+  WEBSITE
+  REFERRAL
+  SOCIAL_MEDIA
+  OTHER
+}
+
+enum LeadPriority {
+  LOW
+  MEDIUM
+  HIGH
+  HOT
+}
+
+enum ConsentStatus {
+  UNKNOWN
+  OPTED_IN
+  OPTED_OUT
+}
+
+enum LeadActivityType {
+  NOTE
+  EMAIL_SENT
+  EMAIL_OPENED
+  EMAIL_REPLIED
+  EMAIL_BOUNCED
+  WHATSAPP_SENT
+  WHATSAPP_RECEIVED
+  CALL_MADE
+  CALL_RECEIVED
+  STATUS_CHANGE
+  MEETING_SCHEDULED
+  DOCUMENT_SHARED
+  CONVERTED
+}
+
+enum CampaignType {
+  EMAIL
+  WHATSAPP
+  MULTI_CHANNEL
+}
+
+enum CampaignStatus {
+  DRAFT
+  SCHEDULED
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum CampaignLeadStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  REPLIED
+  BOUNCED
+  UNSUBSCRIBED
+  PAUSED
+}
+
+// Industry categories for lead segmentation
+model LeadCategory {
+  id          String   @id @default(cuid())
+  name        String   @unique    // "Cafe & Restaurant"
+  slug        String   @unique    // "cafe-restaurant"
+  description String?
+  color       String?  @default("#3b82f6") // For UI badges
+  icon        String?  // Optional icon identifier
+  
+  leads       Lead[]
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("LeadCategory")
+}
+
+model Lead {
+  id              String         @id @default(cuid())
+  
+  // Contact Info
+  firstName       String
+  lastName        String?
+  email           String?
+  phone           String?
+  companyName     String?
+  designation     String?
+  website         String?
+  address         String?        @db.Text
+  city            String?
+  state           String?
+  
+  // Category
+  categoryId      String?
+  category        LeadCategory?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  
+  // Pipeline
+  status          LeadStatus     @default(NEW)
+  priority        LeadPriority   @default(MEDIUM)
+  estimatedValue  Float?
+  
+  // Source & Compliance
+  source          LeadSource     @default(MANUAL)
+  sourceDetail    String?        // "Q3 Salon Leads - Mumbai.csv"
+  consentStatus   ConsentStatus  @default(UNKNOWN)
+  
+  // Per-lead outreach content (from import)
+  emailContent    String?        @db.Text  // Custom email body for this lead
+  whatsappMessage String?        @db.Text  // Custom WA message for this lead
+  
+  // Scoring
+  score           Int            @default(0)
+  lastScoredAt    DateTime?
+  
+  // Assignment
+  assignedToId    String?
+  assignedTo      User?          @relation("AssignedLeads", fields: [assignedToId], references: [id], onDelete: SetNull)
+  
+  // Custom Data (extra columns from import)
+  customFields    String?        @db.Text  // JSON
+  
+  // Tags
+  tags            String[]
+  
+  // Notes
+  notes           String?        @db.Text
+  
+  // Conversion
+  convertedToClientId String?    @unique
+  convertedToClient   Client?    @relation(fields: [convertedToClientId], references: [id], onDelete: SetNull)
+  convertedAt         DateTime?
+  
+  // Relations
+  activities      LeadActivity[]
+  campaignLeads   CampaignLead[]
+  
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  
+  @@index([status])
+  @@index([categoryId])
+  @@index([assignedToId])
+  @@index([source])
+  @@index([email])
+  @@index([score])
+  @@map("Lead")
+}
+
+model LeadActivity {
+  id            String           @id @default(cuid())
+  
+  leadId        String
+  lead          Lead             @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  
+  type          LeadActivityType
+  title         String
+  description   String?          @db.Text
+  metadata      String?          @db.Text  // JSON
+  
+  // Score impact of this activity
+  scoreImpact   Int              @default(0)
+  
+  performedById String?
+  performedBy   User?            @relation("LeadActivities", fields: [performedById], references: [id], onDelete: SetNull)
+  
+  createdAt     DateTime         @default(now())
+  
+  @@index([leadId])
+  @@index([type])
+  @@map("LeadActivity")
+}
+
+model Campaign {
+  id              String          @id @default(cuid())
+  name            String
+  description     String?         @db.Text
+  type            CampaignType
+  status          CampaignStatus  @default(DRAFT)
+  
+  // Target category (optional - campaign for a specific vertical)
+  categoryId      String?
+  
+  startDate       DateTime?
+  
+  // Stats
+  totalLeads      Int             @default(0)
+  totalSent       Int             @default(0)
+  totalReplied    Int             @default(0)
+  totalBounced    Int             @default(0)
+  
+  steps           CampaignStep[]
+  campaignLeads   CampaignLead[]
+  
+  createdById     String?
+  createdBy       User?           @relation("CreatedCampaigns", fields: [createdById], references: [id], onDelete: SetNull)
+  
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  
+  @@map("Campaign")
+}
+
+model CampaignStep {
+  id            String    @id @default(cuid())
+  
+  campaignId    String
+  campaign      Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  
+  stepOrder     Int
+  channel       String    // "EMAIL" or "WHATSAPP"
+  delayDays     Int       @default(0)
+  delayHours    Int       @default(0)
+  
+  subject       String?   // Email subject
+  body          String    @db.Text  // Template with {{variables}}
+  
+  // If true, use lead's own emailContent/whatsappMessage instead of this body
+  useLeadContent Boolean  @default(false)
+  
+  createdAt     DateTime  @default(now())
+  
+  @@index([campaignId])
+  @@map("CampaignStep")
+}
+
+model CampaignLead {
+  id               String              @id @default(cuid())
+  
+  campaignId       String
+  campaign         Campaign            @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  
+  leadId           String
+  lead             Lead                @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  
+  currentStepOrder Int                 @default(0)
+  status           CampaignLeadStatus  @default(PENDING)
+  lastSentAt       DateTime?
+  nextSendAt       DateTime?
+  
+  createdAt        DateTime            @default(now())
+  
+  @@unique([campaignId, leadId])
+  @@index([campaignId])
+  @@index([leadId])
+  @@map("CampaignLead")
+}
+
+model MessageTemplate {
+  id          String   @id @default(cuid())
+  name        String
+  channel     String   // "EMAIL" or "WHATSAPP"
+  subject     String?
+  body        String   @db.Text
+  
+  // Optional category scope
+  categoryId  String?
+  
+  createdById String?
+  createdBy   User?    @relation("CreatedTemplates", fields: [createdById], references: [id], onDelete: SetNull)
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  @@map("MessageTemplate")
+}
+
+// Track daily WhatsApp send count (hard cap: 15/day)
+model DailyOutreachCounter {
+  id        String   @id @default(cuid())
+  date      DateTime @db.Date
+  channel   String   // "WHATSAPP" or "EMAIL"
+  count     Int      @default(0)
+  
+  @@unique([date, channel])
+  @@map("DailyOutreachCounter")
 }

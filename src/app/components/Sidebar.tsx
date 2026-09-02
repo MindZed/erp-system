@@ -16,7 +16,9 @@ import {
   RiRouteLine,
   RiWhatsappFill,
   RiSparklingFill,
-  MaterialSymbolsPersonOutline
+  MaterialSymbolsPersonOutline,
+  RiUserSearchLine,
+  RiMailSendLine
 } from "./Svgs/svgs";
 
 interface SidebarProps {
@@ -41,6 +43,18 @@ const sidebarItems = [
     href: "/dashboard/clients",
     requiredRole: UserRole.MANAGER,
     icon: <RiBuilding4Line className="h-5 mr-3" />,
+  },
+  {
+    name: "Lead Management",
+    href: "/dashboard/leads",
+    requiredRole: UserRole.MANAGER,
+    icon: <RiUserSearchLine className="h-5 mr-3 text-red-500" />,
+  },
+  {
+    name: "Campaigns",
+    href: "/dashboard/leads/campaigns",
+    requiredRole: UserRole.MANAGER,
+    icon: <RiMailSendLine className="h-5 mr-3 text-red-500" />,
   },
   {
     name: "Project Management",
