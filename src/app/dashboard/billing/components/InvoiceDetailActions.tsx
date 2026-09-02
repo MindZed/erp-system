@@ -6,6 +6,8 @@ import { updateInvoiceStatus, deleteInvoice, recordPayment } from "@/actions/bil
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 
+import Link from "next/link";
+
 interface InvoiceDetailActionsProps {
   invoiceId: string;
   status: InvoiceStatus;
@@ -36,7 +38,7 @@ export default function InvoiceDetailActions({ invoiceId, status, totalAmount, a
   };
 
   const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this invoice? This cannot be undone.")) return;
+    if (!confirm("Are you sure you want to delete this invoice? Any linked tasks will be unbilled, and this cannot be undone.")) return;
     setIsProcessing(true);
     try {
       const res = await deleteInvoice(invoiceId);
@@ -84,42 +86,48 @@ export default function InvoiceDetailActions({ invoiceId, status, totalAmount, a
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-4 print:hidden">
+      <div className="flex flex-wrap items-center gap-3 print:hidden">
         <button
           onClick={() => window.print()}
-          className="px-6 py-3 bg-white/10 hover:bg-white/20 text-white text-xs font-black uppercase tracking-widest rounded-xl transition-all"
+          className="px-5 py-3 bg-white/10 hover:bg-white/20 text-white text-xs font-black uppercase tracking-widest rounded-xl transition-all"
         >
-          Print / Export PDF
+          Print / PDF
         </button>
 
+        <Link
+          href={`/dashboard/billing/${invoiceId}/edit`}
+          className="px-5 py-3 bg-white/5 hover:bg-white/15 text-white/80 hover:text-white border border-white/10 text-xs font-black uppercase tracking-widest rounded-xl transition-all"
+        >
+          Edit Invoice
+        </Link>
+
         {status === InvoiceStatus.DRAFT && (
-          <>
-            <button
-              onClick={() => handleUpdateStatus(InvoiceStatus.SENT)}
-              disabled={isProcessing}
-              className="px-6 py-3 bg-blue-500/20 hover:bg-blue-500 text-blue-400 hover:text-white border border-blue-500/50 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-[0_0_15px_rgba(59,130,246,0.2)] disabled:opacity-50"
-            >
-              Mark as Sent
-            </button>
-            <button
-              onClick={handleDelete}
-              disabled={isProcessing}
-              className="px-6 py-3 bg-red-500/20 hover:bg-red-500 text-red-500 hover:text-white border border-red-500/50 text-xs font-black uppercase tracking-widest rounded-xl transition-all disabled:opacity-50"
-            >
-              Delete
-            </button>
-          </>
+          <button
+            onClick={() => handleUpdateStatus(InvoiceStatus.SENT)}
+            disabled={isProcessing}
+            className="px-5 py-3 bg-blue-500/20 hover:bg-blue-500 text-blue-400 hover:text-white border border-blue-500/50 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-[0_0_15px_rgba(59,130,246,0.2)] disabled:opacity-50"
+          >
+            Mark as Sent
+          </button>
         )}
 
         {(status === InvoiceStatus.SENT || status === InvoiceStatus.PARTIALLY_PAID || status === InvoiceStatus.OVERDUE) && balanceDue > 0 && (
           <button
             onClick={() => setShowPaymentModal(true)}
             disabled={isProcessing}
-            className="px-6 py-3 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-400 hover:text-white border border-emerald-500/50 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-[0_0_15px_rgba(16,185,129,0.2)] disabled:opacity-50"
+            className="px-5 py-3 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-400 hover:text-white border border-emerald-500/50 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-[0_0_15px_rgba(16,185,129,0.2)] disabled:opacity-50"
           >
             Record Payment
           </button>
         )}
+
+        <button
+          onClick={handleDelete}
+          disabled={isProcessing}
+          className="px-5 py-3 bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white border border-red-500/30 text-xs font-black uppercase tracking-widest rounded-xl transition-all disabled:opacity-50"
+        >
+          Delete
+        </button>
       </div>
 
       {showPaymentModal && (

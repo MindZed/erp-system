@@ -252,16 +252,188 @@ export async function getUnbilledTasks(projectId: string) {
   }
 }
 
+export async function getAvailableTasksForInvoice(projectId: string, invoiceId?: string) {
+  try {
+    await checkBillingAuth();
+    const tasks = await prisma.task.findMany({
+      where: {
+        projectId,
+        price: { not: null, gt: 0 },
+        OR: [
+          { invoiceId: null },
+          ...(invoiceId ? [{ invoiceId }] : [])
+        ]
+      },
+      select: {
+        id: true,
+        name: true,
+        price: true,
+        status: true,
+        invoiceId: true,
+      },
+      orderBy: { createdAt: 'asc' }
+    });
+    return tasks;
+  } catch (error) {
+    console.error("GET_AVAILABLE_TASKS_ERROR", error);
+    return [];
+  }
+}
+
+export type UpdateInvoiceInput = {
+  invoiceId: string;
+  clientId: string;
+  taskIds: string[];
+  customLineItems?: { description: string; quantity: number; unitPrice: number }[];
+  discountAmount?: number;
+  gstEnabled: boolean;
+  cgstRate?: number;
+  sgstRate?: number;
+  dueDate?: string;
+  notes?: string;
+  status?: InvoiceStatus;
+};
+
+export async function updateInvoice(input: UpdateInvoiceInput) {
+  try {
+    const { userId, role } = await checkBillingAuth();
+
+    const existingInvoice = await prisma.invoice.findUnique({
+      where: { id: input.invoiceId },
+      include: { tasks: true, lineItems: true }
+    });
+
+    if (!existingInvoice) {
+      return { success: false, message: "Invoice not found." };
+    }
+
+    // 1. Calculate subtotal from tasks
+    const tasks = await prisma.task.findMany({
+      where: { id: { in: input.taskIds } },
+      select: { id: true, price: true }
+    });
+
+    let subtotal = tasks.reduce((sum, t) => sum + (t.price || 0), 0);
+
+    // Add custom line items to subtotal
+    if (input.customLineItems?.length) {
+      const customSubtotal = input.customLineItems.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+      subtotal += customSubtotal;
+    }
+
+    // Subtract discount from taxable amount
+    const discountAmount = input.discountAmount || 0;
+    const taxableAmount = Math.max(0, subtotal - discountAmount);
+
+    // 2. Calculate GST & Totals
+    let cgstAmount = 0;
+    let sgstAmount = 0;
+    let totalAmount = taxableAmount;
+
+    if (input.gstEnabled) {
+      const cgstRate = input.cgstRate || 9;
+      const sgstRate = input.sgstRate || 9;
+
+      cgstAmount = (taxableAmount * cgstRate) / 100;
+      sgstAmount = (taxableAmount * sgstRate) / 100;
+      totalAmount = taxableAmount + cgstAmount + sgstAmount;
+    }
+
+    // Status adjustment if total changed and payment already recorded
+    let newStatus = input.status || existingInvoice.status;
+    const balanceDue = totalAmount - existingInvoice.amountPaid;
+    if (existingInvoice.amountPaid > 0) {
+      if (balanceDue <= 0) {
+        newStatus = InvoiceStatus.PAID;
+      } else {
+        newStatus = InvoiceStatus.PARTIALLY_PAID;
+      }
+    }
+
+    // 3. Update in transaction
+    await prisma.$transaction(async (tx) => {
+      // Disconnect removed tasks
+      await tx.task.updateMany({
+        where: {
+          invoiceId: input.invoiceId,
+          id: { notIn: input.taskIds }
+        },
+        data: { invoiceId: null }
+      });
+
+      // Connect selected tasks
+      if (input.taskIds.length > 0) {
+        await tx.task.updateMany({
+          where: { id: { in: input.taskIds } },
+          data: { invoiceId: input.invoiceId }
+        });
+      }
+
+      // Recreate custom line items
+      await tx.invoiceLineItem.deleteMany({
+        where: { invoiceId: input.invoiceId }
+      });
+
+      if (input.customLineItems?.length) {
+        await tx.invoiceLineItem.createMany({
+          data: input.customLineItems.map(item => ({
+            invoiceId: input.invoiceId,
+            description: item.description,
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            amount: item.quantity * item.unitPrice
+          }))
+        });
+      }
+
+      // Update invoice record
+      await tx.invoice.update({
+        where: { id: input.invoiceId },
+        data: {
+          clientId: input.clientId,
+          subtotal,
+          discountAmount,
+          gstEnabled: input.gstEnabled,
+          cgstRate: input.cgstRate || 9,
+          sgstRate: input.sgstRate || 9,
+          cgstAmount,
+          sgstAmount,
+          totalAmount,
+          status: newStatus,
+          dueDate: input.dueDate ? new Date(input.dueDate) : null,
+          notes: input.notes || null,
+        }
+      });
+
+      // Audit log
+      await tx.auditLog.create({
+        data: {
+          userId,
+          userRole: role,
+          action: "INVOICE_UPDATE",
+          targetId: input.invoiceId,
+          details: `Updated invoice ${existingInvoice.invoiceNumber}. New total: ₹${totalAmount}`,
+        }
+      });
+    });
+
+    revalidatePath("/dashboard/billing");
+    revalidatePath(`/dashboard/billing/${input.invoiceId}`);
+    revalidatePath(`/dashboard/projects/${existingInvoice.projectId}`);
+
+    return { success: true, message: "Invoice updated successfully." };
+  } catch (error: any) {
+    console.error("UPDATE_INVOICE_ERROR", error);
+    return { success: false, message: error.message || "Failed to update invoice." };
+  }
+}
+
 export async function deleteInvoice(id: string) {
   try {
     const { userId, role } = await checkBillingAuth();
     
-    // Ensure invoice is DRAFT before deleting
     const invoice = await prisma.invoice.findUnique({ where: { id } });
     if (!invoice) return { success: false, message: "Invoice not found." };
-    if (invoice.status !== InvoiceStatus.DRAFT && invoice.status !== InvoiceStatus.CANCELLED) {
-      return { success: false, message: "Only DRAFT or CANCELLED invoices can be deleted." };
-    }
     
     await prisma.$transaction([
       // Disconnect tasks
@@ -269,7 +441,7 @@ export async function deleteInvoice(id: string) {
         where: { invoiceId: id },
         data: { invoiceId: null }
       }),
-      // Delete invoice
+      // Delete invoice (line items cascade)
       prisma.invoice.delete({ where: { id } }),
       // Log
       prisma.auditLog.create({
