@@ -55,6 +55,12 @@ const sidebarItems = [
     icon: <RiFileList3Line className="h-5 mr-3" />,
   },
   {
+    name: "Billing & Invoices",
+    href: "/dashboard/billing",
+    requiredRole: UserRole.MANAGER,
+    icon: <RiFileList3Line className="h-5 mr-3 text-emerald-400" />,
+  },
+  {
     name: "Security Logs",
     href: "/dashboard/admin/security",
     requiredRole: UserRole.ADMIN,

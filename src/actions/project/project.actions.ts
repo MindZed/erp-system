@@ -188,6 +188,8 @@ export async function createProject(
     const startDate = formData.get("startDate") as string;
     const endDate = formData.get("endDate") as string;
     const priority = formData.get("priority") as Priority;
+    const budgetAmountRaw = formData.get("budgetAmount") as string;
+    const budgetAmount = budgetAmountRaw ? parseFloat(budgetAmountRaw) : null;
 
     if (!name || !clientId || !priority) {
       return { message: "Error: Project Name, Client, and Priority are required." };
@@ -224,6 +226,7 @@ export async function createProject(
           progress: 0,
           status: ProjectStatus.PENDING,
           statusReason: null,
+          budgetAmount,
         },
       });
       await tx.auditLog.create({
@@ -276,6 +279,8 @@ export async function updateProject(
     const status = formData.get("status") as ProjectStatus;
     const statusReason = (formData.get("statusReason") as string) || "";
     const progress = parseInt(formData.get("progress") as string);
+    const budgetAmountRaw = formData.get("budgetAmount") as string;
+    const budgetAmount = budgetAmountRaw ? parseFloat(budgetAmountRaw) : null;
 
     if (!name || !clientId || !managerId || !status || !priority) {
       return { message: "Error: Missing required fields for update." };
@@ -321,6 +326,7 @@ export async function updateProject(
           status,
           statusReason: statusReason.trim() || null,
           progress: isNaN(progress) ? 0 : Math.max(0, Math.min(100, progress)),
+          budgetAmount,
         },
       }),
       prisma.auditLog.create({
@@ -560,6 +566,8 @@ export async function createTask(
     const endDate = endDateRaw ? new Date(endDateRaw) : null;
 
     const assignedUserIds = formData.getAll("assignedUserIds") as string[];
+    const priceRaw = formData.get("price") as string;
+    const price = priceRaw ? parseFloat(priceRaw) : null;
 
     if (!name) return { message: "Error: Task Name is required." };
 
@@ -604,6 +612,7 @@ export async function createTask(
         endDate,
         status: TaskStatus.PENDING,
         statusReason: null,
+        price,
       },
     });
 
@@ -660,6 +669,8 @@ export async function updateTask(
     const endDate = endDateRaw ? new Date(endDateRaw) : null;
 
     const assignedUserIds = formData.getAll("assignedUserIds") as string[];
+    const priceRaw = formData.get("price") as string;
+    const price = priceRaw ? parseFloat(priceRaw) : null;
 
     if (!name || !status) return { message: "Error: Missing required fields." };
 
@@ -698,7 +709,7 @@ export async function updateTask(
 
     await prisma.task.update({
       where: { id: taskId },
-      data: { name: name.trim(), description, startDate, endDate, status, statusReason },
+      data: { name: name.trim(), description, startDate, endDate, status, statusReason, price },
     });
 
     await prisma.taskMember.deleteMany({ where: { taskId } });

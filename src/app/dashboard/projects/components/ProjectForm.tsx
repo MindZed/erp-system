@@ -23,6 +23,7 @@ interface ProjectFormData {
   statusReason: string | null;
   priority: Priority;
   progress: number;
+  budgetAmount?: number | null;
 }
 
 interface UserClientData {
@@ -198,6 +199,23 @@ export default function ProjectForm({
                 <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
                   <svg className="fill-current h-4 w-4 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
                 </div>
+              </div>
+            </div>
+
+            <div className="md:col-span-1">
+              <label htmlFor="budgetAmount" className={labelClasses}>Expected Budget (₹) <span className="opacity-50 lowercase font-normal">(optional)</span></label>
+              <div className="relative">
+                <span className="absolute left-4 top-4 text-white/40 font-bold">₹</span>
+                <input 
+                  type="number" 
+                  id="budgetAmount" 
+                  name="budgetAmount" 
+                  step="0.01" 
+                  min="0"
+                  defaultValue={initialProject?.budgetAmount ?? ""} 
+                  className={`${inputClasses} pl-8`} 
+                  placeholder="e.g., 50000" 
+                />
               </div>
             </div>
 

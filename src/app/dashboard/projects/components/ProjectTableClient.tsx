@@ -53,7 +53,11 @@ export default function ProjectTableClient({ projects, isManagerOrAdmin }: { pro
             animate="show"
             className="divide-y divide-white/5"
         >
-            {projects.map((project) => (
+            {projects.map((project) => {
+                const totalQuoted = project.budgetAmount || (project.tasks || []).reduce((sum: number, t: any) => sum + (t.price || 0), 0);
+                const totalBilled = (project.tasks || []).filter((t: any) => t.invoiceId).reduce((sum: number, t: any) => sum + (t.price || 0), 0);
+                
+                return (
                 <motion.tr 
                     key={project.id} 
                     variants={rowVariants}
@@ -98,6 +102,18 @@ export default function ProjectTableClient({ projects, isManagerOrAdmin }: { pro
                             <span className="text-[10px] font-black text-white/40 font-mono">{project.progress}%</span>
                         </div>
                     </td>
+                    {isManagerOrAdmin && (
+                        <td className="px-6 py-5 whitespace-nowrap text-right">
+                            <div className="flex flex-col items-end">
+                                <span className="text-[10px] font-black uppercase text-emerald-400 tracking-widest">
+                                    ₹{totalQuoted.toLocaleString()}
+                                </span>
+                                <span className="text-[9px] font-black uppercase text-white/40 tracking-widest mt-1">
+                                    Billed: ₹{totalBilled.toLocaleString()}
+                                </span>
+                            </div>
+                        </td>
+                    )}
                     <td className="px-6 py-5 whitespace-nowrap text-center">
                         <div className="flex justify-center items-center gap-3 opacity-50 group-hover:opacity-100 transition-opacity">
                             <Link href={`/dashboard/projects/${project.id}`} title="Open Details" className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all"><RiBuilding2Fill className="h-4 w-4" /></Link>
@@ -112,7 +128,8 @@ export default function ProjectTableClient({ projects, isManagerOrAdmin }: { pro
                         </div>
                     </td>
                 </motion.tr>
-            ))}
+            );
+        })}
         </motion.tbody>
     );
 }

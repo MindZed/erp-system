@@ -199,7 +199,7 @@ export default function DashboardClient({ data }: { data: any }) {
                     <KPICard title="Clients" value={client.active} subtext="On Hold" subvalue={client.onHold} total={client.total} delay={0.1} />
                     <KPICard title="Projects" value={project.active} subtext="Archived" subvalue={project.total - project.active} total={project.total} delay={0.2} color="text-white" glowColor="rgba(255,255,255,0.05)" />
                     <KPICard title="Talent" value={talent.currentlyWorking} subtext="Lead" subvalue={1} total={talent.totalMembers} color="text-emerald-400" glowColor="rgba(52,211,153,0.1)" delay={0.3} />
-                    <KPICard title="Hours" value={mockedData.workHoursTotal} subtext="Yearly" subvalue={mockedData.workHoursThisYear} color="text-amber-400" glowColor="rgba(251,191,36,0.1)" delay={0.4} />
+                    <KPICard title="Revenue (₹)" value={data.billingData.totalRevenue} subtext="Outstanding" subvalue={data.billingData.outstanding} color="text-amber-400" glowColor="rgba(251,191,36,0.1)" delay={0.4} />
                 </div>
 
                 {/* PROJECT OVERVIEW */}

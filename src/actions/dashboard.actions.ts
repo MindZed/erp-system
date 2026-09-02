@@ -38,7 +38,7 @@ export async function fetchDashboardData() {
   const userId = session.user.id;
   const userRole = (session.user as any).role as UserRole;
 
-  // Define a consistent zero-value mocked data structure (FIX)
+  // Define a consistent zero-value mocked data structure
   const zeroMockedData = {
       workHoursTotal: 0, 
       workHoursThisYear: 0, 
@@ -47,15 +47,22 @@ export async function fetchDashboardData() {
       salesPercentage: 0,
   };
   
+  const zeroBillingData = {
+      totalRevenue: 0,
+      outstanding: 0,
+      overdue: 0,
+      collectedThisMonth: 0,
+  };
+  
   // Restrict full KPI access to Manager/Admin roles for dashboard scope
   if (userRole !== UserRole.ADMIN && userRole !== UserRole.MANAGER) {
-      // FIX: Ensure the fallback return has the SAME SHAPE as the full return
       return {
         client: { active: 0, onHold: 0, total: 0 },
         project: { active: 0, onHold: 0, total: 0 },
         talent: { totalMembers: 0, currentlyWorking: 0, techLead: "N/A" },
         projectOverviewList: [],
-        mockedData: zeroMockedData // <- This makes the return type uniform
+        mockedData: zeroMockedData,
+        billingData: zeroBillingData
      };
   }
 
@@ -138,12 +145,46 @@ export async function fetchDashboardData() {
       salesPercentage: 69,
   };
 
+  // --- Real Billing Metrics ---
+  const invoices = await prisma.invoice.findMany({
+    select: { status: true, totalAmount: true, paidAt: true, updatedAt: true }
+  });
+
+  let totalRevenue = 0;
+  let outstanding = 0;
+  let overdue = 0;
+  let collectedThisMonth = 0;
+  
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+
+  invoices.forEach(inv => {
+    if (inv.status === 'PAID') {
+      totalRevenue += inv.totalAmount;
+      const paidDate = inv.paidAt ? new Date(inv.paidAt) : new Date(inv.updatedAt);
+      if (paidDate.getMonth() === currentMonth && paidDate.getFullYear() === currentYear) {
+        collectedThisMonth += inv.totalAmount;
+      }
+    } else if (inv.status === 'SENT' || inv.status === 'OVERDUE') {
+      outstanding += inv.totalAmount;
+      if (inv.status === 'OVERDUE') overdue += inv.totalAmount;
+    }
+  });
+
+  const billingData = {
+     totalRevenue,
+     outstanding,
+     overdue,
+     collectedThisMonth,
+  };
 
   return {
     client: clientData,
     project: projectData,
     talent: talentData,
     projectOverviewList,
-    mockedData: fullMockedData, // Use the full structure for management roles
+    mockedData: fullMockedData,
+    billingData,
   };
 }

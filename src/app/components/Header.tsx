@@ -141,7 +141,7 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
         </div>
       )}
 
-      <nav className="grid grid-cols-3 items-center py-4 px-6 bg-black/40 text-white/40 shadow-sm sticky top-0 z-50">
+      <nav className="grid grid-cols-3 items-center py-4 px-6 bg-black/40 text-white/40 shadow-sm sticky top-0 z-50 print:hidden">
         {/* LEFT - UNTOUCHED BRANDING */}
         <div className="flex">
           <div className="mr-5">

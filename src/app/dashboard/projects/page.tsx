@@ -54,6 +54,7 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
     include: {
       client: { select: { name: true } },
       manager: { select: { name: true } },
+      tasks: { select: { price: true, invoiceId: true } }
     }
   });
 
@@ -152,6 +153,7 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
               <th className="px-6 py-5 text-center">Status</th>
               <th className="px-6 py-5 text-center">Priority</th>
               <th className="px-6 py-5 text-center">Progress</th>
+              {isManagerOrAdmin && <th className="px-6 py-5 text-right">Financials (₹)</th>}
               <th className="px-6 py-5 text-center">Actions</th>
             </tr>
           </thead>

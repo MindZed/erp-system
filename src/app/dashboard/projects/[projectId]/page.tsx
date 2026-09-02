@@ -8,6 +8,8 @@ import { redirect } from "next/navigation";
 import React from "react";
 import TaskRowClient from "./components/TaskRowClient";
 import ProjectGanttChart from "./components/ProjectGanttChart";
+import BillingOverviewPanel from "./components/BillingOverviewPanel";
+import ExternalDependenciesPanel from "./components/ExternalDependenciesPanel";
 
 export default async function ProjectDetailPage(props: any) {
   const { projectId } = await props.params;
@@ -61,6 +63,7 @@ export default async function ProjectDetailPage(props: any) {
       isArchived: true,
       deleteReason: true,
       deletedAt: true,
+      budgetAmount: true,
       manager: { select: { id: true, name: true } },
       client: { select: { id: true, name: true } },
       createdBy: { select: { id: true, name: true } },
@@ -75,6 +78,8 @@ export default async function ProjectDetailPage(props: any) {
           startDate: true,
           endDate: true,
           updatedAt: true,
+          price: true,
+          invoiceId: true,
           members: { select: { user: { select: { id: true, name: true } } } },
           createdBy: { select: { id: true, name: true } },
           subtasks: {
@@ -87,6 +92,8 @@ export default async function ProjectDetailPage(props: any) {
           },
         },
       },
+      invoices: true,
+      externalDependencies: true,
     },
   });
 
@@ -113,6 +120,10 @@ export default async function ProjectDetailPage(props: any) {
     : project.tasks;
 
   const displayedTasks = employeeTasks;
+  
+  const totalQuoted = project.budgetAmount || project.tasks.reduce((sum: number, t: any) => sum + (t.price || 0), 0);
+  const totalBilled = project.tasks.filter((t: any) => t.invoiceId).reduce((sum: number, t: any) => sum + (t.price || 0), 0);
+  const totalUnbilled = project.tasks.filter((t: any) => !t.invoiceId && t.price).reduce((sum: number, t: any) => sum + (t.price || 0), 0);
 
   return (
     <div className="p-4 md:p-8 bg-transparent min-h-screen text-white selection:bg-red-500/30">
@@ -196,6 +207,19 @@ export default async function ProjectDetailPage(props: any) {
               <span>{project.endDate ? new Date(project.endDate).toLocaleDateString("en-GB") : "TBD"}</span>
             </div>
           </div>
+          {isManagerOrAdmin && (
+            <div className="flex-1 py-4 px-6 hover:bg-white/5 transition-colors flex flex-col justify-center">
+              <span className="text-[10px] text-emerald-400 font-black uppercase tracking-widest mb-1">Financials (₹)</span>
+              <div className="flex justify-between items-center text-xs font-bold text-white mb-1">
+                <span>Quoted:</span>
+                <span className="font-mono">₹{totalQuoted.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between items-center text-xs font-bold text-white/70">
+                <span>Unbilled:</span>
+                <span className="font-mono">₹{totalUnbilled.toLocaleString()}</span>
+              </div>
+            </div>
+          )}
           <div className="flex-1 py-4 px-6 hover:bg-white/5 transition-colors flex flex-col justify-center">
             <div className="flex justify-between items-end mb-2">
               <span className="text-[10px] text-white/40 font-black uppercase tracking-widest">Progress</span>
@@ -225,6 +249,21 @@ export default async function ProjectDetailPage(props: any) {
           )}
         </div>
       </div>
+
+      {isManagerOrAdmin && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          <BillingOverviewPanel
+            invoices={project.invoices}
+            totalQuoted={totalQuoted}
+            totalUnbilled={totalUnbilled}
+          />
+          <ExternalDependenciesPanel
+            projectId={project.id}
+            userRole={userRole}
+            dependencies={project.externalDependencies || []}
+          />
+        </div>
+      )}
 
       {/* --- TIMELINE (GANTT) --- */}
       <div className="mt-8 mb-12 relative z-10">
@@ -282,6 +321,7 @@ export default async function ProjectDetailPage(props: any) {
                 <th className="px-6 py-5 text-left">Task Designation</th>
                 <th className="px-6 py-5 text-left">Operators</th>
                 <th className="px-6 py-5 text-left">Condition</th>
+                {isManagerOrAdmin && <th className="px-6 py-5 text-left">Billing (₹)</th>}
                 <th className="px-6 py-5 text-left">Author</th>
                 <th className="px-6 py-5 text-left">Last Sync</th>
                 <th className="px-6 py-5 text-center">Execute</th>

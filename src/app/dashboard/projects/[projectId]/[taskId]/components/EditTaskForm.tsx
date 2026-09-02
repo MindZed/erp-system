@@ -111,7 +111,7 @@ export default function EditTaskForm({
 
       <div>
         <label className={labelClasses}>
-          Assign Operators <span className="text-red-500">*</span>
+          Assign Members <span className="text-red-500">*</span>
         </label>
         
         <div className="flex flex-wrap gap-2 mb-3 p-3 min-h-[50px] bg-black/40 border border-white/10 rounded-2xl backdrop-blur-md">

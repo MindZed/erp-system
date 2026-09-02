@@ -1,0 +1,42 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { BasilAdd } from "@/app/components/Svgs/svgs";
+import AgencySettingsModal from "./AgencySettingsModal";
+
+interface BillingHeaderActionsProps {
+  initialSettings: any;
+}
+
+export default function BillingHeaderActions({ initialSettings }: BillingHeaderActionsProps) {
+  const [showSettings, setShowSettings] = useState(false);
+
+  return (
+    <>
+      <div className="flex items-center gap-4">
+        <button
+          onClick={() => setShowSettings(true)}
+          className="bg-white/5 border border-white/10 text-white/60 hover:text-white py-3.5 px-6 rounded-xl hover:bg-white/10 transition-all flex items-center justify-center gap-2 font-black uppercase tracking-widest"
+        >
+          {/* Using text fallback if icon missing */}
+          <span className="text-lg">⚙</span> Config
+        </button>
+
+        <Link
+          href="/dashboard/billing/new"
+          className="bg-gradient-to-r from-red-600 to-rose-600 text-xs text-white py-3.5 px-6 rounded-xl hover:from-red-500 hover:to-rose-500 transition-all flex items-center justify-center gap-2 font-black uppercase tracking-[0.2em] shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_30px_rgba(239,68,68,0.6)] hover:-translate-y-1"
+        >
+          <BasilAdd className="h-5 w-5" /> Create Invoice
+        </Link>
+      </div>
+
+      {showSettings && (
+        <AgencySettingsModal 
+          initialSettings={initialSettings} 
+          onClose={() => setShowSettings(false)} 
+        />
+      )}
+    </>
+  );
+}

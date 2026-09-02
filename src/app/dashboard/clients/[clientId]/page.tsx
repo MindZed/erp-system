@@ -7,6 +7,7 @@ import { UserRole } from "@prisma/client";
 import ClientProfileForm from "@/app/components/ClientProfileForm";
 import Link from "next/link";
 import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
+import ClientTabs from "../components/ClientTabs";
 
 interface PageProps {
   params: Promise<{ clientId: string }>;
@@ -33,6 +34,9 @@ export default async function ClientDetailPage({ params }: PageProps) {
           progress: true,
           endDate: true
         },
+        orderBy: { createdAt: "desc" },
+      },
+      invoices: {
         orderBy: { createdAt: "desc" },
       },
     },
@@ -182,9 +186,9 @@ export default async function ClientDetailPage({ params }: PageProps) {
           </div>
         </div>
 
-        {/* --- RIGHT COLUMN: DETAILED FORM --- */}
+        {/* --- RIGHT COLUMN: DETAILED FORM / TABS --- */}
         <div className="lg:col-span-2">
-          <ClientProfileForm client={client} />
+          <ClientTabs client={client} />
         </div>
       </div>
     </div>

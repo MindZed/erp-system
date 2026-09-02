@@ -97,6 +97,27 @@ export default function TaskRowClient({
           </span>
         </td>
 
+        {isManagerOrAdmin && (
+          <td className="px-6 py-5 text-[10px] font-black text-white/80 tracking-widest uppercase">
+            {task.price ? (
+              <div className="flex flex-col gap-1">
+                <span className="font-mono text-emerald-400">₹{task.price.toLocaleString()}</span>
+                {task.invoiceId ? (
+                  <span className="text-[8px] bg-blue-500/20 text-blue-400 border border-blue-500/30 px-1.5 py-0.5 rounded w-fit">
+                    BILLED
+                  </span>
+                ) : (
+                  <span className="text-[8px] bg-orange-500/20 text-orange-400 border border-orange-500/30 px-1.5 py-0.5 rounded w-fit">
+                    UNBILLED
+                  </span>
+                )}
+              </div>
+            ) : (
+              <span className="text-white/20 italic">No Price</span>
+            )}
+          </td>
+        )}
+
         <td className="px-6 py-5 text-[10px] font-black text-white/40 uppercase tracking-widest">
           {task.createdBy?.name || "System"}
         </td>
