@@ -323,3 +323,67 @@ export const RiCloseLine = ({ width = 24, height = 24, ...props }: React.SVGProp
     <path d="M12.0007 10.5865L16.9504 5.63672L18.3646 7.05093L13.4149 12.0007L18.3646 16.9504L16.9504 18.3646L12.0007 13.4149L7.05093 18.3646L5.63672 16.9504L10.5865 12.0007L5.63672 7.05093L7.05093 5.63672L12.0007 10.5865Z"></path>
   </svg>
 );
+
+export function RiGroupLine(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" height="1em" width="1em" {...props}>
+      <path d="M2 22a8 8 0 1 1 16 0H2zm8-9c-3.315 0-6-2.685-6-6s2.685-6 6-6 6 2.685 6 6-2.685 6-6 6zm10 4c0-1.765-.544-3.407-1.472-4.764A5.992 5.992 0 0 1 22 17v5h-4v-5c0-.987-.197-1.928-.553-2.784A7.95 7.95 0 0 1 20 17zm-4.5-9a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z" />
+    </svg>
+  );
+}
+
+export function RiBuilding4Line(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" height="1em" width="1em" {...props}>
+      <path d="M21 19h2v2H1v-2h2V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15h4v-8h-2V9h3a1 1 0 0 1 1 1v9zM5 5v14h8V5H5zm2 2h4v2H7V7zm0 4h4v2H7v-2zm0 4h4v2H7v-2z" />
+    </svg>
+  );
+}
+
+export function RiFolderProjectsLine(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" height="1em" width="1em" {...props}>
+      <path d="M3 3h8l2 2h8a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm0 4v12h18V7H3zm9 3h6v2h-6v-2zm-6 4h12v2H6v-2z" />
+    </svg>
+  );
+}
+
+export function RiFileList3Line(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" height="1em" width="1em" {...props}>
+      <path d="M19 22H5a3 3 0 0 1-3-3V3a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v12h4v4a3 3 0 0 1-3 3zm-1-5v2a1 1 0 0 0 2 0v-2h-2zm-2 3V4H4v15a1 1 0 0 0 1 1h11zm-8-9h6v2H8v-2zm0-4h6v2H8V7zm0 8h4v2H8v-2z" />
+    </svg>
+  );
+}
+
+export function RiShieldCheckLine(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" height="1em" width="1em" {...props}>
+      <path d="M12 1l8.227 4.836A1 1 0 0 1 21 6.72V12a9 9 0 0 1-18 0V6.72a1 1 0 0 1 .773-.984L12 1zm0 2.145L5 6.257V12a7 7 0 1 0 14 0V6.257L12 3.145zm3.707 6.148l1.414 1.414-5.657 5.657-3.535-3.536 1.414-1.414 2.121 2.122 4.243-4.243z" />
+    </svg>
+  );
+}
+
+export function RiRouteLine(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" height="1em" width="1em" {...props}>
+      <path d="M4 15V8.5a4.5 4.5 0 0 1 9 0v7a2.5 2.5 0 1 0 5 0V8.83a3.001 3.001 0 1 1 2 0V15.5a4.5 4.5 0 1 1-9 0V8.5a2.5 2.5 0 0 0-5 0V15.17a3.001 3.001 0 1 1-2 0zM19 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2zM5 18a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" />
+    </svg>
+  );
+}
+
+export function RiWhatsappFill(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" height="1em" width="1em" {...props}>
+      <path d="M19.05 4.91A9.816 9.816 0 0 0 12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01zm-7.01 15.24c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.196 8.196 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c.02 4.54-3.68 8.23-8.23 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43s-.56-1.34-.76-1.84c-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.22.25-.86.84-.86 2.05 0 1.21.88 2.38 1 2.55.12.17 1.74 2.66 4.21 3.73.59.25 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.17-.47-.29z" />
+    </svg>
+  );
+}
+
+export function RiSparklingFill(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" height="1em" width="1em" {...props}>
+      <path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4L12 2zm7.5 12.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6zm-15 0l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6z" />
+    </svg>
+  );
+}

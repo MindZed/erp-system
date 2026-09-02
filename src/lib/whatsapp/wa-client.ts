@@ -11,9 +11,7 @@ const WAState = (globalThis as any).WAState || {
   userPhoneNumber: null
 };
 
-if (process.env.NODE_ENV !== "production") {
-  (globalThis as any).WAState = WAState;
-}
+(globalThis as any).WAState = WAState;
 
 // The singleton initializer
 export async function initWhatsApp() {

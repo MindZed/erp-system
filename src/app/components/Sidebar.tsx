@@ -8,11 +8,15 @@ import {
   JamMenu, 
   MindzedSvg,
   MaterialSymbolsDashboard2Rounded,
-  Fa7SolidHandBackFist,
-  RiBuilding2Fill,
-  MaterialSymbolsPersonOutline,
-  MaterialSymbolsDashboardCustomizeOutline,
-  RiInformationLine
+  RiGroupLine,
+  RiBuilding4Line,
+  RiFolderProjectsLine,
+  RiFileList3Line,
+  RiShieldCheckLine,
+  RiRouteLine,
+  RiWhatsappFill,
+  RiSparklingFill,
+  MaterialSymbolsPersonOutline
 } from "./Svgs/svgs";
 
 interface SidebarProps {
@@ -30,49 +34,49 @@ const sidebarItems = [
     name: "User Management",
     href: "/dashboard/admin/users",
     requiredRole: UserRole.ADMIN,
-    icon: <Fa7SolidHandBackFist className="h-5 mr-3" />,
+    icon: <RiGroupLine className="h-5 mr-3" />,
   },
   {
     name: "Client Management",
     href: "/dashboard/clients",
     requiredRole: UserRole.MANAGER,
-    icon: <RiBuilding2Fill className="h-5 mr-3" />,
+    icon: <RiBuilding4Line className="h-5 mr-3" />,
   },
   {
     name: "Project Management",
     href: "/dashboard/projects",
     requiredRole: UserRole.EMPLOYEE,
-    icon: <Fa7SolidHandBackFist className="h-5 mr-3" />,
+    icon: <RiFolderProjectsLine className="h-5 mr-3" />,
   },
   {
     name: "Audit Logs",
     href: "/dashboard/admin/logs",
     requiredRole: UserRole.ADMIN,
-    icon: <JamMenu className="h-5 mr-3" />,
+    icon: <RiFileList3Line className="h-5 mr-3" />,
   },
   {
     name: "Security Logs",
     href: "/dashboard/admin/security",
     requiredRole: UserRole.ADMIN,
-    icon: <JamMenu className="h-5 mr-3" />,
+    icon: <RiShieldCheckLine className="h-5 mr-3" />,
   },
   {
     name: "API Gateway",
     href: "/dashboard/admin/gateway",
     requiredRole: UserRole.ADMIN,
-    icon: <JamMenu className="h-5 mr-3" />,
+    icon: <RiRouteLine className="h-5 mr-3" />,
   },
   {
     name: "WhatsApp Manager",
     href: "/dashboard/admin/whatsapp",
     requiredRole: UserRole.ADMIN,
-    icon: <MaterialSymbolsDashboardCustomizeOutline className="h-5 mr-3" />,
+    icon: <RiWhatsappFill className="h-5 mr-3 text-emerald-400" />,
   },
   {
     name: "AI Demos",
     href: "/dashboard/admin/whatsapp/demos",
     requiredRole: UserRole.ADMIN,
-    icon: <RiInformationLine className="h-5 mr-3" />,
+    icon: <RiSparklingFill className="h-5 mr-3 text-amber-400" />,
   },
 ];
 
