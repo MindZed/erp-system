@@ -8,62 +8,73 @@ const WAState = (globalThis as any).WAState || {
   sock: null,
   currentQrCode: null,
   isConnected: false,
-  userPhoneNumber: null
+  userPhoneNumber: null,
+  isInitializing: false,
 };
 
 (globalThis as any).WAState = WAState;
 
 // The singleton initializer
 export async function initWhatsApp() {
-  if (WAState.sock) {
-    console.log("[WA] Socket already initialized.");
+  if (WAState.sock || WAState.isInitializing) {
+    console.log("[WA] Socket already initialized or initializing.");
     return;
   }
 
+  WAState.isInitializing = true;
   console.log("[WA] Initializing WhatsApp Client...");
   
-  const { state, saveCreds } = await getPostgresAuthState();
+  try {
+    const { state, saveCreds } = await getPostgresAuthState();
 
-  WAState.sock = makeWASocket({
-    auth: state,
-    printQRInTerminal: false, // We render it in the dashboard
-    browser: Browsers.macOS("Desktop"),
-    syncFullHistory: false,
-    logger: pino({ level: "silent" }) as any,
-  });
+    const sock = makeWASocket({
+      auth: state,
+      printQRInTerminal: false, // We render it in the dashboard
+      browser: Browsers.macOS("Desktop"),
+      syncFullHistory: false,
+      logger: pino({ level: "silent" }) as any,
+    });
 
-  WAState.sock.ev.on("creds.update", saveCreds);
+    WAState.sock = sock;
 
-  WAState.sock.ev.on("connection.update", (update: any) => {
-    const { connection, lastDisconnect, qr } = update;
-    
-    if (qr) {
-      WAState.currentQrCode = qr;
-      WAState.isConnected = false;
-      console.log("[WA] New QR Code generated.");
-    }
+    sock.ev.on("creds.update", saveCreds);
 
-    if (connection === "close") {
-      WAState.isConnected = false;
-      const shouldReconnect = (lastDisconnect?.error as Boom)?.output?.statusCode !== DisconnectReason.loggedOut;
-      console.log("[WA] Connection closed due to ", lastDisconnect?.error, ", reconnecting ", shouldReconnect);
+    sock.ev.on("connection.update", (update: any) => {
+      const { connection, lastDisconnect, qr } = update;
       
-      // Destroy old socket
-      WAState.sock = null;
-      WAState.currentQrCode = null;
-      
-      if (shouldReconnect) {
-        initWhatsApp();
-      } else {
-        console.log("[WA] Logged out. Needs new QR scan.");
+      if (qr) {
+        WAState.currentQrCode = qr;
+        WAState.isConnected = false;
+        console.log("[WA] New QR Code generated.");
       }
-    } else if (connection === "open") {
-      WAState.isConnected = true;
-      WAState.currentQrCode = null;
-      WAState.userPhoneNumber = WAState.sock?.user?.id?.split(":")[0] || null;
-      console.log("[WA] Connected successfully as", WAState.userPhoneNumber);
-    }
-  });
+
+      if (connection === "close") {
+        WAState.isConnected = false;
+        const statusCode = (lastDisconnect?.error as Boom)?.output?.statusCode;
+        const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
+        console.log("[WA] Connection closed due to", lastDisconnect?.error, ", statusCode:", statusCode, ", reconnecting:", shouldReconnect);
+        
+        // Destroy old socket
+        WAState.sock = null;
+        WAState.currentQrCode = null;
+        
+        if (shouldReconnect) {
+          // Delay reconnect by 3s to let TCP sockets finish closing and avoid spamming
+          setTimeout(() => {
+            initWhatsApp().catch((err) => {
+              console.error("[WA] Error during automatic reconnect:", err);
+            });
+          }, 3000);
+        } else {
+          console.log("[WA] Logged out. Needs new QR scan.");
+        }
+      } else if (connection === "open") {
+        WAState.isConnected = true;
+        WAState.currentQrCode = null;
+        WAState.userPhoneNumber = sock?.user?.id?.split(":")[0] || null;
+        console.log("[WA] Connected successfully as", WAState.userPhoneNumber);
+      }
+    });
 
   WAState.sock.ev.on("messages.upsert", async (m: any) => {
     if (m.type !== "notify") return;
@@ -97,6 +108,13 @@ export async function initWhatsApp() {
       }
     }
   });
+  } catch (err) {
+    console.error("[WA] Initialization error:", err);
+    WAState.sock = null;
+    throw err;
+  } finally {
+    WAState.isInitializing = false;
+  }
 }
 
 export function getConnectionStatus() {
@@ -110,16 +128,27 @@ export function getConnectionStatus() {
 export async function requestRestart() {
   console.log("[WA] Dashboard requested restart.");
   if (WAState.sock) {
-    WAState.sock.end(undefined);
+    try {
+      WAState.sock.end(undefined);
+    } catch (e) {
+      console.error("[WA] Error closing socket on restart:", e);
+    }
     WAState.sock = null;
   }
+  WAState.isConnected = false;
+  WAState.currentQrCode = null;
+  await new Promise((resolve) => setTimeout(resolve, 1000));
   await initWhatsApp();
 }
 
 export async function requestLogout() {
   console.log("[WA] Dashboard requested logout.");
   if (WAState.sock) {
-    await WAState.sock.logout();
+    try {
+      await WAState.sock.logout();
+    } catch (e) {
+      console.error("[WA] Error during logout:", e);
+    }
     WAState.sock = null;
     WAState.isConnected = false;
     WAState.currentQrCode = null;

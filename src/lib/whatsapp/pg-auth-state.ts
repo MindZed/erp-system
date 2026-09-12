@@ -1,5 +1,5 @@
 import { initAuthCreds, BufferJSON, AuthenticationState, SignalDataTypeMap } from "@whiskeysockets/baileys";
-import prisma from "@/lib/prisma";
+import prisma from "../prisma";
 
 export async function getPostgresAuthState(): Promise<{ state: AuthenticationState, saveCreds: () => Promise<void> }> {
   // Helpers
@@ -12,7 +12,8 @@ export async function getPostgresAuthState(): Promise<{ state: AuthenticationSta
         create: { id, data: serialized },
       });
     } catch (error) {
-      console.error("Error writing auth state to DB:", error);
+      console.error(`Error writing auth state for '${id}' to DB:`, error);
+      throw error;
     }
   };
 
@@ -26,8 +27,8 @@ export async function getPostgresAuthState(): Promise<{ state: AuthenticationSta
       }
       return null;
     } catch (error) {
-      console.error("Error reading auth state from DB:", error);
-      return null;
+      console.error(`Error reading auth state for '${id}' from DB:`, error);
+      throw error;
     }
   };
 
@@ -37,7 +38,7 @@ export async function getPostgresAuthState(): Promise<{ state: AuthenticationSta
         where: { id },
       });
     } catch (error) {
-      console.error("Error removing auth state from DB:", error);
+      console.error(`Error removing auth state for '${id}' from DB:`, error);
     }
   };
 
@@ -56,14 +57,18 @@ export async function getPostgresAuthState(): Promise<{ state: AuthenticationSta
           const data: { [key: string]: SignalDataTypeMap[typeof type] } = {};
           await Promise.all(
             ids.map(async (id) => {
-              const value = await readData(`${type}-${id}`);
-              if (value) {
-                // Determine structure based on type for parsing
-                if (type === "app-state-sync-key" && value) {
-                  data[id] = value;
-                } else {
-                  data[id] = value;
+              try {
+                const value = await readData(`${type}-${id}`);
+                if (value) {
+                  // Determine structure based on type for parsing
+                  if (type === "app-state-sync-key" && value) {
+                    data[id] = value;
+                  } else {
+                    data[id] = value;
+                  }
                 }
+              } catch {
+                // Individual key miss or read error
               }
             })
           );

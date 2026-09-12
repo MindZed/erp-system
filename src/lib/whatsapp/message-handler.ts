@@ -1,4 +1,4 @@
-import prisma from "@/lib/prisma";
+import prisma from "../prisma";
 import { WAPinManager } from "./pin-manager";
 
 // Map to track who we've already greeted this session
