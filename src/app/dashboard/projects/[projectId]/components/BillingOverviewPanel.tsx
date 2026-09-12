@@ -3,6 +3,16 @@
 import React from "react";
 import { InvoiceStatus } from "@prisma/client";
 import Link from "next/link";
+import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
+
+const invoiceColorMap: Record<string, HeroChipColor> = {
+  PAID: "success",
+  SENT: "accent",
+  OVERDUE: "danger",
+  DRAFT: "default",
+  PARTIALLY_PAID: "warning",
+  CANCELLED: "default",
+};
 
 interface BillingOverviewPanelProps {
   invoices: any[];
@@ -65,14 +75,13 @@ export default function BillingOverviewPanel({ invoices, totalQuoted, totalUnbil
               <div key={inv.id} className="flex justify-between items-center bg-black/40 hover:bg-white/5 border border-white/5 hover:border-white/10 p-4 rounded-xl transition-all">
                 <div className="flex items-center gap-4">
                   <span className="text-xs font-mono font-bold">{inv.invoiceNumber}</span>
-                  <span className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded border ${
-                    inv.status === 'PAID' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
-                    inv.status === 'SENT' ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' :
-                    inv.status === 'OVERDUE' ? 'bg-red-500/10 text-red-500 border-red-500/20' :
-                    'bg-white/10 text-white/60 border-white/20'
-                  }`}>
+                  <HeroChip
+                    color={invoiceColorMap[inv.status] || "default"}
+                    variant="soft"
+                    size="sm"
+                  >
                     {inv.status}
-                  </span>
+                  </HeroChip>
                 </div>
                 <div className="flex items-center gap-4">
                   <span className="text-xs font-mono font-bold text-white/80">₹{inv.totalAmount.toLocaleString()}</span>

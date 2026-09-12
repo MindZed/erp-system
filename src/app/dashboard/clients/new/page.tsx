@@ -5,6 +5,7 @@ import { createClient } from "@/actions/client/client.actions";
 import { ClientStatus } from "@prisma/client";
 import Link from "next/link";
 import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 
 const initialState = {
   message: "",
@@ -110,29 +111,17 @@ export default function NewClientPage() {
 
           {/* Status Field */}
           <div className="md:col-span-2">
-            <label htmlFor="status" className="text-[10px] text-white/40 font-black uppercase tracking-widest mb-2 block">
-              Initial Status
-            </label>
-            <div className="relative">
-              <select
-                id="status"
-                name="status"
-                required
-                defaultValue={ClientStatus.ACTIVE}
-                className="w-full bg-black/40 backdrop-blur-md border border-white/10 rounded-2xl p-4 pr-14 text-sm text-white focus:border-red-500 outline-none transition-all hover:border-white/20 focus:bg-white/5 focus:shadow-[0_0_15px_rgba(239,68,68,0.2)] font-bold appearance-none cursor-pointer"
-              >
-                {Object.values(ClientStatus).map((status) => (
-                  <option key={status} value={status} className="bg-black text-white">
-                    {status}
-                  </option>
-                ))}
-              </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
-                <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                  <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-                </svg>
-              </div>
-            </div>
+            <HeroSelect
+              id="status"
+              name="status"
+              label="Initial Status"
+              isRequired
+              defaultValue={ClientStatus.ACTIVE}
+              options={Object.values(ClientStatus).map((status) => ({
+                value: status,
+                label: status,
+              }))}
+            />
           </div>
         </div>
 

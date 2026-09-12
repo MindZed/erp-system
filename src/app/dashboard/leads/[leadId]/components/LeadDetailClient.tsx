@@ -6,6 +6,19 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { updateLeadStatus, deleteLead, convertLeadToClient } from "@/actions/leads/lead.actions";
 import { LeadStatus } from "@prisma/client";
+import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
+import HeroSelect from "@/app/components/ui/HeroSelect";
+
+const leadStatusColorMap: Record<string, HeroChipColor> = {
+  NEW: "accent",
+  CONTACTED: "warning",
+  QUALIFIED: "accent",
+  PROPOSAL: "warning",
+  NEGOTIATION: "warning",
+  WON: "success",
+  LOST: "danger",
+  ARCHIVED: "default",
+};
 
 export default function LeadDetailClient({ lead, userRole }: { lead: any, userRole: string }) {
   const router = useRouter();
@@ -13,8 +26,9 @@ export default function LeadDetailClient({ lead, userRole }: { lead: any, userRo
   const [isConverting, setIsConverting] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
 
-  const handleStatusChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const newStatus = e.target.value as LeadStatus;
+  const handleStatusChange = async (val: any) => {
+    const newStatus = (typeof val === "string" ? val : val?.target?.value) as LeadStatus;
+    if (!newStatus) return;
     setIsUpdatingStatus(true);
     try {
       await updateLeadStatus(lead.id, newStatus);
@@ -67,7 +81,12 @@ export default function LeadDetailClient({ lead, userRole }: { lead: any, userRo
               {lead.category?.name || "Uncategorized"}
             </span>
           </div>
-          <h1 className="text-2xl font-black text-white uppercase tracking-wider">{lead.firstName} {lead.lastName}</h1>
+          <div className="flex items-center gap-3 flex-wrap">
+            <h1 className="text-2xl font-black text-white uppercase tracking-wider">{lead.firstName} {lead.lastName}</h1>
+            <HeroChip color={leadStatusColorMap[lead.status] || "default"} variant="soft">
+              {lead.status}
+            </HeroChip>
+          </div>
           <p className="text-white/40 text-sm mt-1">{lead.companyName || "No Company"} • {lead.email || lead.phone || "No Contact Info"}</p>
         </div>
         
@@ -132,16 +151,12 @@ export default function LeadDetailClient({ lead, userRole }: { lead: any, userRo
                     </span>
                   )}
                 </label>
-                <select 
+                <HeroSelect 
                   value={lead.status}
                   onChange={handleStatusChange}
-                  disabled={isUpdatingStatus}
-                  className="w-full bg-[#1a1a1a] border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-red-500/50 disabled:opacity-50"
-                >
-                  {Object.values(LeadStatus).map(status => (
-                    <option key={status} value={status}>{status}</option>
-                  ))}
-                </select>
+                  isDisabled={isUpdatingStatus}
+                  options={Object.values(LeadStatus).map(status => ({ value: status, label: status }))}
+                />
               </div>
               
               <div className="flex-1 w-full flex items-center justify-center gap-6 p-4 bg-white/5 rounded-xl border border-white/10">

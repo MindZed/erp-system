@@ -5,6 +5,19 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
 import { AkarIconsEdit } from "@/app/components/Svgs/svgs";
+import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
+
+const taskStatusColorMap: Record<string, HeroChipColor> = {
+  PENDING: "default",
+  ACTIVE: "accent",
+  IN_PROGRESS: "accent",
+  WAITING_FOR_CLIENT: "warning",
+  BLOCKED: "danger",
+  NEEDS_REVISION: "warning",
+  COMPLETED: "success",
+  APPROVED: "success",
+  CANCELLED: "danger",
+};
 
 const rowVariants = {
     hidden: { opacity: 0, y: 20 },
@@ -90,11 +103,12 @@ export default function TaskRowClient({
         </td>
 
         <td className="px-6 py-5">
-          <span
-            className={`px-3 py-1.5 text-[9px] font-black rounded border uppercase tracking-widest ${taskStatusStyles[task.status]}`}
+          <HeroChip
+            color={taskStatusColorMap[task.status] || "default"}
+            variant="soft"
           >
             {formatEnum(task.status)}
-          </span>
+          </HeroChip>
         </td>
 
         {isManagerOrAdmin && (
@@ -195,11 +209,13 @@ export default function TaskRowClient({
                 </td>
 
                 <td className="px-6 py-4">
-                  <span
-                    className={`px-2.5 py-1 text-[8px] font-black rounded border uppercase tracking-widest ${taskStatusStyles[sub.status]}`}
+                  <HeroChip
+                    color={taskStatusColorMap[sub.status] || "default"}
+                    variant="soft"
+                    size="sm"
                   >
                     {formatEnum(sub.status)}
-                  </span>
+                  </HeroChip>
                 </td>
 
                 <td className="px-6 py-4 text-[9px] font-black text-white/40 uppercase tracking-widest">

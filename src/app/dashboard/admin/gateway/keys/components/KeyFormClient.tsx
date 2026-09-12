@@ -4,6 +4,7 @@ import { useState } from "react";
 import { createClientApiKey } from "@/actions/gateway.actions";
 import { ApiKeyOwnerType } from "@prisma/client";
 import { BasilAdd } from "@/app/components/Svgs/svgs";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 
 export default function KeyFormClient() {
   const [newKey, setNewKey] = useState<string | null>(null);
@@ -61,12 +62,16 @@ export default function KeyFormClient() {
             <input name="name" placeholder="e.g. Webhook Service" required className="w-full bg-black/50 border border-white/10 p-4 rounded-xl text-sm focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50 transition-all text-white placeholder:text-white/20" />
           </div>
           <div>
-            <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-2 block">Access Tier</label>
-            <select name="ownerType" className="w-full bg-black/50 border border-white/10 p-4 rounded-xl text-sm focus:outline-none focus:border-red-500/50 focus:ring-1 focus:ring-red-500/50 transition-all text-white appearance-none [&>option]:bg-[#1a1a1a] [&>option]:text-white">
-              <option value="INTERNAL">Internal Use</option>
-              <option value="CUSTOM">Custom Service</option>
-              <option value="CLIENT">Client Access</option>
-            </select>
+            <HeroSelect
+              name="ownerType"
+              label="Access Tier"
+              defaultValue="INTERNAL"
+              options={[
+                { value: "INTERNAL", label: "Internal Use" },
+                { value: "CUSTOM", label: "Custom Service" },
+                { value: "CLIENT", label: "Client Access" },
+              ]}
+            />
           </div>
           <div>
             <label className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-2 block">Rate Limit (RPM)</label>

@@ -11,6 +11,7 @@ import {
   MindzedEyeOpen,
   MindzedEyeClosed
 } from "@/app/components/Svgs/svgs";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 import toast from "react-hot-toast";
 
 const initialState = {
@@ -119,17 +120,16 @@ export default function NewUserPage() {
           </div>
 
           <div className="md:col-span-2">
-            <label className={labelClasses}>Security Authorization Role</label>
-            <div className="relative">
-              <select name="role" defaultValue={UserRole.EMPLOYEE} className={`${inputClasses} pr-14 appearance-none cursor-pointer [color-scheme:dark]`}>
-                {Object.values(UserRole).map((role) => (
-                  <option key={role} value={role} className="bg-black text-white">{role.charAt(0) + role.slice(1).toLowerCase()}</option>
-                ))}
-              </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
-                <svg className="fill-current h-4 w-4 mt-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
-              </div>
-            </div>
+            <HeroSelect
+              name="role"
+              label="Security Authorization Role"
+              isRequired
+              defaultValue={UserRole.EMPLOYEE}
+              options={Object.values(UserRole).map((role) => ({
+                value: role,
+                label: role.charAt(0) + role.slice(1).toLowerCase(),
+              }))}
+            />
           </div>
 
           {/* --- PASSWORD HEADER & GENERATOR BUTTON --- */}

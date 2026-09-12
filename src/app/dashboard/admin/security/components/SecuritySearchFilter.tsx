@@ -4,6 +4,7 @@
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useState, useEffect, useTransition } from "react";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 
 interface SecurityToolbarProps {
   currentAction: string;
@@ -79,25 +80,21 @@ export default function SecurityToolbar({ currentAction, currentSearch }: Securi
       </div>
 
       {/* Action Type Dropdown */}
-      <select
-        value={currentAction}
-        onChange={(e) => handleActionChange(e.target.value)}
-        className="w-full md:w-auto bg-black/40 border border-white/10 rounded-2xl px-5 py-4 text-white outline-none cursor-pointer hover:border-white/30 transition-all appearance-none pr-10 font-black uppercase tracking-[0.15em] text-[10px] [color-scheme:dark]"
-        style={{ 
-          backgroundImage: 'url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2224%22%20height%3D%2224%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23999%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpolyline%20points%3D%226%209%2012%2015%2018%209%22%3E%3C%2Fpolyline%3E%3C%2Fsvg%3E")', 
-          backgroundRepeat: 'no-repeat', 
-          backgroundPosition: 'right 1.25rem center', 
-          backgroundSize: '1.2em' 
-        }}
-      >
-        <option value="ALL" className="bg-black text-white">All Event Types</option>
-        <option value="SIGN_IN" className="bg-black text-white">Sign Ins</option>
-        <option value="SIGN_OUT" className="bg-black text-white">Sign Outs</option>
-        <option value="FAILURE" className="bg-black text-white">Failures/Breaches</option>
-        <option value="UNAUTHORIZED_ACCESS" className="bg-black text-white">Unauthorized Access</option>
-        <option value="UPDATE" className="bg-black text-white">Password Updates</option>
-        <option value="FORGOT_RESET" className="bg-black text-white">Password Resets</option>
-      </select>
+      <div className="w-full md:w-64">
+        <HeroSelect
+          value={currentAction}
+          onChange={(val: any) => handleActionChange(typeof val === "string" ? val : val?.target?.value)}
+          options={[
+            { value: "ALL", label: "All Event Types" },
+            { value: "SIGN_IN", label: "Sign Ins" },
+            { value: "SIGN_OUT", label: "Sign Outs" },
+            { value: "FAILURE", label: "Failures/Breaches" },
+            { value: "UNAUTHORIZED_ACCESS", label: "Unauthorized Access" },
+            { value: "UPDATE", label: "Password Updates" },
+            { value: "FORGOT_RESET", label: "Password Resets" },
+          ]}
+        />
+      </div>
 
       {/* ✅ REPLACED: Clear Filters Button */}
       {hasActiveFilters && (

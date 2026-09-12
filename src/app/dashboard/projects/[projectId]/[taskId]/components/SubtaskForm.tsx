@@ -6,6 +6,8 @@ import toast from "react-hot-toast";
 import { createSubtask, updateSubtask } from "@/actions/project/project.actions";
 import { TaskStatus } from "@prisma/client";
 import { MindzedCalendarIcon } from "@/app/components/Svgs/svgs";
+import HeroSelect from "@/app/components/ui/HeroSelect";
+import HeroDatePicker from "@/app/components/ui/HeroDatePicker";
 
 interface SubtaskFormProps {
   taskId: string;
@@ -163,50 +165,50 @@ export default function SubtaskForm({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
         <div>
-          <label className={labelClasses}>Assign Operator <span className="text-red-500">*</span></label>
-          <div className="relative">
-            <select name="assignedToId" required defaultValue={defaultAssignedToId} className={`${inputClasses} pr-14 appearance-none cursor-pointer`}>
-              <option value="" disabled className="text-white/40">SELECT ASSIGNEE</option>
-              {filteredAssignees.map((user) => (
-                <option key={user.id} value={user.id} className="bg-black text-white p-2">{user.name} ({user.role})</option>
-              ))}
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
-              <svg className="fill-current h-4 w-4 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
-            </div>
-          </div>
+          <HeroSelect
+            name="assignedToId"
+            label="Assign Operator"
+            isRequired
+            placeholder="SELECT ASSIGNEE"
+            defaultValue={defaultAssignedToId}
+            options={filteredAssignees.map((user) => ({
+              value: user.id,
+              label: `${user.name} (${user.role})`,
+            }))}
+          />
         </div>
 
         <div className="relative group">
-          <label className={labelClasses}>Deadline</label>
-          <div className="relative">
-            <input type="date" name="endDate" min={minTaskDate} max={maxTaskDate} defaultValue={formatDate(initialSubtask?.endDate)} className={`${inputClasses} pr-14`} />
-            <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-red-500 group-focus-within:opacity-100 transition-all pointer-events-none mt-0.5">
-              <MindzedCalendarIcon className="h-5 w-5" />
-            </div>
-          </div>
+          <HeroDatePicker
+            name="endDate"
+            label="Deadline"
+            minValue={minTaskDate}
+            maxValue={maxTaskDate}
+            defaultValue={formatDate(initialSubtask?.endDate)}
+          />
           {(minTaskDate || maxTaskDate) && (
             <p className="text-[9px] text-red-500 font-bold uppercase tracking-widest mt-2 text-center drop-shadow-[0_0_10px_rgba(239,68,68,0.2)]">
               Valid Window: {minTaskDate ? new Date(minTaskDate).toLocaleDateString("en-GB") : "Any"} TO {maxTaskDate ? new Date(maxTaskDate).toLocaleDateString("en-GB") : "Any"}
             </p>
           )}
         </div>
+
       </div>
 
       {isEdit && (
         <div className="border-t border-white/10 pt-6 mt-6 space-y-6">
           <div>
-            <label className={labelClasses}>Op Status <span className="text-red-500">*</span></label>
-            <div className="relative">
-              <select name="status" required defaultValue={initialSubtask?.status} className={`${inputClasses} pr-14 appearance-none cursor-pointer`}>
-                {Object.values(TaskStatus).map((status) => (
-                  <option key={status} value={status} className="bg-black text-white">{status.replace('_', ' ')}</option>
-                ))}
-              </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
-                <svg className="fill-current h-4 w-4 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
-              </div>
-            </div>
+            <HeroSelect
+              name="status"
+              label="Op Status"
+              isRequired
+              placeholder="SELECT STATUS"
+              defaultValue={initialSubtask?.status}
+              options={Object.values(TaskStatus).map((status) => ({
+                value: status,
+                label: status.replace('_', ' '),
+              }))}
+            />
           </div>
           <div>
             <label className={labelClasses}>Status Remarks</label>

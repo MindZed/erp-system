@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { getUnbilledTasks, createInvoice } from "@/actions/billing/invoice.actions";
 import { BasilAdd, MdiDeleteOutline } from "@/app/components/Svgs/svgs";
+import HeroSelect from "@/app/components/ui/HeroSelect";
+import HeroDatePicker from "@/app/components/ui/HeroDatePicker";
 
 interface InvoiceWizardClientProps {
   projects: any[];
@@ -166,20 +168,18 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
           1. Select Project & Client
         </h3>
         
-        <label className={labelClasses}>Project Context <span className="text-red-500">*</span></label>
-        <select
-          required
+        <HeroSelect
+          label="Project Context"
+          isRequired
+          placeholder="-- SELECT PROJECT --"
           value={selectedProjectId}
-          onChange={(e) => setSelectedProjectId(e.target.value)}
-          className={`${inputClasses} appearance-none cursor-pointer`}
-        >
-          <option value="" className="bg-black text-white/40">-- SELECT PROJECT --</option>
-          {projects.map((p) => (
-            <option key={p.id} value={p.id} className="bg-black text-white" disabled={!p.client}>
-              {p.name} {p.client ? `(Client: ${p.client.name})` : "(No Client Attached)"}
-            </option>
-          ))}
-        </select>
+          onChange={(val: any) => setSelectedProjectId(typeof val === "string" ? val : val?.target?.value)}
+          options={projects.map((p) => ({
+            value: p.id,
+            label: `${p.name} ${p.client ? `(Client: ${p.client.name})` : "(No Client Attached)"}`,
+            disabled: !p.client,
+          }))}
+        />
       </div>
 
       {/* 2. LINE ITEMS SELECTION */}
@@ -343,8 +343,11 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="md:col-span-1">
-                <label className={labelClasses}>Due Date (Optional)</label>
-                <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className={inputClasses} />
+                <HeroDatePicker
+                  label="Due Date (Optional)"
+                  value={dueDate}
+                  onChange={(val) => setDueDate(val)}
+                />
               </div>
               <div className="md:col-span-2">
                 <label className={labelClasses}>Invoice Notes / Terms</label>

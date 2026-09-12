@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Client, ClientStatus } from "@prisma/client";
 import { updateClientDetails } from "@/actions/client/client.profile.actions";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 
 interface ClientProfileFormProps {
   client: Client;
@@ -45,21 +46,16 @@ export default function ClientProfileForm({ client }: ClientProfileFormProps) {
 
             {/* Client Status */}
             <div className="flex flex-col space-y-2 md:col-span-1">
-              <label htmlFor="status" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest">
-                Account Status
-              </label>
-              <select
+              <HeroSelect
                 id="status"
                 name="status"
+                label="Account Status"
                 defaultValue={client.status}
-                className="bg-zBlack border border-zGrey-2 rounded-xl p-4 text-sm text-white focus:border-primaryRed outline-none appearance-none cursor-pointer transition-all"
-              >
-                {Object.values(ClientStatus).map((status) => (
-                  <option key={status} value={status} className="bg-zGrey-1">
-                    {status}
-                  </option>
-                ))}
-              </select>
+                options={Object.values(ClientStatus).map((status) => ({
+                  value: status,
+                  label: status,
+                }))}
+              />
             </div>
           </div>
         </div>
@@ -129,19 +125,20 @@ export default function ClientProfileForm({ client }: ClientProfileFormProps) {
               />
             </div>
             <div className="flex flex-col space-y-2">
-              <label htmlFor="companySize" className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest">Company Size</label>
-              <select
+              <HeroSelect
                 id="companySize"
                 name="companySize"
+                label="Company Size"
+                placeholder="Select Size"
                 defaultValue={client.companySize || ""}
-                className="bg-zBlack border border-zGrey-2 rounded-xl p-4 text-sm text-white focus:border-primaryRed outline-none transition-all"
-              >
-                <option value="">Select Size</option>
-                <option value="1-10">1-10 Employees</option>
-                <option value="11-50">11-50 Employees</option>
-                <option value="51-200">51-200 Employees</option>
-                <option value="201+">201+ Employees</option>
-              </select>
+                options={[
+                  { value: "", label: "Select Size" },
+                  { value: "1-10", label: "1-10 Employees" },
+                  { value: "11-50", label: "11-50 Employees" },
+                  { value: "51-200", label: "51-200 Employees" },
+                  { value: "201+", label: "201+ Employees" },
+                ]}
+              />
             </div>
           </div>
         </div>

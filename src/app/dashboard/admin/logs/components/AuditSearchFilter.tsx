@@ -4,6 +4,7 @@
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useState, useEffect, useTransition } from "react";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 
 interface AuditSearchFilterProps {
   currentAction: string;
@@ -92,22 +93,19 @@ export default function AuditSearchFilter({
       </div>
 
       {/* 2. ACTION TYPE DROPDOWN */}
-      <div className="w-full md:w-56 relative">
-        <select
-          className="w-full bg-black/40 border border-white/10 rounded-2xl px-5 py-4 text-[10px] text-white/70 outline-none focus:border-red-500 transition-all cursor-pointer font-black uppercase tracking-[0.15em] appearance-none pr-10 hover:border-white/30 [color-scheme:dark]"
+      <div className="w-full md:w-56">
+        <HeroSelect
           value={currentAction}
-          onChange={(e) => handleActionChange(e.target.value)}
-        >
-          <option value="ALL" className="bg-black text-white">All Action Types</option>
-          <option value="CREATE" className="bg-black text-white">➕ Created</option>
-          <option value="UPDATE" className="bg-black text-white">📝 Updated</option>
-          <option value="DELETE" className="bg-black text-white">🗑️ Deleted</option>
-          <option value="ARCHIVE" className="bg-black text-white">📦 Archived</option>
-          <option value="RESTORE" className="bg-black text-white">🔄 Restored</option>
-        </select>
-        <div className="absolute right-5 top-1/2 -translate-y-1/2 pointer-events-none text-white/40">
-           <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" /></svg>
-        </div>
+          onChange={(val: any) => handleActionChange(typeof val === "string" ? val : val?.target?.value)}
+          options={[
+            { value: "ALL", label: "All Action Types" },
+            { value: "CREATE", label: "➕ Created" },
+            { value: "UPDATE", label: "📝 Updated" },
+            { value: "DELETE", label: "🗑️ Deleted" },
+            { value: "ARCHIVE", label: "📦 Archived" },
+            { value: "RESTORE", label: "🔄 Restored" },
+          ]}
+        />
       </div>
 
       {/* 3. RESET & SYNC CONTROLS */}

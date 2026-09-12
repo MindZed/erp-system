@@ -6,6 +6,7 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import { createLead } from "@/actions/leads/lead.actions";
 import { LeadPriority, LeadSource } from "@prisma/client";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 
 export default function NewLeadClient({ 
   categories, 
@@ -95,13 +96,14 @@ export default function NewLeadClient({
               <input name="companyName" type="text" className="w-full bg-[#1a1a1a] border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-red-500/50" />
             </div>
             <div>
-              <label className="block text-xs font-bold text-white/60 uppercase mb-2">Industry Category *</label>
-              <select required name="categoryId" defaultValue={defaultCategoryId || ""} className="w-full bg-[#1a1a1a] border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-red-500/50">
-                <option value="" disabled>Select Category</option>
-                {categories.map(c => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
+              <HeroSelect
+                name="categoryId"
+                label="Industry Category"
+                isRequired
+                placeholder="Select Category"
+                defaultValue={defaultCategoryId || ""}
+                options={categories.map(c => ({ value: c.id, label: c.name }))}
+              />
             </div>
           </div>
         </div>
@@ -111,23 +113,31 @@ export default function NewLeadClient({
           <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4 border-b border-white/10 pb-2">Tracking & Classification</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-xs font-bold text-white/60 uppercase mb-2">Lead Source</label>
-              <select name="source" defaultValue="MANUAL" className="w-full bg-[#1a1a1a] border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-red-500/50">
-                <option value="MANUAL">Manual Entry</option>
-                <option value="WEBSITE">Website</option>
-                <option value="REFERRAL">Referral</option>
-                <option value="SOCIAL_MEDIA">Social Media</option>
-                <option value="OTHER">Other</option>
-              </select>
+              <HeroSelect
+                name="source"
+                label="Lead Source"
+                defaultValue="MANUAL"
+                options={[
+                  { value: "MANUAL", label: "Manual Entry" },
+                  { value: "WEBSITE", label: "Website" },
+                  { value: "REFERRAL", label: "Referral" },
+                  { value: "SOCIAL_MEDIA", label: "Social Media" },
+                  { value: "OTHER", label: "Other" },
+                ]}
+              />
             </div>
             <div>
-              <label className="block text-xs font-bold text-white/60 uppercase mb-2">Priority</label>
-              <select name="priority" defaultValue="MEDIUM" className="w-full bg-[#1a1a1a] border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-red-500/50">
-                <option value="LOW">Low</option>
-                <option value="MEDIUM">Medium</option>
-                <option value="HIGH">High</option>
-                <option value="HOT">Hot 🔥</option>
-              </select>
+              <HeroSelect
+                name="priority"
+                label="Priority"
+                defaultValue="MEDIUM"
+                options={[
+                  { value: "LOW", label: "Low" },
+                  { value: "MEDIUM", label: "Medium" },
+                  { value: "HIGH", label: "High" },
+                  { value: "HOT", label: "Hot 🔥" },
+                ]}
+              />
             </div>
           </div>
         </div>

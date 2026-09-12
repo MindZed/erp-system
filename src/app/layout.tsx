@@ -27,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" className="dark" data-theme="dark">
       <body className={clashDisplay.className}>
         <AuthProvider>
           <div className="min-h-screen">{children}</div>

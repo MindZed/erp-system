@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import { CampaignStatus, CampaignType } from "@prisma/client";
 import { createCampaign, updateCampaignStatus, deleteCampaign } from "@/actions/leads/campaign.actions";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 
 export default function CampaignsClient({
   campaigns,
@@ -322,36 +323,29 @@ export default function CampaignsClient({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-white/70 uppercase tracking-wider mb-2">
-                    Channel Type
-                  </label>
-                  <select
+                  <HeroSelect
+                    label="Channel Type"
                     value={type}
-                    onChange={(e) => setType(e.target.value as CampaignType)}
-                    className="w-full bg-[#181818] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-red-500/50"
-                  >
-                    <option value={CampaignType.MULTI_CHANNEL}>Multi-Channel (Email + WhatsApp)</option>
-                    <option value={CampaignType.EMAIL}>Email Only (Gmail SMTP)</option>
-                    <option value={CampaignType.WHATSAPP}>WhatsApp Only (Max 15/day)</option>
-                  </select>
+                    onChange={(val: any) => setType((typeof val === "string" ? val : val?.target?.value) as CampaignType)}
+                    options={[
+                      { value: CampaignType.MULTI_CHANNEL, label: "Multi-Channel (Email + WhatsApp)" },
+                      { value: CampaignType.EMAIL, label: "Email Only (Gmail SMTP)" },
+                      { value: CampaignType.WHATSAPP, label: "WhatsApp Only (Max 15/day)" },
+                    ]}
+                  />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-white/70 uppercase tracking-wider mb-2">
-                    Target Vertical (Optional)
-                  </label>
-                  <select
+                  <HeroSelect
+                    label="Target Vertical (Optional)"
+                    placeholder="All Categories / Open"
                     value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value)}
-                    className="w-full bg-[#181818] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-red-500/50"
-                  >
-                    <option value="">All Categories / Open</option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(val: any) => setCategoryId(typeof val === "string" ? val : val?.target?.value)}
+                    options={[
+                      { value: "", label: "All Categories / Open" },
+                      ...categories.map((c) => ({ value: c.id, label: c.name })),
+                    ]}
+                  />
                 </div>
 
                 <div>

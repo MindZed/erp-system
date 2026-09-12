@@ -6,6 +6,13 @@ import Link from "next/link";
 import { UserRole } from "@prisma/client";
 import { AkarIconsEdit, RiUser3Fill } from "@/app/components/Svgs/svgs";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
+import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
+
+const roleColorMap: Record<UserRole, HeroChipColor> = {
+    ADMIN: "danger",
+    MANAGER: "accent",
+    EMPLOYEE: "success",
+};
 
 const tableVariants = {
     hidden: { opacity: 0 },
@@ -71,13 +78,12 @@ export default function UserTableClient({ users, currentUserId }: { users: any[]
                             </div>
                         </td>
                         <td className="px-6 py-5 whitespace-nowrap">
-                            <span className={`px-4 py-1.5 text-[10px] font-black rounded-md border uppercase tracking-widest ${
-                                user.role === UserRole.ADMIN ? "border-red-500/30 text-red-400 bg-red-500/10 shadow-[0_0_10px_rgba(239,68,68,0.1)]" :
-                                user.role === UserRole.MANAGER ? "border-blue-500/30 text-blue-400 bg-blue-500/10 shadow-[0_0_10px_rgba(59,130,246,0.1)]" : 
-                                "border-emerald-500/30 text-emerald-400 bg-emerald-500/10 shadow-[0_0_10px_rgba(16,185,129,0.1)]"
-                            }`}>
+                            <HeroChip
+                                color={roleColorMap[user.role as UserRole] || "default"}
+                                variant="soft"
+                            >
                                 {user.role}
-                            </span>
+                            </HeroChip>
                         </td>
                         <td className="px-6 py-5 whitespace-nowrap text-xs font-bold text-white/40 font-mono tracking-widest">
                             {new Date(user.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}

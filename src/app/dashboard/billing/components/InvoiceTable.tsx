@@ -5,6 +5,16 @@ import Link from "next/link";
 import { InvoiceStatus } from "@prisma/client";
 import { deleteInvoice } from "@/actions/billing/invoice.actions";
 import toast from "react-hot-toast";
+import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
+
+const invoiceStatusColorMap: Record<InvoiceStatus, HeroChipColor> = {
+  DRAFT: "default",
+  SENT: "accent",
+  PARTIALLY_PAID: "warning",
+  PAID: "success",
+  OVERDUE: "danger",
+  CANCELLED: "default",
+};
 
 interface InvoiceTableProps {
   invoices: any[];
@@ -87,9 +97,12 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
                     </div>
                   </td>
                   <td className="px-6 py-5">
-                    <span className={`px-2.5 py-1 text-[9px] font-black uppercase tracking-widest rounded border ${statusStyles[inv.status] || statusStyles.DRAFT}`}>
-                      {inv.status}
-                    </span>
+                    <HeroChip
+                      color={invoiceStatusColorMap[inv.status as InvoiceStatus] || "default"}
+                      variant="soft"
+                    >
+                      {inv.status.replace("_", " ")}
+                    </HeroChip>
                   </td>
                   <td className="px-6 py-5 text-right font-mono text-sm font-bold text-white">
                     ₹{inv.totalAmount.toLocaleString()}

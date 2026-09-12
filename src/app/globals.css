@@ -1,10 +1,19 @@
 /* src/app/globals.css */
 
 @import "tailwindcss";
+@import "@heroui/styles";
 
 :root {
   --foreground: #ffffff;
   --background: #151515;
+}
+
+.dark, [data-theme="dark"] {
+  --accent: oklch(0.52 0.18 25.5);
+  --accent-foreground: #ffffff;
+  --danger: oklch(0.58 0.22 25.5);
+  --danger-foreground: #ffffff;
+  --focus: #ef4444;
 }
 
 @theme inline {
@@ -83,3 +92,39 @@ body {
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 255, 255, 0.1) transparent;
 }
+
+/* HeroUI Select Dropdown Indicator Size Lock */
+.select__indicator,
+[data-slot="select-indicator"],
+[data-slot="select-default-indicator"] {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  min-height: 14px !important;
+  max-width: 14px !important;
+  max-height: 14px !important;
+}
+
+.select__indicator svg,
+[data-slot="select-indicator"] svg,
+[data-slot="select-default-indicator"] svg {
+  width: 14px !important;
+  height: 14px !important;
+  min-width: 14px !important;
+  min-height: 14px !important;
+  max-width: 14px !important;
+  max-height: 14px !important;
+}
+
+[data-slot="list-box-item-indicator"]:not([data-visible="true"]) {
+  display: none !important;
+}
+
+/* Ensure item indicator checkmarks never leak into select value / trigger */
+.select__value [data-slot="list-box-item-indicator"],
+[data-slot="select-value"] [data-slot="list-box-item-indicator"],
+[data-slot="select-trigger"] [data-slot="list-box-item-indicator"],
+.select__trigger [data-slot="list-box-item-indicator"] {
+  display: none !important;
+}
+

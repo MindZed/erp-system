@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createDemoType, deleteDemoTypeAction, activateDemoType, updateDemoType } from "@/actions/whatsapp.actions";
 import DeleteFormClient from "../../../gateway/components/DeleteFormClient";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 
 export default function DemosClient({ initialDemos, models }: { initialDemos: any[], models: any[] }) {
   const [loading, setLoading] = useState(false);
@@ -138,13 +139,16 @@ export default function DemosClient({ initialDemos, models }: { initialDemos: an
                   <input name="name" required defaultValue={editingDemo?.name} placeholder="e.g. Luxury Salon" className="w-full bg-black/50 border border-white/10 px-4 py-3 rounded-xl text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all text-white" />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-2">AI Model</label>
-                  <select name="modelName" defaultValue={editingDemo?.modelName} className="w-full bg-black/50 border border-white/10 px-4 py-3 rounded-xl text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all text-white">
-                    <option value="">Default (Llama 3.1)</option>
-                    {models.map(m => (
-                      <option key={m.name} value={m.name}>{m.name}</option>
-                    ))}
-                  </select>
+                  <HeroSelect
+                    name="modelName"
+                    label="AI Model"
+                    placeholder="Default (Llama 3.1)"
+                    defaultValue={editingDemo?.modelName || ""}
+                    options={[
+                      { value: "", label: "Default (Llama 3.1)" },
+                      ...models.map(m => ({ value: m.name, label: m.name })),
+                    ]}
+                  />
                 </div>
               </div>
 

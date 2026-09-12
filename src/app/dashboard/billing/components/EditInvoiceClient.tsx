@@ -6,6 +6,8 @@ import toast from "react-hot-toast";
 import { updateInvoice } from "@/actions/billing/invoice.actions";
 import { BasilAdd, MdiDeleteOutline } from "@/app/components/Svgs/svgs";
 import { InvoiceStatus } from "@prisma/client";
+import HeroSelect from "@/app/components/ui/HeroSelect";
+import HeroDatePicker from "@/app/components/ui/HeroDatePicker";
 
 interface EditInvoiceClientProps {
   invoice: any;
@@ -169,19 +171,16 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
           </p>
         </div>
 
-        <div>
-          <label className={labelClasses}>Invoice Status</label>
-          <select
+        <div className="w-48">
+          <HeroSelect
+            label="Invoice Status"
             value={status}
-            onChange={(e) => setStatus(e.target.value as InvoiceStatus)}
-            className="bg-black/60 border border-white/10 text-xs font-black uppercase tracking-widest text-white rounded-xl py-2 px-4 outline-none focus:border-red-500"
-          >
-            {Object.values(InvoiceStatus).map((st) => (
-              <option key={st} value={st} className="bg-black text-white">
-                {st}
-              </option>
-            ))}
-          </select>
+            onChange={(val: any) => setStatus((typeof val === "string" ? val : val?.target?.value) as InvoiceStatus)}
+            options={Object.values(InvoiceStatus).map((st) => ({
+              value: st,
+              label: st,
+            }))}
+          />
         </div>
       </div>
 
@@ -425,12 +424,10 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="md:col-span-1">
-              <label className={labelClasses}>Due Date (Optional)</label>
-              <input
-                type="date"
+              <HeroDatePicker
+                label="Due Date (Optional)"
                 value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className={inputClasses}
+                onChange={(val) => setDueDate(val)}
               />
             </div>
             <div className="md:col-span-2">

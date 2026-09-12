@@ -5,6 +5,7 @@ import { UserRole, ExternalDependency } from "@prisma/client";
 import { createDependency, deleteDependency } from "@/actions/project/dependency.actions";
 import toast from "react-hot-toast";
 import { BasilAdd, MdiDeleteOutline } from "@/app/components/Svgs/svgs";
+import HeroDatePicker from "@/app/components/ui/HeroDatePicker";
 
 interface ExternalDependenciesPanelProps {
   projectId: string;
@@ -171,12 +172,18 @@ export default function ExternalDependenciesPanel({ projectId, userRole, depende
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelClasses}>Purchase Date</label>
-                  <input type="date" value={formData.purchaseDate} onChange={e => setFormData({...formData, purchaseDate: e.target.value})} className={inputClasses} />
+                  <HeroDatePicker
+                    label="Purchase Date"
+                    value={formData.purchaseDate}
+                    onChange={(val) => setFormData({ ...formData, purchaseDate: val })}
+                  />
                 </div>
                 <div>
-                  <label className={labelClasses}>Next Renewal Date</label>
-                  <input type="date" value={formData.nextRenewalDate} onChange={e => setFormData({...formData, nextRenewalDate: e.target.value})} className={inputClasses} />
+                  <HeroDatePicker
+                    label="Next Renewal Date"
+                    value={formData.nextRenewalDate}
+                    onChange={(val) => setFormData({ ...formData, nextRenewalDate: val })}
+                  />
                 </div>
               </div>
 

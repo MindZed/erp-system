@@ -10,6 +10,8 @@ import {
   MaterialSymbolsArrowBackRounded,
   MindzedCalendarIcon
 } from "@/app/components/Svgs/svgs";
+import HeroDateRangePicker from "@/app/components/ui/HeroDateRangePicker";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 
 interface ProjectFormData {
   id?: string;
@@ -145,39 +147,28 @@ export default function ProjectForm({
             </div>
 
             <div>
-              <label htmlFor="clientId" className={labelClasses}>Client / Lead</label>
-              <div className="relative">
-                <select
-                  id="clientId"
-                  name="clientId"
-                  required
-                  defaultValue={initialProject?.clientId || preSelectedClientId || ""}
-                  className={`${inputClasses} appearance-none cursor-pointer`}
-                >
-                  <option value="" className="bg-black text-white">Select Client</option>
-                  {clients.map((c: UserClientData) => (
-                    <option key={c.id} value={c.id} className="bg-black text-white">{c.name}</option>
-                  ))}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
-                  <svg className="fill-current h-4 w-4 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
-                </div>
-              </div>
+              <HeroSelect
+                id="clientId"
+                name="clientId"
+                label="Client / Lead"
+                isRequired
+                placeholder="Select Client"
+                defaultValue={initialProject?.clientId || preSelectedClientId || ""}
+                options={clients.map((c: UserClientData) => ({ value: c.id, label: c.name || "Unknown" }))}
+              />
             </div>
 
             <div>
-              <label htmlFor="managerId" className={labelClasses}>Operational Manager</label>
-              <div className="relative">
-                <select id="managerId" name="managerId" required defaultValue={defaultManagerId} disabled={!isEdit && isManager} className={`${inputClasses} appearance-none cursor-pointer ${!isEdit && isManager ? "opacity-50" : ""}`}>
-                  <option value="" className="bg-black text-white">Select Manager</option>
-                  {managers.map((m: UserClientData) => (
-                    <option key={m.id} value={m.id} className="bg-black text-white">{m.name}</option>
-                  ))}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
-                  <svg className="fill-current h-4 w-4 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
-                </div>
-              </div>
+              <HeroSelect
+                id="managerId"
+                name="managerId"
+                label="Operational Manager"
+                isRequired
+                isDisabled={!isEdit && isManager}
+                placeholder="Select Manager"
+                defaultValue={defaultManagerId}
+                options={managers.map((m: UserClientData) => ({ value: m.id, label: m.name || "Unknown" }))}
+              />
             </div>
           </div>
         </div>
@@ -188,18 +179,16 @@ export default function ProjectForm({
             Lifecycle & Roadmap
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="md:col-span-2">
-              <label htmlFor="priority" className={labelClasses}>Execution Priority</label>
-              <div className="relative">
-                <select id="priority" name="priority" required defaultValue={initialProject?.priority || Priority.MEDIUM} className={`${inputClasses} appearance-none cursor-pointer`}>
-                  {Object.values(Priority).map((p) => (
-                    <option key={p} value={p} className="bg-black text-white">{formatEnum(p)}</option>
-                  ))}
-                </select>
-                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
-                  <svg className="fill-current h-4 w-4 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
-                </div>
-              </div>
+            <div className="md:col-span-1">
+              <HeroSelect
+                id="priority"
+                name="priority"
+                label="Execution Priority"
+                isRequired
+                placeholder="Select Priority"
+                defaultValue={initialProject?.priority || Priority.MEDIUM}
+                options={Object.values(Priority).map((p) => ({ value: p, label: formatEnum(p) }))}
+              />
             </div>
 
             <div className="md:col-span-1">
@@ -219,38 +208,15 @@ export default function ProjectForm({
               </div>
             </div>
 
-            {/* START DATE */}
-            <div className="relative group">
-              <label htmlFor="startDate" className={labelClasses}>Activation Date</label>
-              <div className="relative">
-                <input
-                  type="date"
-                  id="startDate"
-                  name="startDate"
-                  defaultValue={formatDate(initialProject?.startDate)}
-                  className={inputClasses}
-                />
-                <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-red-500 group-focus-within:opacity-100 transition-all pointer-events-none mt-0.5">
-                  <MindzedCalendarIcon className="h-5 w-5" />
-                </div>
-              </div>
-            </div>
-
-            {/* END DATE */}
-            <div className="relative group">
-              <label htmlFor="endDate" className={labelClasses}>Target Completion</label>
-              <div className="relative">
-                <input
-                  type="date"
-                  id="endDate"
-                  name="endDate"
-                  defaultValue={formatDate(initialProject?.endDate)}
-                  className={inputClasses}
-                />
-                <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-red-500 group-focus-within:opacity-100 transition-all pointer-events-none mt-0.5">
-                  <MindzedCalendarIcon className="h-5 w-5" />
-                </div>
-              </div>
+            {/* PROJECT TIMELINE */}
+            <div className="md:col-span-2">
+              <HeroDateRangePicker
+                startName="startDate"
+                endName="endDate"
+                label="Project Timeline (Activation → Target Completion)"
+                defaultStart={formatDate(initialProject?.startDate)}
+                defaultEnd={formatDate(initialProject?.endDate)}
+              />
             </div>
           </div>
         </div>
@@ -272,17 +238,15 @@ export default function ProjectForm({
                   <p className="text-[9px] font-black text-red-500 uppercase tracking-[0.3em]">Lifecycle Updates</p>
                 </div>
                 <div>
-                  <label htmlFor="status" className={labelClasses}>Current Status</label>
-                  <div className="relative">
-                    <select id="status" name="status" required defaultValue={initialProject.status} className={`${inputClasses} appearance-none cursor-pointer`}>
-                      {Object.values(ProjectStatus).map((s) => (
-                        <option key={s} value={s} className="bg-black text-white">{formatEnum(s)}</option>
-                      ))}
-                    </select>
-                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
-                      <svg className="fill-current h-4 w-4 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
-                    </div>
-                  </div>
+                  <HeroSelect
+                    id="status"
+                    name="status"
+                    label="Current Status"
+                    isRequired
+                    placeholder="Select Status"
+                    defaultValue={initialProject.status}
+                    options={Object.values(ProjectStatus).map((s) => ({ value: s, label: formatEnum(s) }))}
+                  />
                 </div>
                 <div>
                   <label htmlFor="progress" className={labelClasses}>Completion (%)</label>

@@ -3,6 +3,21 @@
 import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
+import toast from "react-hot-toast";
+import { deleteLead } from "@/actions/leads/lead.actions";
+import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
+import HeroSelect from "@/app/components/ui/HeroSelect";
+
+const leadStatusColorMap: Record<string, HeroChipColor> = {
+  NEW: "accent",
+  CONTACTED: "warning",
+  QUALIFIED: "accent",
+  PROPOSAL: "warning",
+  NEGOTIATION: "warning",
+  WON: "success",
+  LOST: "danger",
+  ARCHIVED: "default",
+};
 import { LeadStatus } from "@prisma/client";
 
 export default function CategoryLeadsClient({ category, leads }: { category: any, leads: any[] }) {
@@ -69,16 +84,16 @@ export default function CategoryLeadsClient({ category, leads }: { category: any
           onChange={(e) => setSearch(e.target.value)}
         />
         
-        <select 
-          className="bg-[#1a1a1a] border border-white/10 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-red-500/50"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as LeadStatus | "ALL")}
-        >
-          <option value="ALL">All Statuses</option>
-          {Object.values(LeadStatus).map(status => (
-            <option key={status} value={status}>{status}</option>
-          ))}
-        </select>
+        <div className="w-full sm:w-64">
+          <HeroSelect 
+            value={statusFilter}
+            onChange={(val: any) => setStatusFilter((typeof val === "string" ? val : val?.target?.value) as LeadStatus | "ALL")}
+            options={[
+              { value: "ALL", label: "All Statuses" },
+              ...Object.values(LeadStatus).map(status => ({ value: status, label: status }))
+            ]}
+          />
+        </div>
       </div>
 
       {/* Leads Table */}
@@ -113,9 +128,12 @@ export default function CategoryLeadsClient({ category, leads }: { category: any
                       <p className="text-white text-sm font-medium">{lead.companyName || "-"}</p>
                     </td>
                     <td className="p-4">
-                      <span className={`px-2.5 py-1 text-[10px] font-black uppercase tracking-wider rounded border ${getStatusColor(lead.status)}`}>
+                      <HeroChip
+                        color={leadStatusColorMap[lead.status] || "default"}
+                        variant="soft"
+                      >
                         {lead.status}
-                      </span>
+                      </HeroChip>
                     </td>
                     <td className="p-4">
                       <div className="flex items-center gap-2">

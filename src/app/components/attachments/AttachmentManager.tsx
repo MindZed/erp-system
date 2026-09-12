@@ -7,6 +7,7 @@ import { UserRole, AttachmentType } from "@prisma/client";
 import { addAttachment, deleteAttachment } from "@/actions/project/attachment.actions";
 import toast from "react-hot-toast";
 import { UploadDropzone } from "@/utils/uploadthing";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 
 interface AttachmentData {
   id: string;
@@ -191,20 +192,30 @@ export default function AttachmentManager({
             <div className="grid grid-cols-2 gap-3">
               <input type="text" name="name" placeholder="LINK TITLE" required className="col-span-2 bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none text-xs" />
               <input type="url" name="url" placeholder="https://..." required className="col-span-2 bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none text-xs" />
-              <select name="type" className="col-span-2 bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none text-xs font-black uppercase appearance-none">
-                <option value={AttachmentType.DELIVERABLE}>Submit Deliverable</option>
-                {isManagerOrAdmin && <option value={AttachmentType.RESOURCE}>Upload Resource</option>}
-              </select>
+              <div className="col-span-2">
+                <HeroSelect
+                  name="type"
+                  defaultValue={AttachmentType.DELIVERABLE}
+                  options={[
+                    { value: AttachmentType.DELIVERABLE, label: "Submit Deliverable" },
+                    ...(isManagerOrAdmin ? [{ value: AttachmentType.RESOURCE, label: "Upload Resource" }] : []),
+                  ]}
+                />
+              </div>
             </div>
             <SubmitButton pending={isPending} type={AttachmentType.DELIVERABLE} />
           </form>
         ) : (
           <div className="flex flex-col space-y-4">
             {isManagerOrAdmin && (
-              <select value={fileUploadType} onChange={(e) => setFileUploadType(e.target.value as AttachmentType)} className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white text-xs font-black uppercase appearance-none">
-                <option value={AttachmentType.DELIVERABLE}>Target: Deliverable</option>
-                <option value={AttachmentType.RESOURCE}>Target: Resource</option>
-              </select>
+              <HeroSelect
+                value={fileUploadType}
+                onChange={(val: any) => setFileUploadType((typeof val === "string" ? val : val?.target?.value) as AttachmentType)}
+                options={[
+                  { value: AttachmentType.DELIVERABLE, label: "Target: Deliverable" },
+                  { value: AttachmentType.RESOURCE, label: "Target: Resource" },
+                ]}
+              />
             )}
             
             <UploadDropzone

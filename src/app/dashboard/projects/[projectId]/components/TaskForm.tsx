@@ -4,7 +4,8 @@ import { useActionState, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { createTask, updateTask } from "@/actions/project/project.actions";
 import { TaskStatus } from "@prisma/client";
-import { MindzedCalendarIcon } from "@/app/components/Svgs/svgs";
+import HeroDateRangePicker from "@/app/components/ui/HeroDateRangePicker";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 
 interface TaskFormProps {
   projectId: string;
@@ -181,49 +182,23 @@ export default function TaskForm({
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-        <div className="relative group">
-          <label className={labelClasses}>
-            Commencement Date
-          </label>
-          <div className="relative">
-            <input
-              type="date"
-              name="startDate"
-              defaultValue={
-                initialTask?.startDate
-                  ? new Date(initialTask.startDate).toISOString().split("T")[0]
-                  : ""
-              }
-              className={`${inputClasses} pr-14`}
-            />
-            <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-red-500 group-focus-within:opacity-100 transition-all pointer-events-none mt-0.5">
-              <MindzedCalendarIcon className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
-        <div className="relative group">
-          <label className={labelClasses}>
-            Deadline
-          </label>
-          <div className="relative">
-            <input
-              type="date"
-              name="endDate"
-              min={today}
-              defaultValue={
-                initialTask?.endDate
-                  ? new Date(initialTask.endDate).toISOString().split("T")[0]
-                  : ""
-              }
-              className={`${inputClasses} pr-14`}
-            />
-            <div className="absolute right-5 top-1/2 -translate-y-1/2 text-white opacity-40 group-focus-within:text-red-500 group-focus-within:opacity-100 transition-all pointer-events-none mt-0.5">
-              <MindzedCalendarIcon className="h-5 w-5" />
-            </div>
-          </div>
-        </div>
-      </div>
+      <HeroDateRangePicker
+        startName="startDate"
+        endName="endDate"
+        label="Task Execution Window (Commencement → Deadline)"
+        defaultStart={
+          initialTask?.startDate
+            ? new Date(initialTask.startDate).toISOString().split("T")[0]
+            : ""
+        }
+        defaultEnd={
+          initialTask?.endDate
+            ? new Date(initialTask.endDate).toISOString().split("T")[0]
+            : ""
+        }
+        minValue={minProjectDate}
+        maxValue={maxProjectDate}
+      />
 
       <div className="group">
         <label className={labelClasses}>
@@ -258,28 +233,17 @@ export default function TaskForm({
 
       {isEdit && (
         <div className="border-t border-white/10 pt-6 mt-6 space-y-6">
-          <div>
-            <label className={labelClasses}>
-              Op Status <span className="text-red-500">*</span>
-            </label>
-            <div className="relative">
-              <select
-                name="status"
-                required
-                defaultValue={initialTask?.status || TaskStatus.PENDING}
-                className={`${inputClasses} pr-14 appearance-none cursor-pointer`}
-              >
-                {Object.values(TaskStatus).map((status) => (
-                  <option key={status} value={status} className="bg-black text-white">
-                    {status.replace("_", " ")}
-                  </option>
-                ))}
-              </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
-                <svg className="fill-current h-4 w-4 mt-1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
-              </div>
-            </div>
-          </div>
+          <HeroSelect
+            name="status"
+            label="Op Status"
+            isRequired
+            placeholder="Select Status"
+            defaultValue={initialTask?.status || TaskStatus.PENDING}
+            options={Object.values(TaskStatus).map((status) => ({
+              value: status,
+              label: status.replace("_", " "),
+            }))}
+          />
 
           <div>
             <label className={labelClasses}>

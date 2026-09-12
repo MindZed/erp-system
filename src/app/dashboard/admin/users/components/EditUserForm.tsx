@@ -5,6 +5,7 @@
 import { useActionState, useEffect } from "react";
 import { UserRole } from "@prisma/client";
 import { updateUser } from "@/actions/admin/user.actions";
+import HeroSelect from "@/app/components/ui/HeroSelect";
 import toast from "react-hot-toast";
 
 interface UserData {
@@ -88,25 +89,17 @@ export default function EditUserForm({ initialUser }: EditUserFormProps) {
             Authorization Level
         </h3>
         <div>
-          <label htmlFor="role" className={labelClasses}>Security Tier</label>
-          <div className="relative">
-            <select
-              id="role"
-              name="role"
-              required
-              defaultValue={initialUser.role}
-              className={`${inputClasses} pr-14 appearance-none cursor-pointer`}
-            >
-              {Object.values(UserRole).map((role) => (
-                <option className="bg-black text-white" key={role} value={role}>
-                  {role.charAt(0) + role.slice(1).toLowerCase()}
-                </option>
-              ))}
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-white/40">
-              <svg className="fill-current h-4 w-4 mt-2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
-            </div>
-          </div>
+          <HeroSelect
+            id="role"
+            name="role"
+            label="Security Tier"
+            isRequired
+            defaultValue={initialUser.role}
+            options={Object.values(UserRole).map((role) => ({
+              value: role,
+              label: role.charAt(0) + role.slice(1).toLowerCase(),
+            }))}
+          />
         </div>
       </div>
 

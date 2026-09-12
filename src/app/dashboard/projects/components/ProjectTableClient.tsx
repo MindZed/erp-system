@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ProjectStatus, Priority } from "@prisma/client";
 import { AkarIconsEdit, RiBuilding2Fill } from "@/app/components/Svgs/svgs";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
+import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
 
 const tableVariants = {
     hidden: { opacity: 0 },
@@ -17,20 +18,20 @@ const rowVariants = {
     show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 30 } }
 };
 
-const statusStyles: Record<ProjectStatus, string> = {
-    PENDING: "border-white/10 text-white/40 bg-black/40",
-    ACTIVE: "border-blue-500/30 text-blue-400 bg-blue-500/10 shadow-[0_0_10px_rgba(59,130,246,0.1)]",
-    COMPLETED: "border-emerald-500/30 text-emerald-400 bg-emerald-500/10 shadow-[0_0_10px_rgba(16,185,129,0.1)]",
-    ON_HOLD: "border-amber-500/30 text-amber-400 bg-amber-500/10 shadow-[0_0_10px_rgba(245,158,11,0.1)]",
-    DELAYED: "border-orange-500/30 text-orange-400 bg-orange-500/10 shadow-[0_0_10px_rgba(249,115,22,0.1)]",
-    CANCELLED: "border-red-500/30 text-red-400 bg-red-500/10 shadow-[0_0_10px_rgba(239,68,68,0.1)]",
+const statusColorMap: Record<ProjectStatus, HeroChipColor> = {
+    PENDING: "default",
+    ACTIVE: "accent",
+    COMPLETED: "success",
+    ON_HOLD: "warning",
+    DELAYED: "warning",
+    CANCELLED: "danger",
 };
 
-const priorityStyles: Record<Priority, string> = {
-    LOW: "border-white/10 text-white/40 bg-black/40",
-    MEDIUM: "border-blue-400/30 text-blue-400 bg-blue-400/10",
-    HIGH: "border-orange-500/30 text-orange-400 bg-orange-500/10",
-    URGENT: "border-red-500/50 text-red-500 bg-red-500/20 shadow-[0_0_15px_rgba(239,68,68,0.2)]",
+const priorityColorMap: Record<Priority, HeroChipColor> = {
+    LOW: "default",
+    MEDIUM: "accent",
+    HIGH: "warning",
+    URGENT: "danger",
 };
 
 export default function ProjectTableClient({ projects, isManagerOrAdmin }: { projects: any[], isManagerOrAdmin: boolean }) {
@@ -85,14 +86,20 @@ export default function ProjectTableClient({ projects, isManagerOrAdmin }: { pro
                         </div>
                     </td>
                     <td className="px-6 py-5 whitespace-nowrap text-center">
-                        <span className={`px-4 py-1.5 text-[10px] font-black rounded-md border tracking-widest uppercase ${statusStyles[project.status as ProjectStatus]}`}>
+                        <HeroChip
+                            color={statusColorMap[project.status as ProjectStatus]}
+                            variant="soft"
+                        >
                             {project.status.replace("_", " ")}
-                        </span>
+                        </HeroChip>
                     </td>
                     <td className="px-6 py-5 whitespace-nowrap text-center">
-                        <span className={`px-4 py-1.5 text-[10px] font-black rounded-md border tracking-widest uppercase ${priorityStyles[project.priority as Priority]}`}>
+                        <HeroChip
+                            color={priorityColorMap[project.priority as Priority]}
+                            variant="secondary"
+                        >
                             {project.priority}
-                        </span>
+                        </HeroChip>
                     </td>
                     <td className="px-6 py-5 whitespace-nowrap">
                         <div className="flex flex-col items-center">
