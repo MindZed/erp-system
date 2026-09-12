@@ -134,11 +134,11 @@ export default function Sidebar({ userRole }: SidebarProps) {
         />
       )}
 
-      <div className={`fixed top-0 left-0 h-full w-72 bg-white/5 border-r border-white/10 z-[100] transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <div className={`fixed top-0 left-0 h-full w-72 bg-[#0e0e0e]/95 backdrop-blur-2xl border-r border-white/10 z-[100] transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="p-6 flex flex-col h-full">
           
           {/* LOGO */}
-          <div className="flex items-center gap-3 mb-10 pb-6 border-b border-white/10">
+          <div className="flex items-center gap-3 mb-6 pb-6 border-b border-white/10 shrink-0">
             <MindzedSvg className="h-8" />
             <div className="flex flex-col">
               <span className="text-white font-black tracking-tighter leading-none tracking-wide uppercase">MINDZED</span>
@@ -147,7 +147,7 @@ export default function Sidebar({ userRole }: SidebarProps) {
           </div>
 
           {/* OPERATIONAL NAV */}
-          <nav className="flex-1 space-y-2">
+          <nav className="flex-1 min-h-0 overflow-y-auto space-y-1.5 pr-2 -mr-2">
             {sidebarItems.map((item) => {
               if (isVisible(item.requiredRole, userRole)) {
                 return (
@@ -167,8 +167,8 @@ export default function Sidebar({ userRole }: SidebarProps) {
           </nav>
 
           {/* IDENTITY & ACCOUNT SECTION */}
-          <div className="mt-auto pt-6 border-t border-white/10">
-            <p className="text-[9px] font-black uppercase tracking-[0.3em] text-white/40 italic mb-4 ml-2">
+          <div className="mt-auto pt-4 border-t border-white/10 shrink-0">
+            <p className="text-[9px] font-black uppercase tracking-[0.3em] text-white/40 italic mb-3 ml-2">
               Identity System
             </p>
             
@@ -181,7 +181,7 @@ export default function Sidebar({ userRole }: SidebarProps) {
               My Profile
             </Link>
 
-            <div className="mt-6 text-center">
+            <div className="mt-4 text-center">
               <p className="text-[9px] font-black uppercase tracking-[0.3em] text-white/40 italic">
                 Authorized Access Only
               </p>
