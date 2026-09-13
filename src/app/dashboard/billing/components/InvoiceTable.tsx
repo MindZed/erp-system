@@ -6,6 +6,8 @@ import { InvoiceStatus } from "@prisma/client";
 import { deleteInvoice } from "@/actions/billing/invoice.actions";
 import toast from "react-hot-toast";
 import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
+import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
+import HeroTooltip from "@/app/components/ui/HeroTooltip";
 
 const invoiceStatusColorMap: Record<InvoiceStatus, HeroChipColor> = {
   DRAFT: "default",
@@ -22,24 +24,13 @@ interface InvoiceTableProps {
 
 export default function InvoiceTable({ invoices }: InvoiceTableProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; invoiceNumber: string } | null>(null);
 
-  const statusStyles: Record<string, string> = {
-    DRAFT: "bg-white/10 text-white/60 border-white/20",
-    SENT: "bg-blue-500/10 text-blue-400 border-blue-500/30",
-    PARTIALLY_PAID: "bg-amber-500/10 text-amber-400 border-amber-500/30",
-    PAID: "bg-emerald-500/10 text-emerald-400 border-emerald-500/30",
-    OVERDUE: "bg-red-500/10 text-red-500 border-red-500/30",
-    CANCELLED: "bg-black text-white/30 border-white/10",
-  };
-
-  const handleDelete = async (id: string, invoiceNumber: string) => {
-    if (!confirm(`Are you sure you want to delete invoice ${invoiceNumber}? Any associated tasks will be unbilled.`)) {
-      return;
-    }
-
-    setDeletingId(id);
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setDeletingId(deleteTarget.id);
     try {
-      const res = await deleteInvoice(id);
+      const res = await deleteInvoice(deleteTarget.id);
       if (res.success) {
         toast.success(res.message);
       } else {
@@ -49,6 +40,7 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
       toast.error("Failed to delete invoice.");
     } finally {
       setDeletingId(null);
+      setDeleteTarget(null);
     }
   };
 
@@ -109,29 +101,32 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
                   </td>
                   <td className="px-6 py-5 text-center">
                     <div className="flex items-center justify-center gap-2">
-                      <Link
-                        href={`/dashboard/billing/${inv.id}`}
-                        className="px-3 py-1.5 bg-black/40 border border-white/10 text-[9px] font-black uppercase tracking-widest text-white/70 rounded-lg hover:text-white hover:border-white/30 hover:bg-white/5 transition-all"
-                        title="View Invoice"
-                      >
-                        View
-                      </Link>
-                      <Link
-                        href={`/dashboard/billing/${inv.id}/edit`}
-                        className="px-3 py-1.5 bg-blue-500/10 border border-blue-500/20 text-[9px] font-black uppercase tracking-widest text-blue-400 rounded-lg hover:text-white hover:bg-blue-500 hover:border-blue-500 transition-all"
-                        title="Edit Invoice"
-                      >
-                        Edit
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(inv.id, inv.invoiceNumber)}
-                        disabled={deletingId === inv.id}
-                        className="px-3 py-1.5 bg-red-500/10 border border-red-500/20 text-[9px] font-black uppercase tracking-widest text-red-400 rounded-lg hover:text-white hover:bg-red-500 hover:border-red-500 transition-all disabled:opacity-50"
-                        title="Delete Invoice"
-                      >
-                        {deletingId === inv.id ? "..." : "Delete"}
-                      </button>
+                      <HeroTooltip content="View Invoice">
+                        <Link
+                          href={`/dashboard/billing/${inv.id}`}
+                          className="px-3 py-1.5 bg-black/40 border border-white/10 text-[9px] font-black uppercase tracking-widest text-white/70 rounded-lg hover:text-white hover:border-white/30 hover:bg-white/5 transition-all"
+                        >
+                          View
+                        </Link>
+                      </HeroTooltip>
+                      <HeroTooltip content="Edit Invoice">
+                        <Link
+                          href={`/dashboard/billing/${inv.id}/edit`}
+                          className="px-3 py-1.5 bg-blue-500/10 border border-blue-500/20 text-[9px] font-black uppercase tracking-widest text-blue-400 rounded-lg hover:text-white hover:bg-blue-500 hover:border-blue-500 transition-all"
+                        >
+                          Edit
+                        </Link>
+                      </HeroTooltip>
+                      <HeroTooltip content="Delete Invoice">
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget({ id: inv.id, invoiceNumber: inv.invoiceNumber })}
+                          disabled={deletingId === inv.id}
+                          className="px-3 py-1.5 bg-red-500/10 border border-red-500/20 text-[9px] font-black uppercase tracking-widest text-red-400 rounded-lg hover:text-white hover:bg-red-500 hover:border-red-500 transition-all disabled:opacity-50"
+                        >
+                          {deletingId === inv.id ? "..." : "Delete"}
+                        </button>
+                      </HeroTooltip>
                     </div>
                   </td>
                 </tr>
@@ -140,6 +135,19 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
           </table>
         </div>
       )}
+
+      {/* Luxury Confirmation Modal */}
+      <HeroConfirmModal
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        title="Delete Invoice"
+        description={`Are you sure you want to delete invoice ${deleteTarget?.invoiceNumber}? Any associated tasks will be unbilled, and this action cannot be undone.`}
+        confirmText="Delete Invoice"
+        isDanger={true}
+        isLoading={!!deletingId}
+      />
     </div>
   );
 }
+

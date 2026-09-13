@@ -7,6 +7,7 @@ import { ProjectStatus, Priority } from "@prisma/client";
 import { AkarIconsEdit, RiBuilding2Fill } from "@/app/components/Svgs/svgs";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
 import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
+import HeroTooltip from "@/app/components/ui/HeroTooltip";
 
 const tableVariants = {
     hidden: { opacity: 0 },
@@ -123,13 +124,23 @@ export default function ProjectTableClient({ projects, isManagerOrAdmin }: { pro
                     )}
                     <td className="px-6 py-5 whitespace-nowrap text-center">
                         <div className="flex justify-center items-center gap-3 opacity-50 group-hover:opacity-100 transition-opacity">
-                            <Link href={`/dashboard/projects/${project.id}`} title="Open Details" className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all"><RiBuilding2Fill className="h-4 w-4" /></Link>
+                            <HeroTooltip content="Open Details" placement="top">
+                                <Link href={`/dashboard/projects/${project.id}`} className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all">
+                                    <RiBuilding2Fill className="h-4 w-4" />
+                                </Link>
+                            </HeroTooltip>
                             {isManagerOrAdmin && (
                                 <>
-                                    <Link href={`/dashboard/projects/${project.id}/edit`} title="Edit Project" className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all"><AkarIconsEdit className="h-4 w-4" /></Link>
-                                    <div className="scale-110">
-                                        <DeleteTargetButton targetId={project.id} className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 transition-all text-white" target="project" targetName={project.name} />
-                                    </div>
+                                    <HeroTooltip content="Edit Project" placement="top">
+                                        <Link href={`/dashboard/projects/${project.id}/edit`} className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all">
+                                            <AkarIconsEdit className="h-4 w-4" />
+                                        </Link>
+                                    </HeroTooltip>
+                                    <HeroTooltip content="Delete Project" placement="top">
+                                        <div className="scale-110">
+                                            <DeleteTargetButton targetId={project.id} className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 transition-all text-white" target="project" targetName={project.name} />
+                                        </div>
+                                    </HeroTooltip>
                                 </>
                             )}
                         </div>

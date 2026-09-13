@@ -1,7 +1,11 @@
-"use client";
-
-import DashboardLoading from "@/app/dashboard/loading";
+import { HeroTableSkeleton } from "@/app/components/ui/HeroSkeleton";
 
 export default function Loading() {
-  return <DashboardLoading />;
+  return (
+    <HeroTableSkeleton
+      title="Clients"
+      subtitle="Loading client portfolios and account records..."
+      rowCount={6}
+    />
+  );
 }

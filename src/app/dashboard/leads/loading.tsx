@@ -1,7 +1,5 @@
-"use client";
-
-import DashboardLoading from "@/app/dashboard/loading";
+import { HeroCardGridSkeleton } from "@/app/components/ui/HeroSkeleton";
 
 export default function Loading() {
-  return <DashboardLoading />;
+  return <HeroCardGridSkeleton cardCount={6} />;
 }

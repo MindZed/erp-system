@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import { createCategory, updateCategory, deleteCategory } from "@/actions/leads/category.actions";
 import { CategoryIcon, AVAILABLE_ICONS } from "./CategoryIcon";
+import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
 
 const PRESET_COLORS = [
   { name: "Orange", hex: "#f97316" },
@@ -99,21 +100,24 @@ export default function CategoryModal({
     }
   };
 
-  const handleDelete = async () => {
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
+  const handleDeleteClick = () => {
     if (!categoryToEdit) return;
     if (categoryToEdit._count && categoryToEdit._count.leads > 0) {
       toast.error(`Cannot delete category with ${categoryToEdit._count.leads} existing lead(s).`);
       return;
     }
+    setShowDeleteConfirm(true);
+  };
 
-    if (!confirm(`Are you sure you want to delete the category "${categoryToEdit.name}"?`)) {
-      return;
-    }
-
+  const handleConfirmDelete = async () => {
+    if (!categoryToEdit) return;
     setIsDeleting(true);
     try {
       await deleteCategory(categoryToEdit.id);
       toast.success("Category deleted successfully");
+      setShowDeleteConfirm(false);
       onSuccess();
       onClose();
     } catch (err: any) {
@@ -378,7 +382,7 @@ export default function CategoryModal({
                 {isEditing ? (
                   <button
                     type="button"
-                    onClick={handleDelete}
+                    onClick={handleDeleteClick}
                     disabled={isDeleting || isSubmitting}
                     className="w-full sm:w-auto px-4 py-2.5 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold uppercase tracking-wider rounded-xl transition-all border border-red-500/20 disabled:opacity-50"
                   >
@@ -424,6 +428,19 @@ export default function CategoryModal({
           </motion.div>
         </div>
       )}
+
+      {/* Luxury Confirmation Modal */}
+      <HeroConfirmModal
+        isOpen={showDeleteConfirm}
+        onClose={() => setShowDeleteConfirm(false)}
+        onConfirm={handleConfirmDelete}
+        title="Delete Category"
+        description={`Are you sure you want to delete the category "${categoryToEdit?.name}"?`}
+        confirmText="Delete Category"
+        isDanger={true}
+        isLoading={isDeleting}
+      />
     </AnimatePresence>
   );
 }
+

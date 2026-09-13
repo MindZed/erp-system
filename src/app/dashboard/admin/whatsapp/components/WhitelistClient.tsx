@@ -1,14 +1,18 @@
 "use client";
 
 import { useState } from "react";
+import toast from "react-hot-toast";
 import { addToWhitelist, removeFromWhitelistAction, updateWhitelist, sendTestMessage } from "@/actions/whatsapp.actions";
 import DeleteFormClient from "../../gateway/components/DeleteFormClient";
+import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
 
 export default function WhitelistClient({ initialWhitelist }: { initialWhitelist: any[] }) {
   const [loading, setLoading] = useState(false);
   const [pin, setPin] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<any>(null);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [testTarget, setTestTarget] = useState<{ id: string; label: string } | null>(null);
+  const [isTesting, setIsTesting] = useState(false);
   
   async function handleGeneratePin() {
     setLoading(true);
@@ -24,14 +28,21 @@ export default function WhitelistClient({ initialWhitelist }: { initialWhitelist
     setLoading(false);
   }
 
-  async function handleTest(id: string) {
-    if (confirm("Send a test ping to this user?")) {
-      try {
-        await sendTestMessage(id);
-        alert("Test message dispatched!");
-      } catch (err: any) {
-        alert("Error: " + err.message);
-      }
+  function handleTest(id: string, label: string) {
+    setTestTarget({ id, label });
+  }
+
+  async function executeTest() {
+    if (!testTarget) return;
+    setIsTesting(true);
+    try {
+      await sendTestMessage(testTarget.id);
+      toast.success("Test message dispatched!");
+      setTestTarget(null);
+    } catch (err: any) {
+      toast.error("Error: " + (err.message || "Failed to dispatch test message"));
+    } finally {
+      setIsTesting(false);
     }
   }
 
@@ -150,7 +161,7 @@ export default function WhitelistClient({ initialWhitelist }: { initialWhitelist
                 </div>
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => handleTest(item.id)}
+                    onClick={() => handleTest(item.id, item.label)}
                     className="text-[10px] font-black uppercase tracking-[0.2em] px-3 py-1.5 rounded-lg border text-blue-400 border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 transition-colors"
                   >
                     Test
@@ -197,6 +208,17 @@ export default function WhitelistClient({ initialWhitelist }: { initialWhitelist
           </div>
         </div>
       )}
+
+      <HeroConfirmModal
+        isOpen={!!testTarget}
+        onClose={() => setTestTarget(null)}
+        onConfirm={executeTest}
+        title="Send Test Ping"
+        description={`Send an immediate test WhatsApp ping to "${testTarget?.label}"?`}
+        confirmText="Send Ping"
+        isDanger={false}
+        isLoading={isTesting}
+      />
     </div>
   );
 }

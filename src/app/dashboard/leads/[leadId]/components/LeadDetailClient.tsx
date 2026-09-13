@@ -8,6 +8,7 @@ import { updateLeadStatus, deleteLead, convertLeadToClient } from "@/actions/lea
 import { LeadStatus } from "@prisma/client";
 import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
 import HeroSelect from "@/app/components/ui/HeroSelect";
+import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
 
 const leadStatusColorMap: Record<string, HeroChipColor> = {
   NEW: "accent",
@@ -25,6 +26,8 @@ export default function LeadDetailClient({ lead, userRole }: { lead: any, userRo
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
+  const [isConvertModalOpen, setIsConvertModalOpen] = useState(false);
+  const [isArchiveModalOpen, setIsArchiveModalOpen] = useState(false);
 
   const handleStatusChange = async (val: any) => {
     const newStatus = (typeof val === "string" ? val : val?.target?.value) as LeadStatus;
@@ -40,8 +43,11 @@ export default function LeadDetailClient({ lead, userRole }: { lead: any, userRo
     }
   };
 
-  const handleConvert = async () => {
-    if (!confirm(`Convert ${lead.firstName} ${lead.lastName || ""} into an active Client?`)) return;
+  const handleConvert = () => {
+    setIsConvertModalOpen(true);
+  };
+
+  const executeConvert = async () => {
     setIsConverting(true);
     try {
       const client = await convertLeadToClient(lead.id);
@@ -53,8 +59,11 @@ export default function LeadDetailClient({ lead, userRole }: { lead: any, userRo
     }
   };
 
-  const handleDelete = async () => {
-    if (!confirm("Are you sure you want to archive this lead?")) return;
+  const handleDelete = () => {
+    setIsArchiveModalOpen(true);
+  };
+
+  const executeArchive = async () => {
     setIsArchiving(true);
     try {
       await deleteLead(lead.id);
@@ -230,6 +239,28 @@ export default function LeadDetailClient({ lead, userRole }: { lead: any, userRo
           </div>
         </div>
       </div>
+
+      <HeroConfirmModal
+        isOpen={isConvertModalOpen}
+        onClose={() => setIsConvertModalOpen(false)}
+        onConfirm={executeConvert}
+        title="Convert Lead to Client"
+        description={`Are you sure you want to convert ${lead.firstName} ${lead.lastName || ""} into an active Client? This will establish a permanent client record.`}
+        confirmText="Convert to Client"
+        isDanger={false}
+        isLoading={isConverting}
+      />
+
+      <HeroConfirmModal
+        isOpen={isArchiveModalOpen}
+        onClose={() => setIsArchiveModalOpen(false)}
+        onConfirm={executeArchive}
+        title="Archive Lead"
+        description="Are you sure you want to archive this lead? The lead will be removed from active views."
+        confirmText="Archive Lead"
+        isDanger={true}
+        isLoading={isArchiving}
+      />
     </div>
   );
 }

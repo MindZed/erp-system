@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import toast from 'react-hot-toast';
 
 export default function PrintClientsButton() {
   const [isLoading, setIsLoading] = useState(false);
@@ -18,7 +19,7 @@ export default function PrintClientsButton() {
     if (!printWindow) {
       // 2. Check if the popup itself was blocked
       console.error('Print Error: Popup was blocked.');
-      alert('Print failed. Please allow popups for this site.');
+      toast.error('Print failed. Please allow popups for this site.');
       setIsLoading(false);
       return;
     }
@@ -46,7 +47,7 @@ export default function PrintClientsButton() {
     // 6. Handle load errors
     printWindow.onerror = () => {
       console.error('New print window failed to load.');
-      alert('Failed to load the client page.');
+      toast.error('Failed to load the client page.');
       setIsLoading(false);
     };
     

@@ -6,6 +6,8 @@ import { createDependency, deleteDependency } from "@/actions/project/dependency
 import toast from "react-hot-toast";
 import { BasilAdd, MdiDeleteOutline } from "@/app/components/Svgs/svgs";
 import HeroDatePicker from "@/app/components/ui/HeroDatePicker";
+import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
+import HeroTooltip from "@/app/components/ui/HeroTooltip";
 
 interface ExternalDependenciesPanelProps {
   projectId: string;
@@ -56,10 +58,14 @@ export default function ExternalDependenciesPanel({ projectId, userRole, depende
     }
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm("Are you sure you want to remove this dependency?")) return;
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setIsDeleting(true);
     try {
-      const res = await deleteDependency(id, projectId);
+      const res = await deleteDependency(deleteTarget.id, projectId);
       if (res.success) {
         toast.success(res.message);
       } else {
@@ -67,6 +73,9 @@ export default function ExternalDependenciesPanel({ projectId, userRole, depende
       }
     } catch (error) {
       toast.error("Failed to delete.");
+    } finally {
+      setIsDeleting(false);
+      setDeleteTarget(null);
     }
   };
 
@@ -127,9 +136,14 @@ export default function ExternalDependenciesPanel({ projectId, userRole, depende
                       )}
                     </div>
                     {isAdminOrManager && (
-                      <button onClick={() => handleDelete(dep.id)} className="text-white/20 hover:text-red-500 transition-colors">
-                        <MdiDeleteOutline className="w-4 h-4" />
-                      </button>
+                      <HeroTooltip content="Remove Dependency">
+                        <button
+                          onClick={() => setDeleteTarget({ id: dep.id, name: dep.name })}
+                          className="text-white/20 hover:text-red-500 transition-colors p-1 cursor-pointer"
+                        >
+                          <MdiDeleteOutline className="w-4 h-4" />
+                        </button>
+                      </HeroTooltip>
                     )}
                   </div>
                 </div>
@@ -202,6 +216,19 @@ export default function ExternalDependenciesPanel({ projectId, userRole, depende
           </div>
         </div>
       )}
+
+      {/* Luxury Confirmation Modal */}
+      <HeroConfirmModal
+        isOpen={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleConfirmDelete}
+        title="Remove Dependency"
+        description={`Are you sure you want to remove "${deleteTarget?.name}" from this project?`}
+        confirmText="Remove Dependency"
+        isDanger={true}
+        isLoading={isDeleting}
+      />
     </div>
   );
 }
+

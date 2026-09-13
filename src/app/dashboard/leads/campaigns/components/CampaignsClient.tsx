@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import { CampaignStatus, CampaignType } from "@prisma/client";
 import { createCampaign, updateCampaignStatus, deleteCampaign } from "@/actions/leads/campaign.actions";
 import HeroSelect from "@/app/components/ui/HeroSelect";
+import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
 
 export default function CampaignsClient({
   campaigns,
@@ -24,6 +25,8 @@ export default function CampaignsClient({
   const [type, setType] = useState<CampaignType>(CampaignType.MULTI_CHANNEL);
   const [categoryId, setCategoryId] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [campaignToDelete, setCampaignToDelete] = useState<{ id: string; name: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -71,17 +74,24 @@ export default function CampaignsClient({
     }
   };
 
-  const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete campaign "${name}"?`)) return;
+  const handleDelete = (id: string, name: string) => {
+    setCampaignToDelete({ id, name });
+  };
 
+  const executeDeleteCampaign = async () => {
+    if (!campaignToDelete) return;
+    setIsDeleting(true);
     try {
-      await deleteCampaign(id);
+      await deleteCampaign(campaignToDelete.id);
       toast.success("Campaign deleted");
+      setCampaignToDelete(null);
       startTransition(() => {
         router.refresh();
       });
     } catch (err: any) {
       toast.error(err.message || "Failed to delete campaign");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -382,6 +392,17 @@ export default function CampaignsClient({
           </div>
         )}
       </AnimatePresence>
+
+      <HeroConfirmModal
+        isOpen={!!campaignToDelete}
+        onClose={() => setCampaignToDelete(null)}
+        onConfirm={executeDeleteCampaign}
+        title="Delete Campaign"
+        description={`Are you sure you want to delete campaign "${campaignToDelete?.name}"? All pending message schedules for this campaign will be permanently cancelled.`}
+        confirmText="Delete Campaign"
+        isDanger={true}
+        isLoading={isDeleting}
+      />
     </div>
   );
 }

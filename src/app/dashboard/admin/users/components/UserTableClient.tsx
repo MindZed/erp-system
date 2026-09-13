@@ -7,6 +7,7 @@ import { UserRole } from "@prisma/client";
 import { AkarIconsEdit, RiUser3Fill } from "@/app/components/Svgs/svgs";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
 import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
+import HeroTooltip from "@/app/components/ui/HeroTooltip";
 
 const roleColorMap: Record<UserRole, HeroChipColor> = {
     ADMIN: "danger",
@@ -90,16 +91,22 @@ export default function UserTableClient({ users, currentUserId }: { users: any[]
                         </td>
                         <td className="px-6 py-5 whitespace-nowrap text-center">
                             <div className="flex justify-center items-center gap-3 opacity-50 group-hover:opacity-100 transition-opacity">
-                                <Link href={`/dashboard/admin/users/${user.id}`} title="View User Profile" className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all">
-                                    <RiUser3Fill className="h-4 w-4" />
-                                </Link>
-                                <Link href={`/dashboard/admin/users/${user.id}/edit`} title="Edit Role" className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all">
-                                    <AkarIconsEdit className="h-4 w-4" />
-                                </Link>
+                                <HeroTooltip content="View User Profile" placement="top">
+                                    <Link href={`/dashboard/admin/users/${user.id}`} className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all">
+                                        <RiUser3Fill className="h-4 w-4" />
+                                    </Link>
+                                </HeroTooltip>
+                                <HeroTooltip content="Edit Role" placement="top">
+                                    <Link href={`/dashboard/admin/users/${user.id}/edit`} className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all">
+                                        <AkarIconsEdit className="h-4 w-4" />
+                                    </Link>
+                                </HeroTooltip>
                                 {!isOtherAdmin && (
-                                    <div className="scale-110">
-                                        <DeleteTargetButton targetId={user.id} currentUserId={currentUserId} className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 transition-all text-white" target="user" />
-                                    </div>
+                                    <HeroTooltip content="Delete User" placement="top">
+                                        <div className="scale-110">
+                                            <DeleteTargetButton targetId={user.id} currentUserId={currentUserId} className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 transition-all text-white" target="user" />
+                                        </div>
+                                    </HeroTooltip>
                                 )}
                             </div>
                         </td>

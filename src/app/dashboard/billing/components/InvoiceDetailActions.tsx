@@ -5,8 +5,8 @@ import { InvoiceStatus } from "@prisma/client";
 import { updateInvoiceStatus, deleteInvoice, recordPayment } from "@/actions/billing/invoice.actions";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-
 import Link from "next/link";
+import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
 
 interface InvoiceDetailActionsProps {
   invoiceId: string;
@@ -37,8 +37,9 @@ export default function InvoiceDetailActions({ invoiceId, status, totalAmount, a
     }
   };
 
-  const handleDelete = async () => {
-    if (!confirm("Are you sure you want to delete this invoice? Any linked tasks will be unbilled, and this cannot be undone.")) return;
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  const handleConfirmDelete = async () => {
     setIsProcessing(true);
     try {
       const res = await deleteInvoice(invoiceId);
@@ -52,6 +53,7 @@ export default function InvoiceDetailActions({ invoiceId, status, totalAmount, a
       toast.error("Failed to delete invoice.");
     } finally {
       setIsProcessing(false);
+      setShowDeleteModal(false);
     }
   };
 
@@ -122,13 +124,25 @@ export default function InvoiceDetailActions({ invoiceId, status, totalAmount, a
         )}
 
         <button
-          onClick={handleDelete}
+          onClick={() => setShowDeleteModal(true)}
           disabled={isProcessing}
           className="px-5 py-3 bg-red-500/10 hover:bg-red-500 text-red-400 hover:text-white border border-red-500/30 text-xs font-black uppercase tracking-widest rounded-xl transition-all disabled:opacity-50"
         >
           Delete
         </button>
       </div>
+
+      <HeroConfirmModal
+        isOpen={showDeleteModal}
+        onClose={() => setShowDeleteModal(false)}
+        onConfirm={handleConfirmDelete}
+        title="Delete Invoice"
+        description="Are you sure you want to delete this invoice? Any linked tasks will be unbilled, and this cannot be undone."
+        confirmText="Delete Invoice"
+        isDanger={true}
+        isLoading={isProcessing}
+      />
+
 
       {showPaymentModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
