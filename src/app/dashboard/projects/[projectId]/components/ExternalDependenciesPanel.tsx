@@ -7,7 +7,6 @@ import toast from "react-hot-toast";
 import { BasilAdd, MdiDeleteOutline } from "@/app/components/Svgs/svgs";
 import HeroDatePicker from "@/app/components/ui/HeroDatePicker";
 import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
-import HeroTooltip from "@/app/components/ui/HeroTooltip";
 
 interface ExternalDependenciesPanelProps {
   projectId: string;
@@ -136,14 +135,13 @@ export default function ExternalDependenciesPanel({ projectId, userRole, depende
                       )}
                     </div>
                     {isAdminOrManager && (
-                      <HeroTooltip content="Remove Dependency">
-                        <button
-                          onClick={() => setDeleteTarget({ id: dep.id, name: dep.name })}
-                          className="text-white/20 hover:text-red-500 transition-colors p-1 cursor-pointer"
-                        >
-                          <MdiDeleteOutline className="w-4 h-4" />
-                        </button>
-                      </HeroTooltip>
+                      <button
+                        onClick={() => setDeleteTarget({ id: dep.id, name: dep.name })}
+                        title="Remove Dependency"
+                        className="text-white/20 hover:text-red-500 transition-colors p-1 cursor-pointer"
+                      >
+                        <MdiDeleteOutline className="w-4 h-4" />
+                      </button>
                     )}
                   </div>
                 </div>

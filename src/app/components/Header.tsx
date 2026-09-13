@@ -172,6 +172,7 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
               <Link
                 key={item.name}
                 href={item.href}
+                data-loading-label={item.name}
                 className={`border-2 rounded-full px-4 h-10 flex items-center transition-all bg-white/5 whitespace-nowrap ${
                   isActive
                     ? "text-red-500 border-red-500/50 shadow-lg shadow-red-500/5"

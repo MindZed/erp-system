@@ -154,6 +154,7 @@ export default function Sidebar({ userRole }: SidebarProps) {
                   <Link
                     key={item.name}
                     href={item.href}
+                    data-loading-label={item.name}
                     onClick={() => setIsOpen(false)}
                     className={`flex items-center px-4 py-3 rounded-xl text-sm font-bold transition-all ${getLinkStyles(item.href)}`}
                   >
@@ -174,6 +175,7 @@ export default function Sidebar({ userRole }: SidebarProps) {
             
             <Link
               href="/dashboard/profile"
+              data-loading-label="My Profile"
               onClick={() => setIsOpen(false)}
               className={`flex items-center px-4 py-3 rounded-xl text-sm font-bold transition-all ${getLinkStyles("/dashboard/profile")}`}
             >

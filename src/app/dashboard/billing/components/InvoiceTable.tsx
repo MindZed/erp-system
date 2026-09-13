@@ -7,7 +7,6 @@ import { deleteInvoice } from "@/actions/billing/invoice.actions";
 import toast from "react-hot-toast";
 import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
 import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
-import HeroTooltip from "@/app/components/ui/HeroTooltip";
 
 const invoiceStatusColorMap: Record<InvoiceStatus, HeroChipColor> = {
   DRAFT: "default",
@@ -101,32 +100,29 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
                   </td>
                   <td className="px-6 py-5 text-center">
                     <div className="flex items-center justify-center gap-2">
-                      <HeroTooltip content="View Invoice">
-                        <Link
-                          href={`/dashboard/billing/${inv.id}`}
-                          className="px-3 py-1.5 bg-black/40 border border-white/10 text-[9px] font-black uppercase tracking-widest text-white/70 rounded-lg hover:text-white hover:border-white/30 hover:bg-white/5 transition-all"
-                        >
-                          View
-                        </Link>
-                      </HeroTooltip>
-                      <HeroTooltip content="Edit Invoice">
-                        <Link
-                          href={`/dashboard/billing/${inv.id}/edit`}
-                          className="px-3 py-1.5 bg-blue-500/10 border border-blue-500/20 text-[9px] font-black uppercase tracking-widest text-blue-400 rounded-lg hover:text-white hover:bg-blue-500 hover:border-blue-500 transition-all"
-                        >
-                          Edit
-                        </Link>
-                      </HeroTooltip>
-                      <HeroTooltip content="Delete Invoice">
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget({ id: inv.id, invoiceNumber: inv.invoiceNumber })}
-                          disabled={deletingId === inv.id}
-                          className="px-3 py-1.5 bg-red-500/10 border border-red-500/20 text-[9px] font-black uppercase tracking-widest text-red-400 rounded-lg hover:text-white hover:bg-red-500 hover:border-red-500 transition-all disabled:opacity-50"
-                        >
-                          {deletingId === inv.id ? "..." : "Delete"}
-                        </button>
-                      </HeroTooltip>
+                      <Link
+                        href={`/dashboard/billing/${inv.id}`}
+                        title="View Invoice"
+                        className="px-3 py-1.5 bg-black/40 border border-white/10 text-[9px] font-black uppercase tracking-widest text-white/70 rounded-lg hover:text-white hover:border-white/30 hover:bg-white/5 transition-all"
+                      >
+                        View
+                      </Link>
+                      <Link
+                        href={`/dashboard/billing/${inv.id}/edit`}
+                        title="Edit Invoice"
+                        className="px-3 py-1.5 bg-blue-500/10 border border-blue-500/20 text-[9px] font-black uppercase tracking-widest text-blue-400 rounded-lg hover:text-white hover:bg-blue-500 hover:border-blue-500 transition-all"
+                      >
+                        Edit
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget({ id: inv.id, invoiceNumber: inv.invoiceNumber })}
+                        disabled={deletingId === inv.id}
+                        title="Delete Invoice"
+                        className="px-3 py-1.5 bg-red-500/10 border border-red-500/20 text-[9px] font-black uppercase tracking-widest text-red-400 rounded-lg hover:text-white hover:bg-red-500 hover:border-red-500 transition-all disabled:opacity-50"
+                      >
+                        {deletingId === inv.id ? "..." : "Delete"}
+                      </button>
                     </div>
                   </td>
                 </tr>

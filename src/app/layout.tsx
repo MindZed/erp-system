@@ -5,6 +5,7 @@ import "./globals.css";
 import AuthProvider from "./components/AuthProvider";
 import localFont from "next/font/local";
 import { Toaster } from "react-hot-toast";
+import { NavigationProgressBarProvider } from "./components/ui/NavigationProgressBar";
 
 const clashDisplay = localFont({
   src: "../fonts/ClashDisplay-Variable.ttf",
@@ -30,7 +31,9 @@ export default function RootLayout({
     <html lang="en" className="dark" data-theme="dark">
       <body className={clashDisplay.className}>
         <AuthProvider>
-          <div className="min-h-screen">{children}</div>
+          <NavigationProgressBarProvider>
+            <div className="min-h-screen">{children}</div>
+          </NavigationProgressBarProvider>
         </AuthProvider>
 
         {/* ✅ Toast notifications */}

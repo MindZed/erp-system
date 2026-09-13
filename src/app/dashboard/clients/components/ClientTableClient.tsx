@@ -6,7 +6,6 @@ import Link from "next/link";
 import { ClientStatus } from "@prisma/client";
 import { AkarIconsEdit, RiBuilding2Fill } from "@/app/components/Svgs/svgs";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
-import HeroTooltip from "@/app/components/ui/HeroTooltip";
 
 const tableVariants = {
     hidden: { opacity: 0 },
@@ -85,21 +84,15 @@ export default function ClientTableClient({ clients }: { clients: any[] }) {
                     </td>
                     <td className="px-6 py-5 whitespace-nowrap text-center">
                         <div className="flex justify-center items-center gap-3 opacity-50 group-hover:opacity-100 transition-opacity">
-                            <HeroTooltip content="Open Detailed CRM" placement="top">
-                                <Link href={`/dashboard/clients/${client.id}`} className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all">
-                                    <RiBuilding2Fill className="h-4 w-4" />
-                                </Link>
-                            </HeroTooltip>
-                            <HeroTooltip content="Edit Quick Info" placement="top">
-                                <Link href={`/dashboard/clients/${client.id}/edit`} className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all">
-                                    <AkarIconsEdit className="h-4 w-4" />
-                                </Link>
-                            </HeroTooltip>
-                            <HeroTooltip content="Delete Client" placement="top">
-                                <div className="scale-110">
-                                    <DeleteTargetButton targetId={client.id} className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 transition-all text-white" target="client" />
-                                </div>
-                            </HeroTooltip>
+                            <Link href={`/dashboard/clients/${client.id}`} title="Open Detailed CRM" className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all">
+                                <RiBuilding2Fill className="h-4 w-4" />
+                            </Link>
+                            <Link href={`/dashboard/clients/${client.id}/edit`} title="Edit Quick Info" className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all">
+                                <AkarIconsEdit className="h-4 w-4" />
+                            </Link>
+                            <div className="scale-110">
+                                <DeleteTargetButton targetId={client.id} className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 transition-all text-white" target="client" />
+                            </div>
                         </div>
                     </td>
                 </motion.tr>

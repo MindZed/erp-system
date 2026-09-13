@@ -4,6 +4,7 @@ import { auth } from '@/auth';
 import { redirect } from 'next/navigation'; 
 import Header from '../components/Header';   
 import { UserRole } from '@prisma/client';
+import DashboardContentWrapper from './components/DashboardContentWrapper';
 
 export default async function DashboardLayout({
   children,
@@ -32,7 +33,9 @@ export default async function DashboardLayout({
         
         {/* The main page content goes here */}
         <main className="flex-1 overflow-y-auto">
-          {children} 
+          <DashboardContentWrapper>
+            {children}
+          </DashboardContentWrapper>
         </main>
       </div>
     </div>
