@@ -39,14 +39,8 @@ export default function LeadDashboardClient({ categories }: { categories: Catego
     <div className="p-6 md:p-8 max-w-7xl mx-auto w-full relative">
       {/* Top Data Fetching Loader Bar */}
       {isPending && (
-        <div className="fixed top-0 left-0 right-0 z-50">
-          <div className="h-1 bg-gradient-to-r from-red-600 via-amber-400 to-red-600 animate-pulse" />
-          <div className="flex justify-center mt-2">
-            <div className="bg-black/90 border border-white/20 text-white text-[11px] font-bold px-3 py-1 rounded-full shadow-2xl backdrop-blur-md flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
-              Syncing with Database...
-            </div>
-          </div>
+        <div className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
+          <div className="h-[2px] bg-[#ef4444] shadow-[0_1px_8px_rgba(239,68,68,0.7)] animate-pulse" />
         </div>
       )}
 

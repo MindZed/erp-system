@@ -99,8 +99,8 @@ export default function CampaignsClient({
     <div className="p-6 md:p-8 max-w-7xl mx-auto w-full relative">
       {/* Top Syncing Loader */}
       {isPending && (
-        <div className="fixed top-0 left-0 right-0 z-50">
-          <div className="h-1 bg-gradient-to-r from-red-600 via-amber-400 to-red-600 animate-pulse" />
+        <div className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
+          <div className="h-[2px] bg-[#ef4444] shadow-[0_1px_8px_rgba(239,68,68,0.7)] animate-pulse" />
         </div>
       )}
 

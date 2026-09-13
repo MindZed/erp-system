@@ -8,8 +8,8 @@ export default function DashboardContentWrapper({ children }: { children: React.
 
   return (
     <div
-      className={`min-h-full transition-all duration-200 ${
-        isLoading ? "opacity-30 blur-[0.5px] pointer-events-none" : "opacity-100"
+      className={`min-h-full transition-opacity duration-150 ${
+        isLoading ? "opacity-75" : "opacity-100"
       }`}
     >
       {children}
