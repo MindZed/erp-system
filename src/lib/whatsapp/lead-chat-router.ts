@@ -1,12 +1,18 @@
 import prisma from "../prisma";
 import { pusherServer } from "../pusher";
+import { extractPhoneNumbers } from "../leads/contact-parser";
 
 /**
  * Normalizes phone numbers to pure digits.
- * e.g. "+91 (983) 050-9865" -> "919830509865"
+ * If multiple numbers or mixed landlines are passed (e.g. "+91 9434391404 / 0342-2662664"),
+ * it extracts the valid mobile number.
  */
 export function normalizePhoneNumber(phone: string | null | undefined): string {
   if (!phone) return "";
+  const parsed = extractPhoneNumbers(phone);
+  if (parsed.primaryWhatsApp) {
+    return parsed.primaryWhatsApp;
+  }
   return phone.replace(/[^0-9]/g, "");
 }
 
@@ -76,6 +82,8 @@ export async function resolveSenderIdentity(
           { phone: candidatePhone },
           { phone: `+${candidatePhone}` },
           { phone: { endsWith: last10 } },
+          { phone: { contains: last10 } },
+          { customFields: { contains: last10 } },
         ],
       },
       include: { category: true },

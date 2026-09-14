@@ -113,11 +113,13 @@ export const sendOnboardingEmail = async (email: string, name: string, tempPassw
 // ==========================================
 export const sendLeadOutreachEmail = async ({
   to,
+  cc,
   subject,
   body,
   leadName,
 }: {
-  to: string;
+  to: string | string[];
+  cc?: string[];
   subject: string;
   body: string;
   leadName?: string;
@@ -137,9 +139,12 @@ ${body.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
       </div>
     `;
 
+    const toAddresses = Array.isArray(to) ? to : [to];
+
     const { data, error } = await resend.emails.send({
       from: 'MindZed Outreach <security@mindzed.tech>',
-      to: [to],
+      to: toAddresses,
+      cc: cc && cc.length > 0 ? cc : undefined,
       replyTo: 'security@mindzed.tech',
       subject,
       text: body,

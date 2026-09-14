@@ -10,6 +10,7 @@ import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
 import HeroSelect from "@/app/components/ui/HeroSelect";
 import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
 import LeadConversationCenter from "./LeadConversationCenter";
+import { getLeadTargetContacts } from "@/lib/leads/contact-parser";
 
 const leadStatusColorMap: Record<string, HeroChipColor> = {
   NEW: "accent",
@@ -183,27 +184,93 @@ export default function LeadDetailClient({ lead, userRole }: { lead: any, userRo
             </div>
           </div>
 
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
-            <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4 border-b border-white/10 pb-2">Contact Details</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <p className="text-xs font-bold text-white/40 uppercase mb-1">Email</p>
-                <p className="text-white text-sm">{lead.email || "-"}</p>
+          {/* Contact Details with Smart Multi-Contact Support */}
+          {(() => {
+            const contacts = getLeadTargetContacts(lead);
+            return (
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
+                <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4 border-b border-white/10 pb-2 flex items-center justify-between">
+                  <span>Contact Details</span>
+                  {(contacts.alternateEmails.length > 0 || contacts.landlines.length > 0) && (
+                    <span className="text-[10px] text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 font-bold">
+                      Multi-Contact Resolved
+                    </span>
+                  )}
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <p className="text-xs font-bold text-white/40 uppercase">Primary Email</p>
+                      {contacts.alternateEmails.length > 0 && (
+                        <span className="text-[10px] bg-blue-500/20 text-blue-400 px-2 py-0.5 rounded-full font-bold">
+                          +{contacts.alternateEmails.length} Alt
+                        </span>
+                      )}
+                    </div>
+                    {contacts.primaryEmail ? (
+                      <a
+                        href={`mailto:${contacts.primaryEmail}`}
+                        className="text-white hover:text-blue-400 transition-colors text-sm font-medium underline underline-offset-4"
+                      >
+                        {contacts.primaryEmail}
+                      </a>
+                    ) : (
+                      <p className="text-white/40 text-sm">-</p>
+                    )}
+                    {contacts.alternateEmails.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        {contacts.alternateEmails.map((alt) => (
+                          <div key={alt} className="flex items-center gap-1.5 text-xs text-white/50">
+                            <span className="text-white/30 text-[10px] uppercase font-bold bg-white/5 px-1.5 py-0.5 rounded">Alt</span>
+                            <a href={`mailto:${alt}`} className="hover:text-white transition-colors truncate">
+                              {alt}
+                            </a>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <p className="text-xs font-bold text-white/40 uppercase">WhatsApp Mobile</p>
+                      {contacts.whatsAppJid && (
+                        <span className="text-[10px] bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded-full font-bold flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                          WA Ready
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-white text-sm font-mono font-medium">
+                      {contacts.displayPhone || lead.phone || "-"}
+                    </p>
+                    {contacts.landlines.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        {contacts.landlines.map((landline) => (
+                          <div key={landline} className="flex items-center gap-1.5 text-xs text-white/50">
+                            <span className="text-white/30 text-[10px] uppercase font-bold bg-white/10 px-1.5 py-0.5 rounded">
+                              Landline
+                            </span>
+                            <span className="font-mono">{landline}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-bold text-white/40 uppercase mb-1">Source</p>
+                    <p className="text-white text-sm">{lead.source}</p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-bold text-white/40 uppercase mb-1">Assigned To</p>
+                    <p className="text-white text-sm">{lead.assignedTo?.name || "Unassigned"}</p>
+                  </div>
+                </div>
               </div>
-              <div>
-                <p className="text-xs font-bold text-white/40 uppercase mb-1">Phone</p>
-                <p className="text-white text-sm">{lead.phone || "-"}</p>
-              </div>
-              <div>
-                <p className="text-xs font-bold text-white/40 uppercase mb-1">Source</p>
-                <p className="text-white text-sm">{lead.source}</p>
-              </div>
-              <div>
-                <p className="text-xs font-bold text-white/40 uppercase mb-1">Assigned To</p>
-                <p className="text-white text-sm">{lead.assignedTo?.name || "Unassigned"}</p>
-              </div>
-            </div>
-          </div>
+            );
+          })()}
           
           {/* Dynamic Custom Fields from CSV */}
           {(() => {

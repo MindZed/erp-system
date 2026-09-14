@@ -28,10 +28,14 @@ export async function POST(req: NextRequest) {
 
     console.log(`[Resend-Webhook] Inbound email from ${senderEmail} with subject "${subject}"`);
 
-    // Match Lead in database by email
+    // Match Lead in database by email (checks primary email, slash strings, or alternateEmails in customFields)
     const lead = await prisma.lead.findFirst({
       where: {
-        email: { equals: senderEmail, mode: "insensitive" },
+        OR: [
+          { email: { equals: senderEmail, mode: "insensitive" } },
+          { email: { contains: senderEmail, mode: "insensitive" } },
+          { customFields: { contains: senderEmail, mode: "insensitive" } },
+        ],
       },
     });
 

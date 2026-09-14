@@ -1,4 +1,5 @@
 import prisma from "../prisma";
+import { extractEmailAddresses, extractPhoneNumbers } from "./contact-parser";
 
 export interface ParsedCsvRow {
   firstName: string;
@@ -189,11 +190,44 @@ export function mapCsvRows(headers: string[], rawRows: string[][]): ParsedCsvRow
       firstName = companyName || "Lead";
     }
 
+    // Smart Contact Parsing for multiple emails & phone/landlines
+    const dedicatedWa =
+      customFields["WhatsApp Number"] ||
+      customFields["whatsapp"] ||
+      customFields["whatsappNumber"] ||
+      customFields["Mobile Number"] ||
+      customFields["mobile"];
+    const parsedPhones = extractPhoneNumbers(phone, dedicatedWa);
+    const parsedEmails = extractEmailAddresses(email);
+
+    let cleanEmail = email;
+    if (parsedEmails.primary) {
+      cleanEmail = parsedEmails.primary;
+      if (parsedEmails.alternates.length > 0) {
+        customFields.alternateEmails = parsedEmails.alternates;
+        customFields.rawEmail = email;
+      }
+    }
+
+    let cleanPhone = phone;
+    if (parsedPhones.displayPhone || parsedPhones.primaryWhatsApp) {
+      cleanPhone = parsedPhones.displayPhone || parsedPhones.primaryWhatsApp || phone;
+      if (parsedPhones.landlineNumbers.length > 0) {
+        customFields.landlines = parsedPhones.landlineNumbers;
+      }
+      if (parsedPhones.mobileNumbers.length > 1) {
+        customFields.alternatePhones = parsedPhones.mobileNumbers.slice(1);
+      }
+      if (parsedPhones.allNumbers.length > 1) {
+        customFields.rawPhone = phone;
+      }
+    }
+
     return {
       firstName,
       lastName: lastName || undefined,
-      email: email || undefined,
-      phone: phone || undefined,
+      email: cleanEmail || undefined,
+      phone: cleanPhone || undefined,
       companyName: companyName || undefined,
       designation: designation || undefined,
       website: website || undefined,

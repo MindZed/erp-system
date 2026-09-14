@@ -7,6 +7,7 @@ import { pusherServer } from "@/lib/pusher";
 import { sendLeadOutreachEmail } from "@/lib/mail";
 import { getWhatsAppSocket } from "@/lib/whatsapp/wa-client";
 import { normalizePhoneNumber } from "@/lib/whatsapp/lead-chat-router";
+import { getLeadTargetContacts } from "@/lib/leads/contact-parser";
 import { revalidatePath } from "next/cache";
 
 const DAILY_HARD_CAP = 20;
@@ -124,11 +125,20 @@ export async function sendLeadWhatsAppMessage(leadId: string, customText?: strin
     );
   }
 
-  // 4. Resolve destination JID
-  const cleanPhone = normalizePhoneNumber(lead.phone);
-  const targetJid = lead.whatsappLid || `${cleanPhone}@s.whatsapp.net`;
+  // 4. Resolve destination JID using Smart Contact Parser
+  const contacts = getLeadTargetContacts(lead);
+  const targetJid = contacts.whatsAppJid;
 
-  console.log(`[Outbound-WA] Dispatching WhatsApp message to ${targetJid} for lead ${lead.firstName}...`);
+  if (!targetJid) {
+    if (contacts.landlines.length > 0) {
+      throw new Error(
+        `Lead only has landline/STD numbers (${contacts.landlines.join(", ")}). WhatsApp requires a mobile number.`
+      );
+    }
+    throw new Error("Lead does not have a valid mobile phone number or WhatsApp ID.");
+  }
+
+  console.log(`[Outbound-WA] Dispatching WhatsApp message to ${targetJid} (Mobile: ${contacts.displayPhone}) for lead ${lead.firstName}...`);
 
   try {
     const sentResult = await sock.sendMessage(targetJid, { text: messageText });
@@ -225,8 +235,10 @@ export async function sendLeadEmailMessage(
   });
 
   if (!lead) throw new Error("Lead not found");
-  if (!lead.email) {
-    throw new Error("Lead does not have an email address configured.");
+
+  const contacts = getLeadTargetContacts(lead);
+  if (!contacts.primaryEmail) {
+    throw new Error("Lead does not have a valid email address configured.");
   }
 
   const subject = customSubject?.trim() || `MindZed Technologies - Opportunity for ${lead.companyName || lead.firstName}`;
@@ -236,10 +248,15 @@ export async function sendLeadEmailMessage(
     throw new Error("Email body content is required.");
   }
 
-  console.log(`[Outbound-Email] Sending outreach email to ${lead.email}...`);
+  console.log(
+    `[Outbound-Email] Sending outreach email to ${contacts.primaryEmail} (CC: ${
+      contacts.alternateEmails.join(", ") || "none"
+    })...`
+  );
 
   const mailResult = await sendLeadOutreachEmail({
-    to: lead.email,
+    to: contacts.primaryEmail,
+    cc: contacts.alternateEmails.length > 0 ? contacts.alternateEmails : undefined,
     subject,
     body,
     leadName: `${lead.firstName} ${lead.lastName || ""}`.trim(),
@@ -256,7 +273,7 @@ export async function sendLeadEmailMessage(
       channel: "EMAIL",
       direction: "OUTBOUND",
       sender: "security@mindzed.tech",
-      recipient: lead.email,
+      recipient: contacts.allEmails.join(", "),
       subject,
       body,
       status: "SENT",

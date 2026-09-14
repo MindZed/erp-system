@@ -9,6 +9,7 @@ import {
   sendLeadEmailMessage,
   logInboundEmailReply,
 } from "@/actions/leads/outreach.actions";
+import { getLeadTargetContacts } from "@/lib/leads/contact-parser";
 
 interface Message {
   id: string;
@@ -39,6 +40,8 @@ export default function LeadConversationCenter({
   const [isSendingWa, setIsSendingWa] = useState(false);
   const waChatEndRef = useRef<HTMLDivElement>(null);
 
+  const contacts = getLeadTargetContacts(lead);
+
   // Email composer state
   const [emailSubject, setEmailSubject] = useState(
     `MindZed Technologies - Opportunity for ${lead.companyName || lead.firstName}`
@@ -48,7 +51,7 @@ export default function LeadConversationCenter({
 
   // Manual Inbound Email logger state
   const [isLogEmailOpen, setIsLogEmailOpen] = useState(false);
-  const [logSenderEmail, setLogSenderEmail] = useState(lead.email || "");
+  const [logSenderEmail, setLogSenderEmail] = useState(contacts.primaryEmail || lead.email || "");
   const [logSubject, setLogSubject] = useState("");
   const [logBody, setLogBody] = useState("");
   const [isLoggingEmail, setIsLoggingEmail] = useState(false);
@@ -218,8 +221,17 @@ export default function LeadConversationCenter({
               </div>
               <div>
                 <p className="text-white font-bold">{lead.firstName} {lead.lastName || ""}</p>
-                <p className="text-white/40 text-[11px] font-mono">
-                  {lead.phone || "No Phone"} {lead.whatsappLid ? `• LID: ${lead.whatsappLid.split("@")[0]}` : ""}
+                <p className="text-white/40 text-[11px] font-mono flex items-center gap-1.5 flex-wrap">
+                  <span className="text-emerald-400 font-bold">WA Target:</span>
+                  <span>{contacts.displayPhone || lead.phone || "No Mobile"}</span>
+                  {contacts.landlines.length > 0 && (
+                    <span className="text-white/30 text-[10px]">
+                      (Landline: {contacts.landlines.join(", ")})
+                    </span>
+                  )}
+                  {lead.whatsappLid && (
+                    <span className="text-white/30 text-[10px]">• LID: {lead.whatsappLid.split("@")[0]}</span>
+                  )}
                 </p>
               </div>
             </div>
@@ -322,10 +334,17 @@ export default function LeadConversationCenter({
       {activeTab === "EMAIL" && (
         <div className="flex-1 flex flex-col overflow-hidden bg-[#0d0d0e]">
           {/* Email action subheader */}
-          <div className="px-5 py-3 bg-white/5 border-b border-white/5 flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
-              <span className="text-white/60">Lead Email:</span>
-              <span className="text-white font-bold font-mono">{lead.email || "No Email Provided"}</span>
+          <div className="px-5 py-3 bg-white/5 border-b border-white/5 flex items-center justify-between text-xs flex-wrap gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-white/60">Primary Recipient:</span>
+              <span className="text-white font-bold font-mono">
+                {contacts.primaryEmail || lead.email || "No Email Provided"}
+              </span>
+              {contacts.alternateEmails.length > 0 && (
+                <span className="text-blue-400 text-[11px] bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/20 font-mono">
+                  CC: {contacts.alternateEmails.join(", ")}
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-2">
