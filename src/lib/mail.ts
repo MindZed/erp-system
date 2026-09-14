@@ -142,10 +142,10 @@ ${body.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
     const toAddresses = Array.isArray(to) ? to : [to];
 
     const { data, error } = await resend.emails.send({
-      from: 'MindZed Outreach <security@mindzed.tech>',
+      from: 'MindZed Technologies <hello@mindzed.tech>',
       to: toAddresses,
       cc: cc && cc.length > 0 ? cc : undefined,
-      replyTo: 'security@mindzed.tech',
+      replyTo: 'hello@mindzed.tech',
       subject,
       text: body,
       html: formattedHtml,

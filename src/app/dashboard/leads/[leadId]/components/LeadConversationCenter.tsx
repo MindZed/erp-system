@@ -444,7 +444,7 @@ export default function LeadConversationCenter({
                 />
                 <div className="flex items-center justify-between pt-2">
                   <span className="text-[11px] text-white/30">
-                    Dispatched from: <span className="font-mono text-white/50">security@mindzed.tech</span>
+                    Dispatched from: <span className="font-mono text-white/50">hello@mindzed.tech</span>
                   </span>
                   <button
                     type="button"
