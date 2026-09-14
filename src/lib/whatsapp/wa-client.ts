@@ -84,12 +84,25 @@ export async function initWhatsApp() {
       const remoteJid = msg.key.remoteJid;
       if (!remoteJid || remoteJid.includes("@g.us")) continue; // Ignore groups for now
       
-      const phoneNumber = remoteJid.split("@")[0];
       const text = msg.message.conversation || msg.message.extendedTextMessage?.text;
       
       if (text) {
-        console.log(`[WA] Received from ${phoneNumber}: ${text}`);
-        
+        console.log(`[WA] Received from ${remoteJid}: ${text}`);
+
+        // 1. Try routing to CRM Lead first (resolves @lid to real Lead)
+        try {
+          const { routeIncomingMessageToLead } = await import("./lead-chat-router");
+          const handledAsLead = await routeIncomingMessageToLead(WAState.sock, msg, text);
+          if (handledAsLead) {
+            console.log(`[WA] Message from ${remoteJid} successfully processed by CRM Lead router.`);
+            continue;
+          }
+        } catch (leadRouteErr) {
+          console.error("[WA] Error in Lead router:", leadRouteErr);
+        }
+
+        // 2. Fallback to existing AI Demo handler
+        const phoneNumber = remoteJid.split("@")[0];
         await handleIncomingMessage(
           phoneNumber, 
           remoteJid, 
@@ -115,6 +128,10 @@ export async function initWhatsApp() {
   } finally {
     WAState.isInitializing = false;
   }
+}
+
+export function getWhatsAppSocket() {
+  return WAState.sock;
 }
 
 export function getConnectionStatus() {

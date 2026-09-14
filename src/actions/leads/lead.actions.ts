@@ -53,6 +53,9 @@ export async function getLeadById(id: string) {
         include: { performedBy: { select: { name: true } } },
         orderBy: { createdAt: 'desc' }
       },
+      messages: {
+        orderBy: { createdAt: 'asc' }
+      },
       campaignLeads: {
         include: { campaign: true }
       }

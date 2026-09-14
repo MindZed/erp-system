@@ -1,0 +1,112 @@
+import { NextRequest, NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { pusherServer } from "@/lib/pusher";
+
+/**
+ * Resend Inbound Email Webhook
+ * Receives incoming email replies and routes them directly to the corresponding CRM Lead.
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+
+    // Resend inbound webhook format
+    // Can be an event object or direct payload: { type: 'email.received', data: { from, to, subject, text, html } }
+    const emailData = body?.data || body;
+    const rawFrom = emailData.from || "";
+    const rawTo = emailData.to || "";
+    const subject = emailData.subject || "No Subject";
+    const textContent = emailData.text || emailData.html || "";
+
+    // Extract pure email address: e.g. "John Doe <john@ngo.org>" -> "john@ngo.org"
+    const emailMatch = rawFrom.match(/<([^>]+)>/) || [null, rawFrom.trim()];
+    const senderEmail = (emailMatch[1] || rawFrom).trim().toLowerCase();
+
+    if (!senderEmail) {
+      return NextResponse.json({ message: "No sender email detected" }, { status: 400 });
+    }
+
+    console.log(`[Resend-Webhook] Inbound email from ${senderEmail} with subject "${subject}"`);
+
+    // Match Lead in database by email
+    const lead = await prisma.lead.findFirst({
+      where: {
+        email: { equals: senderEmail, mode: "insensitive" },
+      },
+    });
+
+    if (!lead) {
+      console.log(`[Resend-Webhook] No matching lead found for email ${senderEmail}`);
+      return NextResponse.json({ message: "No matching lead found" }, { status: 200 });
+    }
+
+    // 1. Create LeadMessage
+    const leadMessage = await prisma.leadMessage.create({
+      data: {
+        leadId: lead.id,
+        channel: "EMAIL",
+        direction: "INBOUND",
+        sender: rawFrom,
+        recipient: typeof rawTo === "string" ? rawTo : JSON.stringify(rawTo),
+        subject,
+        body: textContent,
+        status: "RECEIVED",
+        metadata: JSON.stringify({
+          webhookPayload: emailData,
+          receivedAt: new Date().toISOString(),
+        }),
+      },
+    });
+
+    // 2. Log LeadActivity
+    await prisma.leadActivity.create({
+      data: {
+        leadId: lead.id,
+        type: "EMAIL_REPLIED",
+        title: `Inbound Email: "${subject}"`,
+        description: textContent.length > 200 ? textContent.substring(0, 200) + "..." : textContent,
+        metadata: JSON.stringify({ messageId: leadMessage.id }),
+        scoreImpact: 20,
+      },
+    });
+
+    // 3. Update Lead status and score
+    await prisma.lead.update({
+      where: { id: lead.id },
+      data: {
+        status: lead.status === "NEW" ? "CONTACTED" : lead.status,
+        score: { increment: 20 },
+        lastScoredAt: new Date(),
+      },
+    });
+
+    // 4. Trigger Real-time Pusher Event
+    try {
+      await pusherServer.trigger(`lead-${lead.id}`, "new-message", {
+        id: leadMessage.id,
+        leadId: lead.id,
+        channel: "EMAIL",
+        direction: "INBOUND",
+        sender: leadMessage.sender,
+        recipient: leadMessage.recipient,
+        subject: leadMessage.subject,
+        body: leadMessage.body,
+        status: leadMessage.status,
+        createdAt: leadMessage.createdAt.toISOString(),
+      });
+
+      await pusherServer.trigger("leads-global", "lead-updated", {
+        leadId: lead.id,
+        channel: "EMAIL",
+        snippet: subject,
+      });
+    } catch (pushErr) {
+      console.warn("[Resend-Webhook] Pusher trigger failed:", pushErr);
+    }
+
+    return NextResponse.json({ success: true, leadId: lead.id, messageId: leadMessage.id });
+  } catch (error: any) {
+    console.error("[Resend-Webhook] Webhook handling error:", error);
+    return NextResponse.json({ error: error.message || "Webhook processing failed" }, { status: 500 });
+  }
+}

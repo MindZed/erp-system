@@ -9,6 +9,7 @@ import { LeadStatus } from "@prisma/client";
 import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
 import HeroSelect from "@/app/components/ui/HeroSelect";
 import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
+import LeadConversationCenter from "./LeadConversationCenter";
 
 const leadStatusColorMap: Record<string, HeroChipColor> = {
   NEW: "accent",
@@ -204,6 +205,41 @@ export default function LeadDetailClient({ lead, userRole }: { lead: any, userRo
             </div>
           </div>
           
+          {/* Dynamic Custom Fields from CSV */}
+          {(() => {
+            let customFieldsObj: Record<string, any> = {};
+            try {
+              if (lead.customFields) {
+                customFieldsObj = JSON.parse(lead.customFields);
+              }
+            } catch {}
+
+            if (Object.keys(customFieldsObj).length === 0) return null;
+
+            return (
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
+                <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4 border-b border-white/10 pb-2 flex items-center gap-2">
+                  <span>📊</span> Dynamic Data (CSV Columns)
+                </h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {Object.entries(customFieldsObj).map(([key, value]) => (
+                    <div key={key} className="bg-white/[0.03] border border-white/5 rounded-xl p-3">
+                      <p className="text-[10px] font-bold text-white/40 uppercase tracking-wider truncate mb-1">
+                        {key}
+                      </p>
+                      <p className="text-xs text-white font-medium break-words">
+                        {String(value) || "-"}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* 2-Way Chat & Outreach Center (WhatsApp + Email) */}
+          <LeadConversationCenter lead={lead} initialMessages={lead.messages || []} />
+
           {lead.notes && (
             <div className="bg-white/5 border border-white/10 rounded-2xl p-6">
               <h2 className="text-sm font-bold text-white uppercase tracking-wider mb-4 border-b border-white/10 pb-2">Notes</h2>

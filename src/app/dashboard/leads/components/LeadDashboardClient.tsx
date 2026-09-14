@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { motion } from "framer-motion";
 import { CategoryIcon } from "./CategoryIcon";
 import CategoryModal from "./CategoryModal";
+import CsvImportModal from "./CsvImportModal";
 
 interface Category {
   id: string;
@@ -21,6 +22,7 @@ export default function LeadDashboardClient({ categories }: { categories: Catego
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isCsvImportOpen, setIsCsvImportOpen] = useState(false);
   const [categoryToEdit, setCategoryToEdit] = useState<Category | null>(null);
 
   const handleOpenCreate = () => {
@@ -51,7 +53,15 @@ export default function LeadDashboardClient({ categories }: { categories: Catego
           <p className="text-white/40 text-sm mt-1">Select an industry vertical to view and manage leads.</p>
         </div>
         
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setIsCsvImportOpen(true)}
+            className="px-4 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold uppercase tracking-wider rounded-xl transition-all border border-emerald-500/30 flex items-center gap-2 shadow-sm"
+          >
+            <span>📥</span> Import CSV
+          </button>
+
           <button
             type="button"
             onClick={handleOpenCreate}
@@ -183,6 +193,18 @@ export default function LeadDashboardClient({ categories }: { categories: Catego
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         categoryToEdit={categoryToEdit}
+        onSuccess={() => {
+          startTransition(() => {
+            router.refresh();
+          });
+        }}
+      />
+
+      {/* CSV Import Modal */}
+      <CsvImportModal
+        isOpen={isCsvImportOpen}
+        onClose={() => setIsCsvImportOpen(false)}
+        categories={categories}
         onSuccess={() => {
           startTransition(() => {
             router.refresh();

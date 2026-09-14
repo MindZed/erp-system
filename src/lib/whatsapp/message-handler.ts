@@ -42,18 +42,23 @@ export async function handleIncomingMessage(
       return;
     }
 
-    // 1c. Check if number is whitelisted (using raw remoteJid or phoneNumber)
+    // 1c. Check if number is whitelisted (using raw remoteJid, phoneNumber, or clean digits)
+    const cleanPhone = phoneNumber.replace(/[^0-9]/g, "");
+    const last10 = cleanPhone.length >= 10 ? cleanPhone.slice(-10) : cleanPhone;
     const whitelist = await prisma.whatsAppWhitelist.findFirst({
       where: { 
         OR: [
           { phoneNumber },
-          { phoneNumber: remoteJid }
+          { phoneNumber: remoteJid },
+          { phoneNumber: cleanPhone },
+          { phoneNumber: `+${cleanPhone}` },
+          ...(last10.length >= 8 ? [{ phoneNumber: { endsWith: last10 } }] : [])
         ]
       }
     });
     
     if (!whitelist) {
-      console.log(`[WA-AI] Ignored message from ${phoneNumber} (not whitelisted)`);
+      console.log(`[WA-AI] Ignored message from ${phoneNumber} (${remoteJid}) - not whitelisted`);
       return;
     }
 

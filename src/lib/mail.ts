@@ -107,3 +107,53 @@ export const sendOnboardingEmail = async (email: string, name: string, tempPassw
     return { success: false };
   }
 };
+
+// ==========================================
+// OUTREACH EMAIL FOR LEADS
+// ==========================================
+export const sendLeadOutreachEmail = async ({
+  to,
+  subject,
+  body,
+  leadName,
+}: {
+  to: string;
+  subject: string;
+  body: string;
+  leadName?: string;
+}): Promise<{ success: boolean; messageId?: string; error?: string }> => {
+  try {
+    const formattedHtml = `
+      <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #18181b; line-height: 1.6;">
+        <div style="white-space: pre-wrap; font-size: 15px; color: #27272a;">
+${body.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
+        </div>
+        <hr style="border: none; border-top: 1px solid #e4e4e7; margin: 28px 0;" />
+        <div style="font-size: 12px; color: #71717a;">
+          <p style="margin: 0; font-weight: bold; color: #18181b;">MindZed Technologies</p>
+          <p style="margin: 2px 0 0 0;">Enterprise Digital Transformation &amp; AI Integration</p>
+          <p style="margin: 4px 0 0 0;"><a href="https://mindzed.tech" style="color: #ed1c24; text-decoration: none;">mindzed.tech</a></p>
+        </div>
+      </div>
+    `;
+
+    const { data, error } = await resend.emails.send({
+      from: 'MindZed Outreach <security@mindzed.tech>',
+      to: [to],
+      replyTo: 'security@mindzed.tech',
+      subject,
+      text: body,
+      html: formattedHtml,
+    });
+
+    if (error) {
+      console.error("[Mail] Resend lead email error:", error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, messageId: data?.id };
+  } catch (err: any) {
+    console.error("[Mail] Unexpected outreach email failure:", err);
+    return { success: false, error: err?.message || "Failed to send email" };
+  }
+};
