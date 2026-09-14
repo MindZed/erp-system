@@ -3,6 +3,7 @@ import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
 import prisma from "@/lib/prisma";
 import { getCampaigns } from "@/actions/leads/campaign.actions";
+import { getDailyOutreachStats } from "@/actions/leads/outreach.actions";
 import CampaignsClient from "./components/CampaignsClient";
 
 export default async function CampaignsPage() {
@@ -13,10 +14,17 @@ export default async function CampaignsPage() {
     redirect("/unauthorized");
   }
 
-  const [campaigns, categories] = await Promise.all([
+  const [campaigns, categories, outreachStats] = await Promise.all([
     getCampaigns(),
     prisma.leadCategory.findMany({ orderBy: { name: "asc" } }),
+    getDailyOutreachStats(),
   ]);
 
-  return <CampaignsClient campaigns={campaigns} categories={categories} />;
+  return (
+    <CampaignsClient
+      campaigns={campaigns}
+      categories={categories}
+      outreachStats={outreachStats}
+    />
+  );
 }

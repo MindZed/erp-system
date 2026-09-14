@@ -13,9 +13,14 @@ import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
 export default function CampaignsClient({
   campaigns,
   categories,
+  outreachStats,
 }: {
   campaigns: any[];
   categories: any[];
+  outreachStats?: {
+    whatsapp: { count: number; limit: number; remaining: number };
+    email: { count: number; limit: number; remaining: number };
+  };
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -118,7 +123,7 @@ export default function CampaignsClient({
             Outreach Campaigns
           </h1>
           <p className="text-white/40 text-sm mt-1">
-            Automated Cold Email (Gmail SMTP) & WhatsApp sequences with safety limits.
+            Cold Outreach Sequences (Resend Email API & WhatsApp) with daily safety limits (≤ 20/day).
           </p>
         </div>
 
@@ -160,20 +165,32 @@ export default function CampaignsClient({
             </span>
           </div>
           <p className="text-2xl font-mono text-white mt-1">
-            0 <span className="text-white/40 text-base">/ 15 msgs/day</span>
+            {outreachStats?.whatsapp?.count ?? 0}{" "}
+            <span className="text-white/40 text-base">
+              / {outreachStats?.whatsapp?.limit ?? 20} msgs/day
+            </span>
           </p>
-          <span className="text-white/30 text-xs mt-1 block">Protects your WhatsApp account</span>
+          <span className="text-white/30 text-xs mt-1 block">
+            {outreachStats?.whatsapp?.remaining ?? 20} slots remaining today
+          </span>
         </div>
 
         <div className="bg-white/5 border border-white/10 rounded-2xl p-5">
           <div className="flex items-center justify-between">
-            <span className="text-white/40 text-[10px] font-black uppercase tracking-wider">Gmail SMTP</span>
-            <span className="text-[10px] font-bold text-red-400 bg-red-500/10 px-2 py-0.5 rounded-full border border-red-500/20">
-              Connected
+            <span className="text-white/40 text-[10px] font-black uppercase tracking-wider">Resend Email API</span>
+            <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/20">
+              Active
             </span>
           </div>
-          <p className="text-base font-bold text-white mt-2 truncate">hello@mindzed.tech</p>
-          <span className="text-white/30 text-xs mt-1 block">Cold email delivery channel</span>
+          <p className="text-2xl font-mono text-white mt-1">
+            {outreachStats?.email?.count ?? 0}{" "}
+            <span className="text-white/40 text-base">
+              / {outreachStats?.email?.limit ?? 20} emails/day
+            </span>
+          </p>
+          <span className="text-white/30 text-xs mt-1 block">
+            {outreachStats?.email?.remaining ?? 20} slots remaining today
+          </span>
         </div>
       </div>
 
@@ -266,7 +283,7 @@ export default function CampaignsClient({
           </div>
           <h3 className="text-white font-bold text-lg mb-1">No Outreach Campaigns Yet</h3>
           <p className="text-white/40 text-sm mb-6">
-            Create automated outreach campaigns to send cold emails from your Gmail and WhatsApp messages directly to enrolled leads.
+            Create automated outreach campaigns to send cold emails via Resend and WhatsApp messages directly to enrolled leads with safe daily limits (≤ 20/day).
           </p>
           <button
             type="button"
@@ -338,9 +355,9 @@ export default function CampaignsClient({
                     value={type}
                     onChange={(val: any) => setType((typeof val === "string" ? val : val?.target?.value) as CampaignType)}
                     options={[
-                      { value: CampaignType.MULTI_CHANNEL, label: "Multi-Channel (Email + WhatsApp)" },
-                      { value: CampaignType.EMAIL, label: "Email Only (Gmail SMTP)" },
-                      { value: CampaignType.WHATSAPP, label: "WhatsApp Only (Max 15/day)" },
+                      { value: CampaignType.MULTI_CHANNEL, label: "Multi-Channel (Resend Email + WhatsApp)" },
+                      { value: CampaignType.EMAIL, label: "Email Only (Resend API - Max 20/day)" },
+                      { value: CampaignType.WHATSAPP, label: "WhatsApp Only (Baileys - Max 20/day)" },
                     ]}
                   />
                 </div>
