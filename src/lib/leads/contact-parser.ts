@@ -246,3 +246,5 @@ export function getLeadTargetContacts(lead: {
     alternatePhones: parsedPhones.mobileNumbers.slice(1),
   };
 }
+
+export { cleanInboundEmailBody } from "./email-cleaner";

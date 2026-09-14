@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher";
-import { extractEmailAddresses } from "@/lib/leads/contact-parser";
+import { extractEmailAddresses, cleanInboundEmailBody } from "@/lib/leads/contact-parser";
 
 /**
  * Resend & Cloudflare Inbound Email Webhook
@@ -17,6 +17,7 @@ export async function POST(req: NextRequest) {
     const rawTo = emailData.to || "";
     const subject = emailData.subject || "No Subject";
     const textContent = emailData.text || emailData.html || "";
+    const cleanBody = cleanInboundEmailBody(textContent) || textContent;
 
     // Extract pure email address using smart parser
     const parsedFrom = extractEmailAddresses(rawFrom);
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
         sender: rawFrom,
         recipient: typeof rawTo === "string" ? rawTo : JSON.stringify(rawTo),
         subject,
-        body: textContent,
+        body: cleanBody,
         status: "RECEIVED",
         metadata: JSON.stringify({
           webhookPayload: emailData,
@@ -72,7 +73,7 @@ export async function POST(req: NextRequest) {
         leadId: lead.id,
         type: "EMAIL_REPLIED",
         title: `Inbound Email: "${subject}"`,
-        description: textContent.length > 200 ? textContent.substring(0, 200) + "..." : textContent,
+        description: cleanBody.length > 200 ? cleanBody.substring(0, 200) + "..." : cleanBody,
         metadata: JSON.stringify({ messageId: leadMessage.id }),
         scoreImpact: 20,
       },
@@ -106,7 +107,7 @@ export async function POST(req: NextRequest) {
       await pusherServer.trigger("leads-global", "lead-updated", {
         leadId: lead.id,
         channel: "EMAIL",
-        snippet: subject,
+        snippet: cleanBody ? (cleanBody.length > 60 ? cleanBody.slice(0, 60) + "..." : cleanBody) : subject,
       });
     } catch (pushErr) {
       console.warn("[Resend-Webhook] Pusher trigger failed:", pushErr);

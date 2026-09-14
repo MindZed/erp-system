@@ -6,8 +6,7 @@ import { UserRole } from "@prisma/client";
 import { pusherServer } from "@/lib/pusher";
 import { sendLeadOutreachEmail } from "@/lib/mail";
 import { getWhatsAppSocket } from "@/lib/whatsapp/wa-client";
-import { normalizePhoneNumber } from "@/lib/whatsapp/lead-chat-router";
-import { getLeadTargetContacts } from "@/lib/leads/contact-parser";
+import { getLeadTargetContacts, cleanInboundEmailBody } from "@/lib/leads/contact-parser";
 import { revalidatePath } from "next/cache";
 
 const DAILY_HARD_CAP = 20;
@@ -344,6 +343,8 @@ export async function logInboundEmailReply(
   const lead = await prisma.lead.findUnique({ where: { id: leadId } });
   if (!lead) throw new Error("Lead not found");
 
+  const cleanBody = cleanInboundEmailBody(body.trim()) || body.trim();
+
   const leadMessage = await prisma.leadMessage.create({
     data: {
       leadId: lead.id,
@@ -352,7 +353,7 @@ export async function logInboundEmailReply(
       sender: senderEmail.trim(),
       recipient: "hello@mindzed.tech",
       subject: subject.trim(),
-      body: body.trim(),
+      body: cleanBody,
       status: "RECEIVED",
       metadata: JSON.stringify({ loggedByUserId: user.id, loggedManually: true }),
     },
@@ -364,7 +365,7 @@ export async function logInboundEmailReply(
         leadId: lead.id,
         type: "EMAIL_REPLIED",
         title: `Email Reply Received: "${subject}"`,
-        description: body.length > 150 ? body.substring(0, 150) + "..." : body,
+        description: cleanBody.length > 150 ? cleanBody.substring(0, 150) + "..." : cleanBody,
         performedById: user.id,
         scoreImpact: 20,
       },

@@ -9,7 +9,7 @@ import {
   sendLeadEmailMessage,
   logInboundEmailReply,
 } from "@/actions/leads/outreach.actions";
-import { getLeadTargetContacts } from "@/lib/leads/contact-parser";
+import { getLeadTargetContacts, cleanInboundEmailBody } from "@/lib/leads/contact-parser";
 
 interface Message {
   id: string;
@@ -414,7 +414,7 @@ export default function LeadConversationCenter({
                       </span>
                     </div>
                     <p className="text-white/80 text-xs whitespace-pre-wrap leading-relaxed mt-2">
-                      {msg.body}
+                      {cleanInboundEmailBody(msg.body)}
                     </p>
                   </div>
                 );
