@@ -65,15 +65,40 @@ export async function resolveSenderIdentity(
   }
 
   // Tier 4: Query Database Lead matching
-  // First attempt: Match by exact whatsappLid
-  let matchedLead = isLid
-    ? await prisma.lead.findUnique({
-        where: { whatsappLid: remoteJid },
-        include: { category: true },
-      })
-    : null;
+  let matchedLead: any = null;
 
-  // Second attempt: Match by phone number if we resolved one
+  // 1. Prioritize active outbound conversation:
+  // If an outbound WhatsApp message was sent to this phone or LID, route reply directly to that active lead!
+  if (candidatePhone || isLid) {
+    const last10 = candidatePhone ? candidatePhone.slice(-10) : "";
+    const recentOutbound = await prisma.leadMessage.findFirst({
+      where: {
+        channel: "WHATSAPP",
+        direction: "OUTBOUND",
+        OR: [
+          ...(last10 ? [{ recipient: { contains: last10 } }] : []),
+          { recipient: remoteJid },
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+      include: { lead: { include: { category: true } } },
+    });
+
+    if (recentOutbound?.lead) {
+      matchedLead = recentOutbound.lead;
+      console.log(`[WA-Router] Matched active conversation from recent outbound to Lead: ${matchedLead.firstName} (${matchedLead.id})`);
+    }
+  }
+
+  // 2. Match by exact whatsappLid if not found via recent outbound
+  if (!matchedLead && isLid) {
+    matchedLead = await prisma.lead.findUnique({
+      where: { whatsappLid: remoteJid },
+      include: { category: true },
+    });
+  }
+
+  // 3. Match by phone number, ordered by most recently updated
   if (!matchedLead && candidatePhone) {
     const last10 = candidatePhone.slice(-10);
     matchedLead = await prisma.lead.findFirst({
@@ -86,16 +111,23 @@ export async function resolveSenderIdentity(
           { customFields: { contains: last10 } },
         ],
       },
+      orderBy: { updatedAt: "desc" },
       include: { category: true },
     });
   }
 
-  // If lead is found and we have an LID but lead has no whatsappLid stored, link it!
+  // 4. Update/transfer whatsappLid to the active lead
   if (matchedLead && isLid && matchedLead.whatsappLid !== remoteJid) {
     try {
+      // Clear this whatsappLid from any other lead first to satisfy unique constraint
+      await prisma.lead.updateMany({
+        where: { whatsappLid: remoteJid, NOT: { id: matchedLead.id } },
+        data: { whatsappLid: null },
+      });
+
       matchedLead = await prisma.lead.update({
         where: { id: matchedLead.id },
-        data: { whatsappLid: remoteJid },
+        data: { whatsappLid: remoteJid, updatedAt: new Date() },
         include: { category: true },
       });
       console.log(`[WA-Router] Successfully linked whatsappLid ${remoteJid} to Lead ${matchedLead.firstName} (${matchedLead.id})`);

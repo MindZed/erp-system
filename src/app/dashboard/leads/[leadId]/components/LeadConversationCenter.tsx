@@ -78,7 +78,9 @@ export default function LeadConversationCenter({
         if (prev.some((m) => m.id === newMessage.id)) return prev;
         return [...prev, newMessage];
       });
-      toast.success(`New ${newMessage.channel.toLowerCase()} message received!`);
+      if (newMessage.direction === "INBOUND") {
+        toast.success(`New ${newMessage.channel.toLowerCase()} reply received!`);
+      }
     });
 
     return () => {
@@ -102,7 +104,10 @@ export default function LeadConversationCenter({
       setWaInput("");
       toast.success("WhatsApp message dispatched!");
       if (res?.message) {
-        setMessages((prev) => [...prev, res.message as any]);
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === res.message.id)) return prev;
+          return [...prev, res.message as any];
+        });
       }
     } catch (err: any) {
       toast.error(err.message || "Failed to send WhatsApp message");
@@ -124,7 +129,10 @@ export default function LeadConversationCenter({
       const res = await sendLeadEmailMessage(lead.id, emailSubject.trim(), emailBody.trim());
       toast.success("Email dispatched via Resend!");
       if (res?.message) {
-        setMessages((prev) => [...prev, res.message as any]);
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === res.message.id)) return prev;
+          return [...prev, res.message as any];
+        });
       }
     } catch (err: any) {
       toast.error(err.message || "Failed to send email");
@@ -154,7 +162,10 @@ export default function LeadConversationCenter({
       setLogSubject("");
       setLogBody("");
       if (res?.message) {
-        setMessages((prev) => [...prev, res.message as any]);
+        setMessages((prev) => {
+          if (prev.some((m) => m.id === res.message.id)) return prev;
+          return [...prev, res.message as any];
+        });
       }
     } catch (err: any) {
       toast.error(err.message || "Failed to log inbound email");
