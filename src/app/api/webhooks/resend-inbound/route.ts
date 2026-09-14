@@ -1,26 +1,29 @@
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { pusherServer } from "@/lib/pusher";
+import { extractEmailAddresses } from "@/lib/leads/contact-parser";
 
 /**
- * Resend Inbound Email Webhook
+ * Resend & Cloudflare Inbound Email Webhook
  * Receives incoming email replies and routes them directly to the corresponding CRM Lead.
  */
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
-    // Resend inbound webhook format
-    // Can be an event object or direct payload: { type: 'email.received', data: { from, to, subject, text, html } }
+    // Resend & Cloudflare inbound webhook format
     const emailData = body?.data || body;
     const rawFrom = emailData.from || "";
     const rawTo = emailData.to || "";
     const subject = emailData.subject || "No Subject";
     const textContent = emailData.text || emailData.html || "";
 
-    // Extract pure email address: e.g. "John Doe <john@ngo.org>" -> "john@ngo.org"
-    const emailMatch = rawFrom.match(/<([^>]+)>/) || [null, rawFrom.trim()];
-    const senderEmail = (emailMatch[1] || rawFrom).trim().toLowerCase();
+    // Extract pure email address using smart parser
+    const parsedFrom = extractEmailAddresses(rawFrom);
+    const senderEmail = (
+      parsedFrom.primary ||
+      rawFrom.replace(/[<>"]/g, "").trim()
+    ).toLowerCase();
 
     if (!senderEmail) {
       return NextResponse.json({ message: "No sender email detected" }, { status: 400 });
@@ -37,11 +40,12 @@ export async function POST(req: NextRequest) {
           { customFields: { contains: senderEmail, mode: "insensitive" } },
         ],
       },
+      orderBy: { updatedAt: "desc" },
     });
 
     if (!lead) {
-      console.log(`[Resend-Webhook] No matching lead found for email ${senderEmail}`);
-      return NextResponse.json({ message: "No matching lead found" }, { status: 200 });
+      console.log(`[Resend-Webhook] No matching lead found for sender "${senderEmail}" (raw: "${rawFrom}")`);
+      return NextResponse.json({ message: `No matching lead found for ${senderEmail}` }, { status: 200 });
     }
 
     // 1. Create LeadMessage
