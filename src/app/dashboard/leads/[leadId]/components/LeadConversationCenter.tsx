@@ -291,7 +291,7 @@ export default function LeadConversationCenter({
                           {msg.sender}
                         </p>
                       )}
-                      <p className="text-sm whitespace-pre-wrap leading-relaxed">{msg.body}</p>
+                      <p className="text-sm whitespace-pre-wrap leading-relaxed font-sora">{msg.body}</p>
                       <div className="flex items-center justify-end gap-1 mt-1 text-[10px] text-white/50 font-mono">
                         <span>{new Date(msg.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
                         {isOutbound && <span className="text-emerald-300 font-bold">✓✓</span>}
@@ -320,7 +320,7 @@ export default function LeadConversationCenter({
                 }
               }}
               placeholder={`Message ${lead.firstName} on WhatsApp... (Press Enter to send)`}
-              className="flex-1 bg-[#2a3942] border border-transparent focus:border-emerald-500/50 rounded-xl px-4 py-3 text-white text-sm placeholder-white/40 focus:outline-none resize-none max-h-32"
+              className="flex-1 bg-[#2a3942] border border-transparent focus:border-emerald-500/50 rounded-xl px-4 py-3 text-white text-sm placeholder-white/40 focus:outline-none resize-none max-h-32 font-sora"
             />
             <button
               type="submit"
@@ -413,7 +413,7 @@ export default function LeadConversationCenter({
                         {new Date(msg.createdAt).toLocaleString([], { dateStyle: "short", timeStyle: "short" })}
                       </span>
                     </div>
-                    <p className="text-white/80 text-xs whitespace-pre-wrap leading-relaxed mt-2">
+                    <p className="text-white/90 text-sm whitespace-pre-wrap leading-relaxed mt-2 font-sora">
                       {cleanInboundEmailBody(msg.body)}
                     </p>
                   </div>
@@ -444,14 +444,14 @@ export default function LeadConversationCenter({
                   value={emailSubject}
                   onChange={(e) => setEmailSubject(e.target.value)}
                   placeholder="Subject Line"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-xs focus:outline-none focus:border-blue-500/50"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500/50 font-sora"
                 />
                 <textarea
                   rows={4}
                   value={emailBody}
                   onChange={(e) => setEmailBody(e.target.value)}
                   placeholder="Write your email outreach message..."
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-xs focus:outline-none focus:border-blue-500/50 resize-y"
+                  className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-blue-500/50 resize-y font-sora leading-relaxed"
                 />
                 <div className="flex items-center justify-between pt-2">
                   <span className="text-[11px] text-white/30">
@@ -510,19 +510,20 @@ export default function LeadConversationCenter({
                     type="email"
                     value={logSenderEmail}
                     onChange={(e) => setLogSenderEmail(e.target.value)}
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-xs"
+                    placeholder="client@company.com"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-white text-xs font-sora focus:outline-none focus:border-blue-500/50"
                   />
                 </div>
                 <div>
                   <label className="text-[10px] font-bold text-white/40 uppercase block mb-1">
-                    Subject Line
+                    Subject
                   </label>
                   <input
                     type="text"
                     value={logSubject}
                     onChange={(e) => setLogSubject(e.target.value)}
-                    placeholder="Re: MindZed Partnership"
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-xs"
+                    placeholder="Re: Proposal discussion"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2 text-white text-xs font-sora focus:outline-none focus:border-blue-500/50"
                   />
                 </div>
                 <div>
@@ -534,7 +535,7 @@ export default function LeadConversationCenter({
                     value={logBody}
                     onChange={(e) => setLogBody(e.target.value)}
                     placeholder="Paste the reply received from the client..."
-                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-xs"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-3.5 py-2.5 text-white text-xs font-sora leading-relaxed focus:outline-none focus:border-blue-500/50 resize-y"
                   />
                 </div>
               </div>

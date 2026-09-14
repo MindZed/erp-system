@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import AuthProvider from "./components/AuthProvider";
 import localFont from "next/font/local";
+import { Sora } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { NavigationProgressBarProvider } from "./components/ui/NavigationProgressBar";
 
@@ -11,6 +12,13 @@ const clashDisplay = localFont({
   src: "../fonts/ClashDisplay-Variable.ttf",
   variable: "--font-clash-display",
   weight: "200 300 400 500 600 700 800",
+});
+
+const sora = Sora({
+  subsets: ["latin"],
+  variable: "--font-sora",
+  display: "swap",
+  weight: ["300", "400", "500", "600", "700"],
 });
 
 export const metadata = {
@@ -29,7 +37,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark" data-theme="dark">
-      <body className={clashDisplay.className}>
+      <body className={`${clashDisplay.className} ${sora.variable} ${clashDisplay.variable}`}>
         <AuthProvider>
           <NavigationProgressBarProvider>
             <div className="min-h-screen">{children}</div>

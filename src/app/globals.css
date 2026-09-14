@@ -22,6 +22,7 @@
 
   /* Custom fonts */
   --font-clash-display: var(--font-clash-display), sans-serif;
+  --font-sora: var(--font-sora), sans-serif;
 
   /* Custom Colors */
   --color-primaryRed: #b33030;
@@ -36,7 +37,15 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: clash-display, sans-serif;
+  font-family: var(--font-clash-display), sans-serif;
+}
+
+.font-sora {
+  font-family: var(--font-sora), sans-serif;
+}
+
+.font-clash {
+  font-family: var(--font-clash-display), sans-serif;
 }
 
 
