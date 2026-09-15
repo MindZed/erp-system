@@ -98,8 +98,8 @@ function normalizeHeaderName(header: string): string {
   if (/^(city|location)$/.test(clean)) return "city";
   if (/^(state|province)$/.test(clean)) return "state";
   if (/^(category|vertical|industry|leadcategory|sector)$/.test(clean)) return "category";
-  if (/^(emailcontent|customemail|emailbody|messageemail|emailmsg)$/.test(clean)) return "emailContent";
-  if (/^(whatsappmessage|customwhatsapp|wamessage|wamsg|whatsappmsg|textmessage)$/.test(clean)) return "whatsappMessage";
+  if (/^(emailcontent|customemail|emailbody|messageemail|emailmsg|customoutreachemail|outreachemail|emailoutreach|proposalemail|emailproposal)$/.test(clean)) return "emailContent";
+  if (/^(whatsappmessage|customwhatsapp|wamessage|wamsg|whatsappmsg|textmessage|customwhatsappoutreachmessage|customwhatsappoutreach|whatsappoutreach|waoutreach|proposalwhatsapp|whatsappproposal)$/.test(clean)) return "whatsappMessage";
 
   return header; // Preserve raw header name for customFields
 }

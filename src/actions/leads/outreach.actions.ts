@@ -111,7 +111,20 @@ export async function sendLeadWhatsAppMessage(leadId: string, customText?: strin
     throw new Error("Lead does not have a phone number or WhatsApp ID.");
   }
 
-  const messageText = customText?.trim() || lead.whatsappMessage?.trim();
+  let messageText = customText?.trim() || lead.whatsappMessage?.trim();
+  if (!messageText && lead.customFields) {
+    try {
+      const cf = JSON.parse(lead.customFields);
+      messageText = (
+        cf["Custom WhatsApp Outreach Message"] ||
+        cf["Custom WhatsApp"] ||
+        cf["WhatsApp Message"] ||
+        cf["whatsappMessage"] ||
+        ""
+      ).trim();
+    } catch {}
+  }
+
   if (!messageText) {
     throw new Error("No WhatsApp message body provided for this lead.");
   }
@@ -240,11 +253,38 @@ export async function sendLeadEmailMessage(
     throw new Error("Lead does not have a valid email address configured.");
   }
 
-  const subject = customSubject?.trim() || `MindZed Technologies - Opportunity for ${lead.companyName || lead.firstName}`;
-  const body = customBody?.trim() || lead.emailContent?.trim();
+  let rawBody = customBody?.trim() || lead.emailContent?.trim();
+  if (!rawBody && lead.customFields) {
+    try {
+      const cf = JSON.parse(lead.customFields);
+      rawBody = (
+        cf["Custom Outreach Email"] ||
+        cf["Custom Email"] ||
+        cf["Email Content"] ||
+        cf["emailContent"] ||
+        ""
+      ).trim();
+    } catch {}
+  }
 
-  if (!body) {
+  if (!rawBody) {
     throw new Error("Email body content is required.");
+  }
+
+  let subject = customSubject?.trim();
+  let body = rawBody;
+
+  // If body starts with "Subject: ...", extract the subject line cleanly
+  if (body.startsWith("Subject:")) {
+    const parts = body.split(/\r?\n\r?\n/);
+    if (!subject) {
+      subject = parts[0].replace(/^Subject:\s*/i, "").trim();
+    }
+    body = parts.slice(1).join("\n\n").trim();
+  }
+
+  if (!subject) {
+    subject = `MindZed Technologies - Opportunity for ${lead.companyName || lead.firstName}`;
   }
 
   console.log(
@@ -406,7 +446,11 @@ export async function logInboundEmailReply(
  */
 export async function sendBulkOutbound(
   leadIds: string[],
-  channel: "WHATSAPP" | "EMAIL"
+  channel: "WHATSAPP" | "EMAIL",
+  templateOverride?: {
+    subject?: string;
+    body?: string;
+  }
 ): Promise<{ sentCount: number; failedCount: number; errors: string[] }> {
   await checkManagerAuth();
 
@@ -441,14 +485,34 @@ export async function sendBulkOutbound(
   for (let i = 0; i < leadIds.length; i++) {
     const leadId = leadIds[i];
     try {
+      let customText: string | undefined;
+      let customSubject: string | undefined;
+
+      if (templateOverride?.body?.trim()) {
+        const lead = await prisma.lead.findUnique({ where: { id: leadId } });
+        if (lead) {
+          customText = templateOverride.body
+            .replace(/\{firstName\}/gi, lead.firstName || "")
+            .replace(/\{lastName\}/gi, lead.lastName || "")
+            .replace(/\{name\}/gi, `${lead.firstName} ${lead.lastName || ""}`.trim())
+            .replace(/\{companyName\}/gi, lead.companyName || "your organization");
+
+          if (templateOverride.subject?.trim()) {
+            customSubject = templateOverride.subject
+              .replace(/\{firstName\}/gi, lead.firstName || "")
+              .replace(/\{companyName\}/gi, lead.companyName || "your organization");
+          }
+        }
+      }
+
       if (channel === "WHATSAPP") {
-        await sendLeadWhatsAppMessage(leadId);
+        await sendLeadWhatsAppMessage(leadId, customText);
         // Add 1.5s delay between WhatsApp sends to prevent anti-spam account locks
         if (i < leadIds.length - 1) {
           await new Promise((r) => setTimeout(r, 1500));
         }
       } else {
-        await sendLeadEmailMessage(leadId);
+        await sendLeadEmailMessage(leadId, customSubject, customText);
         if (i < leadIds.length - 1) {
           await new Promise((r) => setTimeout(r, 500));
         }
