@@ -18,7 +18,8 @@ import {
   RiSparklingFill,
   MaterialSymbolsPersonOutline,
   RiUserSearchLine,
-  RiMailSendLine
+  RiMailSendLine,
+  RiRadarLine
 } from "./Svgs/svgs";
 
 interface SidebarProps {
@@ -31,6 +32,12 @@ const sidebarItems = [
     href: "/dashboard",
     requiredRole: null,
     icon: <MaterialSymbolsDashboard2Rounded className="h-5 mr-3" />,
+  },
+  {
+    name: "Field Recon",
+    href: "/dashboard/recon",
+    requiredRole: UserRole.EMPLOYEE,
+    icon: <RiRadarLine className="h-5 mr-3 text-emerald-400" />,
   },
   {
     name: "User Management",

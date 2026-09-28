@@ -399,3 +399,12 @@ export function RiMailSendLine(props: React.SVGProps<SVGSVGElement>) {
     <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}><path fill="currentColor" d="M21 3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm-1 2H4v14h16zm-7.696 6.786l-2.072 2.071l-5.69-5.69l1.415-1.414l4.275 4.275l7.071-7.071l1.414 1.414zm-9.011 2.335h5v2h-5zm0 3.5h7v2h-7z"></path></svg>
   )
 }
+
+export function RiRadarLine(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+      <path fill="currentColor" d="M12 2c5.523 0 10 4.477 10 10s-4.477 10-10 10S2 17.523 2 12S6.477 2 12 2m0 2a8 8 0 0 0-8 8a7.96 7.96 0 0 0 2.215 5.576l1.424-1.424A5.96 5.96 0 0 1 6 12a6 6 0 0 1 6-6a5.96 5.96 0 0 1 4.152 1.639l1.424-1.424A7.96 7.96 0 0 0 12 4m0 4a4 4 0 0 0-4 4c0 .825.25 1.591.68 2.227l1.458-1.458A1.99 1.99 0 0 1 10 12a2 2 0 1 1 2 2c-.28 0-.54-.058-.769-.138l-1.458 1.458A3.99 3.99 0 0 0 12 16a4 4 0 0 0 0-8"></path>
+    </svg>
+  );
+}
+

@@ -66,7 +66,12 @@ model User {
   leadActivities     LeadActivity[]    @relation("LeadActivities")
   createdCampaigns   Campaign[]        @relation("CreatedCampaigns")
   createdTemplates   MessageTemplate[] @relation("CreatedTemplates")
+
+  // Field Recon Relations
+  conductedRecons        FieldRecon[]    @relation("ConductedRecons")
+  createdReconTemplates  ReconTemplate[] @relation("CreatedReconTemplates")
 }
+
 
 enum UserRole {
   ADMIN
@@ -875,6 +880,7 @@ model Lead {
   activities      LeadActivity[]
   campaignLeads   CampaignLead[]
   messages        LeadMessage[]
+  fieldRecon      FieldRecon?
   
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -1038,4 +1044,91 @@ model DailyOutreachCounter {
   
   @@unique([date, channel])
   @@map("DailyOutreachCounter")
-}
+}
+
+// ==========================================
+// FIELD RECON & DYNAMIC SURVEY ENGINE
+// ==========================================
+
+model ReconTemplate {
+  id          String       @id @default(cuid())
+  title       String
+  slug        String       @unique
+  industry    String       @default("CAFE_RESTAURANT")
+  description String?      @db.Text
+  rawMarkdown String       @db.Text
+  parsedJson  String       @db.Text
+  isDefault   Boolean      @default(false)
+  isActive    Boolean      @default(true)
+  
+  createdById String?
+  createdBy   User?        @relation("CreatedReconTemplates", fields: [createdById], references: [id], onDelete: SetNull)
+  
+  recons      FieldRecon[]
+  
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@map("ReconTemplate")
+}
+
+model FieldRecon {
+  id                   String         @id @default(cuid())
+  
+  // Template link
+  templateId           String?
+  template             ReconTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  
+  // Business Info
+  businessName         String
+  businessArea         String?
+  cluster              String?
+  address              String?        @db.Text
+  managerName          String?
+  contactPhone         String?
+  contactWhatsapp      String?
+  contactEmail         String?
+  industry             String         @default("CAFE_RESTAURANT")
+  
+  // Location & Photos
+  latitude             Float?
+  longitude            Float?
+  storefrontPhoto      String?
+  
+  // Scoring & Metrics
+  status               String         @default("SUBMITTED") // DRAFT, SUBMITTED, CONTACTED, DEMO_SCHEDULED, WON, LOST
+  techReadinessScore   Int            @default(0)
+  revenueLeakScore     Int            @default(0)
+  overallOpportunity   Int            @default(0)
+  estimatedMonthlyLeak Float          @default(0)
+  primaryHook          String?
+  recommendedServices  String[]
+  
+  // JSON Data Engine (stores original .md snapshot + full parsed response tree)
+  rawMarkdown          String?        @db.Text
+  surveyJson           String         @db.Text
+  
+  // Notes & Follow up
+  managerWishlist      String?        @db.Text
+  surveyorNotes        String?        @db.Text
+  followUpDate         DateTime?      @db.Date
+  
+  // CRM Link
+  leadId               String?        @unique
+  lead                 Lead?          @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  
+  // Field Agent Assignment
+  conductedById        String
+  conductedBy          User           @relation("ConductedRecons", fields: [conductedById], references: [id])
+  
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  
+  @@index([conductedById])
+  @@index([cluster])
+  @@index([industry])
+  @@index([status])
+  @@index([createdAt])
+  @@map("FieldRecon")
+}
+

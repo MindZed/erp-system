@@ -1,0 +1,627 @@
+// src/app/dashboard/recon/components/ReconSurveyForm.tsx
+"use client";
+
+import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { ParsedSurveyTemplate, SurveyQuestion } from "@/lib/recon/types";
+import { calculateReconScores } from "@/lib/recon/scoring-engine";
+import { submitFieldRecon, generateWhatsAppScorecard } from "@/actions/recon/recon.actions";
+import toast from "react-hot-toast";
+
+interface ReconSurveyFormProps {
+  initialTemplate: ParsedSurveyTemplate;
+  templateId?: string;
+  allTemplates?: any[];
+  onOpenImportModal?: () => void;
+}
+
+const KOLKATA_CLUSTERS = [
+  "Park Street & Ripon St",
+  "Park Circus 7-Point",
+  "Camac Street & Theater Rd",
+  "Salt Lake Sector 5",
+  "New Town Action Area 1",
+  "Southern Avenue & Golpark",
+  "Hindustan Park & Gariahat",
+  "Rajarhat & Chinar Park",
+  "Other Kolkata Cluster",
+];
+
+export default function ReconSurveyForm({
+  initialTemplate,
+  templateId,
+  allTemplates = [],
+  onOpenImportModal,
+}: ReconSurveyFormProps) {
+  const router = useRouter();
+
+  // Mode state: Express (6 core high-impact questions) vs Deep (full audit)
+  const [auditMode, setAuditMode] = useState<"EXPRESS" | "DEEP">("DEEP");
+
+  // Basic Business Info (Card 0)
+  const [businessName, setBusinessName] = useState("");
+  const [cluster, setCluster] = useState(KOLKATA_CLUSTERS[0]);
+  const [businessArea, setBusinessArea] = useState("");
+  const [managerName, setManagerName] = useState("");
+  const [contactWhatsapp, setContactWhatsapp] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
+  const [latitude, setLatitude] = useState<number | undefined>();
+  const [longitude, setLongitude] = useState<number | undefined>();
+  const [isCapturingGeo, setIsCapturingGeo] = useState(false);
+  const [storefrontPhoto, setStorefrontPhoto] = useState<string | undefined>();
+
+  // Survey Answers state: questionId -> value
+  const [answers, setAnswers] = useState<Record<string, any>>({
+    deliverySplit: 75, // Default 75% aggregator split
+  });
+
+  // Internal Qualification & Wishlist (Card Final)
+  const [managerWishlist, setManagerWishlist] = useState("");
+  const [surveyorNotes, setSurveyorNotes] = useState("");
+  const [followUpDate, setFollowUpDate] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Active Swipe Card Index
+  const [currentCardIndex, setCurrentCardIndex] = useState(0);
+
+  // 1. Dynamic Section Filtering based on Audit Mode
+  const activeSections = useMemo(() => {
+    return initialTemplate.sections.map((section) => {
+      if (auditMode === "EXPRESS") {
+        return {
+          ...section,
+          questions: section.questions.filter((q) => q.isExpress || q.order <= 6),
+        };
+      }
+      return section;
+    }).filter((section) => section.questions.length > 0);
+  }, [initialTemplate, auditMode]);
+
+  // Total cards = Card 0 (Business Info) + Section Cards (1..N) + Card Final (Review & Dispatch)
+  const totalCards = 1 + activeSections.length + 1;
+
+  // 2. Real-time Calculation Engine
+  const calculation = useMemo(() => {
+    return calculateReconScores(answers, initialTemplate);
+  }, [answers, initialTemplate]);
+
+  // Handle Answer Changes
+  const handleAnswerSelect = (questionId: string, optionLabel: string) => {
+    setAnswers((prev) => ({
+      ...prev,
+      [questionId]: optionLabel,
+    }));
+  };
+
+  const handlePercentageChange = (value: number) => {
+    setAnswers((prev) => ({
+      ...prev,
+      deliverySplit: value,
+      "q-8": value, // Synced to delivery split question
+    }));
+  };
+
+  // 1-Tap Geolocation Capture
+  const handleCaptureGPS = () => {
+    if (!navigator.geolocation) {
+      toast.error("Geolocation not supported on this device");
+      return;
+    }
+
+    setIsCapturingGeo(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLatitude(pos.coords.latitude);
+        setLongitude(pos.coords.longitude);
+        setIsCapturingGeo(false);
+        toast.success(`GPS coordinates captured! (${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)})`);
+      },
+      (err) => {
+        setIsCapturingGeo(false);
+        toast.error(`GPS Error: ${err.message}`);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
+  // Navigation handlers
+  const handleNext = () => {
+    if (currentCardIndex === 0 && !businessName.trim()) {
+      toast.error("Please enter the Café / Business Name to continue.");
+      return;
+    }
+    if (currentCardIndex < totalCards - 1) {
+      setCurrentCardIndex((prev) => prev + 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const handlePrev = () => {
+    if (currentCardIndex > 0) {
+      setCurrentCardIndex((prev) => prev - 1);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  // Final Submission Handler
+  const handleSubmitAudit = async () => {
+    if (!businessName.trim()) {
+      toast.error("Café Name is required");
+      setCurrentCardIndex(0);
+      return;
+    }
+
+    if (!contactWhatsapp.trim()) {
+      toast.error("Please provide Manager's Contact / WhatsApp number for scorecard dispatch");
+      setCurrentCardIndex(0);
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+
+      const res = await submitFieldRecon({
+        templateId,
+        businessName: businessName.trim(),
+        businessArea: businessArea.trim(),
+        cluster,
+        managerName: managerName.trim(),
+        contactPhone: contactWhatsapp.trim(),
+        contactWhatsapp: contactWhatsapp.trim(),
+        contactEmail: contactEmail.trim(),
+        industry: "CAFE_RESTAURANT",
+        latitude,
+        longitude,
+        storefrontPhoto,
+        auditMode,
+        answers,
+        managerWishlist,
+        surveyorNotes,
+        followUpDate: followUpDate || undefined,
+      });
+
+      if (res.success && res.reconId) {
+        toast.success("Audit saved & Lead created in CRM!");
+
+        // Generate WhatsApp link and auto-open
+        try {
+          const waData = await generateWhatsAppScorecard(res.reconId);
+          window.open(waData.whatsappUrl, "_blank");
+        } catch (e) {
+          console.warn("Could not generate WA URL automatically:", e);
+        }
+
+        router.push(`/dashboard/recon/${res.reconId}`);
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to submit audit");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="w-full max-w-xl mx-auto px-4 pb-28 pt-2">
+      {/* 1. TOP HEADER & MODE CONTROLS */}
+      <div className="flex flex-col gap-3 mb-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <span className="text-[10px] font-black uppercase tracking-widest text-red-500 bg-red-500/10 px-2.5 py-0.5 rounded-full border border-red-500/20">
+              Field Recon v1.0
+            </span>
+            <h1 className="text-xl font-black text-white uppercase tracking-tight mt-1">
+              {initialTemplate.title || "Café Audit"}
+            </h1>
+          </div>
+
+          {/* Mode Switcher */}
+          <div className="flex rounded-xl bg-black/50 p-1 border border-white/10">
+            <button
+              type="button"
+              onClick={() => setAuditMode("EXPRESS")}
+              className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
+                auditMode === "EXPRESS"
+                  ? "bg-red-500 text-white shadow-md shadow-red-500/30"
+                  : "text-white/40 hover:text-white"
+              }`}
+            >
+              ⚡ Express (90s)
+            </button>
+            <button
+              type="button"
+              onClick={() => setAuditMode("DEEP")}
+              className={`px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-wider transition-all ${
+                auditMode === "DEEP"
+                  ? "bg-red-500 text-white shadow-md shadow-red-500/30"
+                  : "text-white/40 hover:text-white"
+              }`}
+            >
+              🔬 Deep (3m)
+            </button>
+          </div>
+        </div>
+
+        {/* Template Quick Switch & AI Import Button */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+          <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider shrink-0">
+            Industry:
+          </span>
+          <span className="px-3 py-1 rounded-full bg-white/10 border border-white/20 text-white font-bold shrink-0">
+            ☕ Café / F&B
+          </span>
+          {onOpenImportModal && (
+            <button
+              type="button"
+              onClick={onOpenImportModal}
+              className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold hover:bg-emerald-500/20 transition-all shrink-0 flex items-center gap-1.5"
+            >
+              <span>➕ Import AI Form (.md)</span>
+            </button>
+          )}
+        </div>
+
+        {/* Progress Bar & Card Step Indicator */}
+        <div className="w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
+          <motion.div
+            className="h-full bg-red-500"
+            animate={{ width: `${((currentCardIndex + 1) / totalCards) * 100}%` }}
+            transition={{ duration: 0.3 }}
+          />
+        </div>
+        <div className="flex justify-between items-center text-[10px] font-bold text-white/40 uppercase tracking-widest">
+          <span>Card {currentCardIndex + 1} of {totalCards}</span>
+          <span>{currentCardIndex === 0 ? "Outlet Info" : currentCardIndex === totalCards - 1 ? "Dispatch" : `Section ${currentCardIndex}`}</span>
+        </div>
+      </div>
+
+      {/* 2. SWIPEABLE CARD VIEW (FRAMER MOTION) */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={currentCardIndex}
+          initial={{ opacity: 0, x: 25 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -25 }}
+          transition={{ duration: 0.22, ease: "easeInOut" }}
+          className="bg-zGrey-1 border border-white/10 rounded-3xl p-5 sm:p-6 shadow-2xl relative overflow-hidden"
+        >
+          {/* CARD 0: BUSINESS PROFILE & GEOLOCATION */}
+          {currentCardIndex === 0 && (
+            <div className="space-y-4">
+              <div className="border-b border-white/10 pb-3">
+                <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
+                  Step 1 • Target Profile
+                </span>
+                <h2 className="text-lg font-black text-white uppercase tracking-wide">
+                  Outlet & Manager Info
+                </h2>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-white/70 mb-1.5">
+                  Café / Restaurant Name *
+                </label>
+                <input
+                  type="text"
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  placeholder="e.g. The Roasted Bean"
+                  className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/10 text-white font-bold text-sm focus:border-red-500 focus:outline-none"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-white/70 mb-1.5">
+                    Cluster / Area *
+                  </label>
+                  <select
+                    value={cluster}
+                    onChange={(e) => setCluster(e.target.value)}
+                    className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/10 text-white font-bold text-xs focus:border-red-500 focus:outline-none cursor-pointer"
+                  >
+                    {KOLKATA_CLUSTERS.map((c) => (
+                      <option key={c} value={c} className="bg-zGrey-1">
+                        📍 {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-white/70 mb-1.5">
+                    Street / Landmark
+                  </label>
+                  <input
+                    type="text"
+                    value={businessArea}
+                    onChange={(e) => setBusinessArea(e.target.value)}
+                    placeholder="e.g. Opp. Peter Cat"
+                    className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/10 text-white text-xs focus:border-red-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-white/70 mb-1.5">
+                    Manager / Decision Maker Name
+                  </label>
+                  <input
+                    type="text"
+                    value={managerName}
+                    onChange={(e) => setManagerName(e.target.value)}
+                    placeholder="e.g. Rahul Sen"
+                    className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/10 text-white text-xs focus:border-red-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1.5">
+                    WhatsApp Number (For Scorecard) *
+                  </label>
+                  <input
+                    type="tel"
+                    value={contactWhatsapp}
+                    onChange={(e) => setContactWhatsapp(e.target.value)}
+                    placeholder="e.g. 9830012345"
+                    className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-emerald-500/40 text-white font-mono font-bold text-xs focus:border-emerald-500 focus:outline-none"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* GPS Auto-Capture Button */}
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={handleCaptureGPS}
+                  disabled={isCapturingGeo}
+                  className="w-full py-3 px-4 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 text-white text-xs font-bold flex items-center justify-center gap-2 transition-all"
+                >
+                  <span>📍</span>
+                  <span>
+                    {latitude && longitude
+                      ? `GPS Captured: (${latitude.toFixed(3)}, ${longitude.toFixed(3)}) ✓`
+                      : isCapturingGeo
+                      ? "Acquiring Satellites..."
+                      : "Auto-Tag Exact GPS Location"}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* CARDS 1 to N: SECTION SURVEY QUESTIONS */}
+          {currentCardIndex > 0 && currentCardIndex <= activeSections.length && (
+            <div className="space-y-6">
+              {(() => {
+                const section = activeSections[currentCardIndex - 1];
+                return (
+                  <>
+                    <div className="border-b border-white/10 pb-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-black uppercase tracking-widest text-red-500">
+                          {section.subtitle || `SEC ${currentCardIndex}`}
+                        </span>
+                        <span className="text-base">{section.icon || "📋"}</span>
+                      </div>
+                      <h2 className="text-lg font-black text-white uppercase tracking-wide mt-0.5">
+                        {section.title}
+                      </h2>
+                    </div>
+
+                    <div className="space-y-6">
+                      {section.questions.map((question: SurveyQuestion, qIdx: number) => {
+                        const selectedVal = answers[question.id];
+
+                        return (
+                          <div key={question.id} className="space-y-2.5">
+                            <label className="block text-xs font-black uppercase tracking-wide text-white leading-snug">
+                              <span className="text-red-500 mr-1.5">{qIdx + 1}.</span>
+                              {question.label}
+                            </label>
+
+                            {/* PERCENTAGE SPLIT QUESTION */}
+                            {question.type === "PERCENTAGE_SPLIT" ? (
+                              <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-3">
+                                <div className="flex justify-between items-center text-xs font-bold">
+                                  <span className="text-red-400">
+                                    Swiggy / Zomato: {answers.deliverySplit || 75}%
+                                  </span>
+                                  <span className="text-emerald-400">
+                                    Direct: {100 - (answers.deliverySplit || 75)}%
+                                  </span>
+                                </div>
+                                <input
+                                  type="range"
+                                  min="0"
+                                  max="100"
+                                  step="5"
+                                  value={answers.deliverySplit || 75}
+                                  onChange={(e) => handlePercentageChange(Number(e.target.value))}
+                                  className="w-full accent-red-500 cursor-pointer h-2 bg-white/10 rounded-lg"
+                                />
+                                <div className="flex justify-between text-[10px] text-white/40 uppercase font-mono">
+                                  <span>0% Aggregator</span>
+                                  <span>50/50</span>
+                                  <span>100% Aggregator</span>
+                                </div>
+                              </div>
+                            ) : question.type === "TEXTAREA" ? (
+                              <textarea
+                                rows={3}
+                                value={managerWishlist}
+                                onChange={(e) => setManagerWishlist(e.target.value)}
+                                placeholder="Manager's exact words: e.g. Want zero Swiggy commission and faster KOTs..."
+                                className="w-full px-4 py-3 rounded-2xl bg-black/40 border border-white/10 text-white text-xs focus:border-red-500 focus:outline-none resize-none"
+                              />
+                            ) : (
+                              /* SINGLE CHOICE OPTION PILLS */
+                              <div className="grid grid-cols-1 gap-2">
+                                {question.options.map((opt) => {
+                                  const isSelected = selectedVal === opt.label;
+                                  return (
+                                    <button
+                                      key={opt.id}
+                                      type="button"
+                                      onClick={() => handleAnswerSelect(question.id, opt.label)}
+                                      className={`w-full text-left px-4 py-3 rounded-2xl text-xs font-bold transition-all flex items-center justify-between min-h-[48px] ${
+                                        isSelected
+                                          ? "bg-red-500/15 border-2 border-red-500 text-white shadow-md shadow-red-500/10"
+                                          : "bg-black/30 border border-white/10 text-white/70 hover:bg-white/5 hover:border-white/20"
+                                      }`}
+                                    >
+                                      <span>{opt.label}</span>
+                                      <span
+                                        className={`h-4 w-4 rounded-full border flex items-center justify-center text-[10px] shrink-0 ml-2 ${
+                                          isSelected
+                                            ? "border-red-500 bg-red-500 text-white"
+                                            : "border-white/20"
+                                        }`}
+                                      >
+                                        {isSelected ? "✓" : ""}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* CARD FINAL: SUMMARY, QUALIFICATION & DISPATCH */}
+          {currentCardIndex === totalCards - 1 && (
+            <div className="space-y-5">
+              <div className="border-b border-white/10 pb-3">
+                <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
+                  Final Step • Ready to Dispatch
+                </span>
+                <h2 className="text-lg font-black text-white uppercase tracking-wide">
+                  Audit Qualification & Pitch
+                </h2>
+              </div>
+
+              {/* Dynamic Scorecard Preview */}
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-black/60 to-zGrey-2 border border-white/15 space-y-3">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h3 className="text-sm font-black text-white">{businessName || "Café Audit"}</h3>
+                    <p className="text-[10px] text-white/50">{cluster}</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] font-bold text-white/40 uppercase block">Tech Score</span>
+                    <span className={`text-xl font-black ${calculation.techReadinessScore < 50 ? "text-red-400" : "text-amber-400"}`}>
+                      {calculation.techReadinessScore}/100
+                    </span>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 flex justify-between items-center">
+                  <span className="text-xs font-bold text-white">Est. Monthly Revenue Bleed:</span>
+                  <span className="text-sm font-black text-red-400 font-mono">
+                    ₹{calculation.estimatedMonthlyLeak.toLocaleString("en-IN")}/mo
+                  </span>
+                </div>
+
+                <div className="text-[11px] text-white/70 space-y-1">
+                  <p className="font-bold text-white">🎯 Primary Hook to Pitch:</p>
+                  <p className="text-emerald-400 font-semibold">• {calculation.primaryHook}</p>
+                </div>
+              </div>
+
+              {/* Follow-up Demo Date */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-white/70 mb-1.5">
+                  Follow-up Demo Date (Optional)
+                </label>
+                <input
+                  type="date"
+                  value={followUpDate}
+                  onChange={(e) => setFollowUpDate(e.target.value)}
+                  className="w-full px-4 py-3 rounded-2xl bg-black/40 border border-white/10 text-white text-xs focus:border-red-500 focus:outline-none cursor-pointer"
+                />
+              </div>
+
+              {/* Surveyor Internal Notes */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-white/70 mb-1.5">
+                  Surveyor Qualification Notes
+                </label>
+                <textarea
+                  rows={2}
+                  value={surveyorNotes}
+                  onChange={(e) => setSurveyorNotes(e.target.value)}
+                  placeholder="Manager seemed very interested in cutting Swiggy commissions..."
+                  className="w-full px-4 py-3 rounded-2xl bg-black/40 border border-white/10 text-white text-xs focus:border-red-500 focus:outline-none resize-none"
+                />
+              </div>
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      {/* 3. PERSISTENT STICKY BOTTOM HUD & CONTROLS */}
+      <div className="fixed bottom-0 left-0 right-0 z-40 p-4 bg-black/85 backdrop-blur-xl border-t border-white/10 print:hidden">
+        <div className="max-w-xl mx-auto flex items-center justify-between gap-3">
+          {/* Live Mini-Score Widget */}
+          <div className="flex items-center gap-3">
+            <div className="flex flex-col">
+              <span className="text-[9px] font-bold text-white/40 uppercase">Score</span>
+              <span className="text-sm font-black text-white font-mono">
+                {calculation.techReadinessScore}/100
+              </span>
+            </div>
+            <div className="h-6 w-[1px] bg-white/10" />
+            <div className="flex flex-col">
+              <span className="text-[9px] font-bold text-white/40 uppercase">Est. Monthly Leak</span>
+              <span className="text-sm font-black text-red-400 font-mono">
+                ₹{Math.round(calculation.estimatedMonthlyLeak / 1000)}k/mo
+              </span>
+            </div>
+          </div>
+
+          {/* Action Navigation Buttons */}
+          <div className="flex items-center gap-2">
+            {currentCardIndex > 0 && (
+              <button
+                type="button"
+                onClick={handlePrev}
+                className="px-3.5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all"
+              >
+                Back
+              </button>
+            )}
+
+            {currentCardIndex < totalCards - 1 ? (
+              <button
+                type="button"
+                onClick={handleNext}
+                className="px-5 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-red-500/20"
+              >
+                Next →
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleSubmitAudit}
+                disabled={isSubmitting}
+                className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5"
+              >
+                <span>{isSubmitting ? "Saving..." : "Submit & WhatsApp 📲"}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
