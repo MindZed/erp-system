@@ -47,6 +47,7 @@ export default function ReconSurveyForm({
   const [answers, setAnswers] = useState<Record<string, any>>({
     deliverySplit: 75, // Default 75% aggregator split
   });
+  const [otherDetails, setOtherDetails] = useState<Record<string, string>>({});
 
   // Internal Qualification & Wishlist (Card Final)
   const [managerWishlist, setManagerWishlist] = useState("");
@@ -470,38 +471,103 @@ export default function ReconSurveyForm({
                             ) : question.type === "TEXTAREA" ? (
                               <textarea
                                 rows={3}
-                                value={managerWishlist}
-                                onChange={(e) => setManagerWishlist(e.target.value)}
-                                placeholder="Manager's exact words: e.g. Want zero Swiggy commission and faster KOTs..."
+                                value={answers[question.id] || ""}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  handleAnswerSelect(question.id, val);
+                                  if (
+                                    question.label.toLowerCase().includes("wishlist") ||
+                                    question.label.toLowerCase().includes("headache") ||
+                                    question.order >= 12
+                                  ) {
+                                    setManagerWishlist(val);
+                                  }
+                                }}
+                                placeholder={question.placeholder || "Enter manager's feedback / response..."}
                                 className="w-full px-4 py-3 rounded-2xl bg-black/40 border border-white/10 text-white text-xs focus:border-red-500 focus:outline-none resize-none"
                               />
                             ) : (
                               /* SINGLE CHOICE OPTION PILLS */
                               <div className="grid grid-cols-1 gap-2">
                                 {question.options.map((opt) => {
-                                  const isSelected = selectedVal === opt.label;
+                                  const isOther =
+                                    opt.label.toLowerCase().includes("other") ||
+                                    opt.label.includes("___");
+                                  const isSelected =
+                                    selectedVal === opt.label ||
+                                    (isOther &&
+                                      typeof selectedVal === "string" &&
+                                      selectedVal.startsWith("Other:"));
+
                                   return (
-                                    <button
-                                      key={opt.id}
-                                      type="button"
-                                      onClick={() => handleAnswerSelect(question.id, opt.label)}
-                                      className={`w-full text-left px-4 py-3 rounded-2xl text-xs font-bold transition-all flex items-center justify-between min-h-[48px] ${
-                                        isSelected
-                                          ? "bg-red-500/15 border-2 border-red-500 text-white shadow-md shadow-red-500/10"
-                                          : "bg-black/30 border border-white/10 text-white/70 hover:bg-white/5 hover:border-white/20"
-                                      }`}
-                                    >
-                                      <span>{opt.label}</span>
-                                      <span
-                                        className={`h-4 w-4 rounded-full border flex items-center justify-center text-[10px] shrink-0 ml-2 ${
+                                    <div key={opt.id} className="space-y-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const currentOther = otherDetails[question.id];
+                                          if (isOther && currentOther?.trim()) {
+                                            handleAnswerSelect(
+                                              question.id,
+                                              `Other: ${currentOther.trim()}`
+                                            );
+                                          } else {
+                                            handleAnswerSelect(question.id, opt.label);
+                                          }
+                                        }}
+                                        className={`w-full text-left px-4 py-3 rounded-2xl text-xs font-bold transition-all flex items-center justify-between min-h-[48px] ${
                                           isSelected
-                                            ? "border-red-500 bg-red-500 text-white"
-                                            : "border-white/20"
+                                            ? "bg-red-500/15 border-2 border-red-500 text-white shadow-md shadow-red-500/10"
+                                            : "bg-black/30 border border-white/10 text-white/70 hover:bg-white/5 hover:border-white/20"
                                         }`}
                                       >
-                                        {isSelected ? "✓" : ""}
-                                      </span>
-                                    </button>
+                                        <span>{opt.label}</span>
+                                        <span
+                                          className={`h-4 w-4 rounded-full border flex items-center justify-center text-[10px] shrink-0 ml-2 ${
+                                            isSelected
+                                              ? "border-red-500 bg-red-500 text-white"
+                                              : "border-white/20"
+                                          }`}
+                                        >
+                                          {isSelected ? "✓" : ""}
+                                        </span>
+                                      </button>
+
+                                      {/* Specify text box for Other / Others */}
+                                      {isSelected && isOther && (
+                                        <div className="pl-3 pr-1 animate-in fade-in slide-in-from-top-1 duration-150">
+                                          <div className="flex items-center gap-2 p-2.5 rounded-xl bg-black/60 border border-red-500/40 shadow-inner">
+                                            <span className="text-red-400 text-xs">✏️</span>
+                                            <input
+                                              type="text"
+                                              value={
+                                                otherDetails[question.id] !== undefined
+                                                  ? otherDetails[question.id]
+                                                  : typeof selectedVal === "string" &&
+                                                    selectedVal.startsWith("Other: ")
+                                                  ? selectedVal.replace(/^Other:\s*/, "")
+                                                  : ""
+                                              }
+                                              onChange={(e) => {
+                                                const text = e.target.value;
+                                                setOtherDetails((prev) => ({
+                                                  ...prev,
+                                                  [question.id]: text,
+                                                }));
+                                                handleAnswerSelect(
+                                                  question.id,
+                                                  text.trim()
+                                                    ? `Other: ${text.trim()}`
+                                                    : opt.label
+                                                );
+                                              }}
+                                              placeholder="Please specify what (e.g. software name, custom method)..."
+                                              className="flex-1 bg-transparent text-white text-xs placeholder:text-white/30 focus:outline-none"
+                                              autoFocus
+                                            />
+                                          </div>
+                                        </div>
+                                      )}
+                                    </div>
                                   );
                                 })}
                               </div>
