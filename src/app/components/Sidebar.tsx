@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserRole } from "@prisma/client";
@@ -116,6 +116,47 @@ const isVisible = (linkRole: UserRole | null, userRole: UserRole): boolean => {
 export default function Sidebar({ userRole }: SidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
+  const sidebarRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+
+
+  // Focus management and outside click/touch/blur/escape handling
+  useEffect(() => {
+    if (!isOpen) return;
+
+    // Focus the sidebar drawer when opened
+    const timer = setTimeout(() => {
+      sidebarRef.current?.focus();
+    }, 50);
+
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node;
+      // If clicked inside sidebar drawer or clicked on trigger button, stay open
+      if (sidebarRef.current?.contains(target) || triggerRef.current?.contains(target)) {
+        return;
+      }
+      setIsOpen(false);
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("touchstart", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("touchstart", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isOpen]);
 
   // Helper for active link styling to reduce repetition
   const getLinkStyles = (href: string) => {
@@ -128,29 +169,61 @@ export default function Sidebar({ userRole }: SidebarProps) {
   return (
     <>
       <button 
-        onClick={() => setIsOpen(true)}
-        className="border-2 rounded-3xl px-3 mr-5 border-white/10 hover:bg-white/10 transition-all duration-200 group"
+        ref={triggerRef}
+        type="button"
+        onClick={() => setIsOpen((prev) => !prev)}
+        aria-label="Toggle navigation menu"
+        aria-expanded={isOpen}
+        className="border-2 rounded-2xl sm:rounded-3xl p-1.5 sm:px-3 mr-2 sm:mr-5 border-white/10 hover:bg-white/10 transition-all duration-200 group cursor-pointer focus:outline-none focus:border-red-500/60 shrink-0"
       >
-        <JamMenu className="h-7 text-white/40 group-hover:text-white transition-colors" />
+        <JamMenu className="h-6 sm:h-7 text-white/50 group-hover:text-white transition-colors" />
       </button>
 
       {isOpen && (
         <div 
-          className="fixed inset-0 bg-black/60 backdrop-blur-md z-[99]" 
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[99] animate-in fade-in duration-200" 
           onClick={() => setIsOpen(false)}
+          aria-hidden="true"
         />
       )}
 
-      <div className={`fixed top-0 left-0 h-full w-72 bg-[#0e0e0e]/95 backdrop-blur-2xl border-r border-white/10 z-[100] transform transition-transform duration-300 ease-in-out ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="p-6 flex flex-col h-full">
+      <div 
+        ref={sidebarRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Main Navigation Menu"
+        onBlur={(e) => {
+          // If focus moves completely outside the sidebar drawer and not onto the trigger button, close it
+          if (
+            sidebarRef.current &&
+            !sidebarRef.current.contains(e.relatedTarget as Node) &&
+            !triggerRef.current?.contains(e.relatedTarget as Node)
+          ) {
+            setIsOpen(false);
+          }
+        }}
+        className={`fixed top-0 left-0 h-full w-72 max-w-[85vw] bg-[#0e0e0e]/98 backdrop-blur-2xl border-r border-white/10 z-[100] transform transition-transform duration-300 ease-in-out outline-none shadow-2xl ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
+      >
+        <div className="p-5 sm:p-6 flex flex-col h-full">
           
-          {/* LOGO */}
-          <div className="flex items-center gap-3 mb-6 pb-6 border-b border-white/10 shrink-0">
-            <MindzedSvg className="h-8" />
-            <div className="flex flex-col">
-              <span className="text-white font-black tracking-tighter leading-none tracking-wide uppercase">MINDZED</span>
-              <span className="text-[10px] text-base font-bold tracking-[0.2em]">INFINITY</span>
+          {/* LOGO & CLOSE BUTTON */}
+          <div className="flex items-center justify-between gap-3 mb-5 pb-5 border-b border-white/10 shrink-0">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <MindzedSvg className="h-7 sm:h-8 shrink-0" />
+              <div className="flex flex-col">
+                <span className="text-white font-black tracking-tight leading-none uppercase text-sm sm:text-base">MINDZED</span>
+                <span className="text-[9px] sm:text-[10px] text-white/60 font-bold tracking-[0.2em]">INFINITY</span>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              className="p-1 rounded-lg text-white/40 hover:text-white hover:bg-white/10 text-xs transition-colors"
+              title="Close sidebar"
+            >
+              ✕
+            </button>
           </div>
 
           {/* OPERATIONAL NAV */}

@@ -1,11 +1,13 @@
 // src/app/dashboard/recon/components/ReconScoreCard.tsx
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { deleteFieldRecon, sendReconEmail, sendReconWhatsAppDirect } from "@/actions/recon/recon.actions";
 import toast from "react-hot-toast";
+import QRCode from "qrcode";
+import MindZedAuditPdfDocument from "./MindZedAuditPdfDocument";
 
 interface ReconScoreCardProps {
   recon: any;
@@ -22,10 +24,27 @@ interface ReconScoreCardProps {
 export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconScoreCardProps) {
   const router = useRouter();
   const scorecardRef = useRef<HTMLDivElement>(null);
+  const pdfTemplateRef = useRef<HTMLDivElement>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSendingWhatsApp, setIsSendingWhatsApp] = useState(false);
   const [whatsappSentSuccess, setWhatsappSentSuccess] = useState(false);
+  const [isPreviewPdfOpen, setIsPreviewPdfOpen] = useState(false);
+  const [qrCodeUrl, setQrCodeUrl] = useState<string | undefined>();
+
+  // Generate live QR code for MindZed Backlink
+  useEffect(() => {
+    QRCode.toDataURL("https://mindzed.tech?utm_source=field_recon&utm_medium=audit_pdf", {
+      margin: 1,
+      width: 120,
+      color: {
+        dark: "#ffffff",
+        light: "#141417",
+      },
+    })
+      .then(setQrCodeUrl)
+      .catch((err) => console.warn("QR code generation issue:", err));
+  }, []);
 
   // Email modal state
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -124,24 +143,25 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
 
   // Client-side PDF generation using html2pdf.js
   const handleDownloadPdf = async () => {
-    if (!scorecardRef.current) return;
+    const targetElement = pdfTemplateRef.current || scorecardRef.current;
+    if (!targetElement) return;
 
     try {
       setIsGeneratingPdf(true);
-      toast.loading("Generating Audit PDF...", { id: "pdf-toast" });
+      toast.loading("Generating MindZed Executive PDF...", { id: "pdf-toast" });
 
       const html2pdf = (await import("html2pdf.js")).default;
 
       const opt = {
-        margin: 10,
-        filename: `${recon.businessName.replace(/[^a-zA-Z0-9]/g, "_")}_Tech_Audit_Summary.pdf`,
+        margin: [6, 6, 6, 6] as [number, number, number, number],
+        filename: `${recon.businessName.replace(/[^a-zA-Z0-9]/g, "_")}_MindZed_Audit_Report.pdf`,
         image: { type: "jpeg" as const, quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#151515" },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#0c0c0e" },
         jsPDF: { unit: "mm" as const, format: "a4" as const, orientation: "portrait" as const },
       };
 
-      await html2pdf().set(opt).from(scorecardRef.current).save();
-      toast.success("PDF Downloaded successfully!", { id: "pdf-toast" });
+      await html2pdf().set(opt).from(targetElement).save();
+      toast.success("MindZed Audit PDF Downloaded!", { id: "pdf-toast" });
     } catch (err: any) {
       console.error("PDF generation failed:", err);
       toast.error("Failed to generate PDF.", { id: "pdf-toast" });
@@ -182,14 +202,24 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
             <span>Send Email</span>
           </button>
 
+          {/* Custom MindZed PDF Preview */}
+          <button
+            onClick={() => setIsPreviewPdfOpen(true)}
+            className="px-3.5 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold transition-all flex items-center gap-1.5 border border-red-500/25 cursor-pointer"
+            title="Preview MindZed custom themed PDF report with logo, theme & backlinks"
+          >
+            <span>📄</span>
+            <span>MindZed PDF</span>
+          </button>
+
           {/* PDF Download */}
           <button
             onClick={handleDownloadPdf}
             disabled={isGeneratingPdf}
             className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all flex items-center gap-1.5"
           >
-            <span>📄</span>
-            <span>{isGeneratingPdf ? "Creating..." : "Download PDF"}</span>
+            <span>⬇️</span>
+            <span>{isGeneratingPdf ? "Creating..." : "Download"}</span>
           </button>
 
           {/* Direct Built-in WhatsApp Dispatch */}
@@ -539,6 +569,71 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Hidden container for crisp A4 PDF export */}
+      <div className="fixed -left-[9999px] top-0 pointer-events-none opacity-0">
+        <div ref={pdfTemplateRef}>
+          <MindZedAuditPdfDocument
+            recon={recon}
+            calculation={calculation}
+            qrCodeUrl={qrCodeUrl}
+          />
+        </div>
+      </div>
+
+      {/* 📄 PREVIEW MINDZED CUSTOM THEMED PDF MODAL */}
+      {isPreviewPdfOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md overflow-y-auto">
+          <div className="w-full max-w-4xl bg-[#111114] border border-white/15 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4 my-auto">
+            <div className="flex flex-wrap justify-between items-start gap-4 border-b border-white/10 pb-4">
+              <div>
+                <span className="text-[10px] font-black uppercase tracking-widest text-red-500 block">
+                  MindZed Custom PDF Engine • Live Demo
+                </span>
+                <h3 className="text-lg font-black text-white uppercase tracking-tight">
+                  Executive Audit Report Preview
+                </h3>
+                <p className="text-xs text-white/50">
+                  Engineered with MindZed proprietary glyph, titanium-dark cyber-luxe theme, verified audit seal, and backlinks to mindzed.tech.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleDownloadPdf}
+                  disabled={isGeneratingPdf}
+                  className="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shadow-lg shadow-red-500/20 cursor-pointer"
+                >
+                  <span>⬇️</span>
+                  <span>{isGeneratingPdf ? "Exporting..." : "Download PDF"}</span>
+                </button>
+                <button
+                  onClick={() => setIsPreviewPdfOpen(false)}
+                  className="p-2 text-white/40 hover:text-white rounded-xl hover:bg-white/10 text-sm cursor-pointer"
+                  title="Close preview"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {/* Scrollable Document Container */}
+            <div className="max-h-[72vh] overflow-y-auto overflow-x-auto p-4 bg-black/80 rounded-2xl border border-white/10 flex justify-center">
+              <div className="shadow-2xl rounded-2xl overflow-hidden border border-white/15 transform scale-[0.8] sm:scale-95 md:scale-100 origin-top">
+                <MindZedAuditPdfDocument
+                  recon={recon}
+                  calculation={calculation}
+                  qrCodeUrl={qrCodeUrl}
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-between items-center text-[11px] text-white/40 pt-2 border-t border-white/5 font-mono">
+              <span>Paper Size: ISO A4 (210 x 297mm) • High DPI</span>
+              <span>Backlink Target: https://mindzed.tech</span>
+            </div>
           </div>
         </div>
       )}

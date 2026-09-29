@@ -141,26 +141,26 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
         </div>
       )}
 
-      <nav className="grid grid-cols-3 items-center py-4 px-6 bg-black/40 text-white/40 shadow-sm sticky top-0 z-50 print:hidden">
-        {/* LEFT - UNTOUCHED BRANDING */}
-        <div className="flex">
-          <div className="mr-5">
+      <nav className="flex items-center justify-between py-2.5 px-3 sm:py-3.5 sm:px-6 bg-black/40 backdrop-blur-xl border-b border-white/5 text-white/40 shadow-sm sticky top-0 z-50 print:hidden">
+        {/* LEFT - BRANDING & SIDEBAR */}
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
+          <div>
             <Sidebar userRole={userRole} />
           </div>
 
-          <h2 className="text-lg font-semibold flex gap-2 text-white items-center">
-            <MindzedSvg className="h-7" />
-            <span>
-              <span className="block leading-none">MINDZED</span>
-              <span className="block -mt-1 text-base font-light opacity-70">
+          <Link href="/dashboard" className="flex items-center gap-2 text-white hover:opacity-90 transition-opacity">
+            <MindzedSvg className="h-6 sm:h-7 shrink-0" />
+            <span className="flex flex-col">
+              <span className="block font-black tracking-tight leading-none text-sm sm:text-base">MINDZED</span>
+              <span className="block -mt-0.5 text-[9px] sm:text-xs font-light tracking-[0.2em] opacity-70">
                 INFINITY
               </span>
             </span>
-          </h2>
+          </Link>
         </div>
 
-        {/* CENTER NAV */}
-        <div className="flex gap-3 justify-center">
+        {/* CENTER NAV - HIDDEN ON MOBILE TO PREVENT CROWDING */}
+        <div className="hidden md:flex gap-3 justify-center flex-1 px-4">
           {navItems.map((item) => {
             const isActive = pathname === item.href;
 
@@ -193,12 +193,12 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
         </div>
 
         {/* RIGHT - NOTIFICATIONS & USER PROFILE */}
-        <div className="justify-self-end flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
           {/* ✅ REAL-TIME NOTIFICATION BELL */}
           <div className="relative" ref={notifRef}>
             <button
               onClick={() => setShowNotif(!showNotif)}
-              className="relative p-2 text-white/40 hover:text-white transition-colors rounded-full hover:bg-white/10 cursor-pointer"
+              className="relative p-1.5 sm:p-2 text-white/50 hover:text-white transition-colors rounded-full hover:bg-white/10 cursor-pointer"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -206,7 +206,7 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
                 viewBox="0 0 24 24"
                 strokeWidth={2}
                 stroke="currentColor"
-                className="w-6 h-6"
+                className="w-5 h-5 sm:w-6 sm:h-6"
               >
                 <path
                   strokeLinecap="round"
@@ -215,13 +215,13 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
                 />
               </svg>
               {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 h-3 w-3 bg-red-500 border-2 border-zBlack rounded-full animate-pulse"></span>
+                <span className="absolute top-1 right-1 h-2.5 w-2.5 bg-red-500 border-2 border-zBlack rounded-full animate-pulse"></span>
               )}
             </button>
 
             {/* NOTIFICATION DROPDOWN PANEL */}
             {showNotif && (
-              <div className="absolute right-0 mt-3 w-80 bg-black/40 border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50">
+              <div className="absolute right-0 mt-3 w-[calc(100vw-2rem)] max-w-sm sm:w-80 bg-black/90 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50">
                 <div className="bg-white/5 p-4 border-b border-white/10 flex justify-between items-center">
                   <h3 className="text-[11px] text-white font-black uppercase tracking-widest flex items-center gap-2">
                     <span className="h-0.5 w-3 bg-red-500 rounded-full"></span>
@@ -292,16 +292,16 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
           <DropdownButton
             alignContent="right"
             label={
-              <div className="flex items-center gap-3 px-4 py-1 border border-white/10 rounded-full hover:border-red-500/60 hover:bg-white/5 transition-all cursor-pointer">
-                <div className="bg-white/10 p-1.5 rounded-full">
-                  <FluentPerson16Filled className="h-5 w-5 text-red-500" />
+              <div className="flex items-center gap-2 sm:gap-3 p-1 sm:px-4 sm:py-1 border border-white/10 rounded-full hover:border-red-500/60 hover:bg-white/5 transition-all cursor-pointer">
+                <div className="bg-white/10 p-1.5 rounded-full shrink-0">
+                  <FluentPerson16Filled className="h-4 w-4 sm:h-5 sm:w-5 text-red-500" />
                 </div>
 
-                <div className="flex flex-col items-start leading-tight">
-                  <span className="font-semibold text-white text-sm">
+                <div className="hidden sm:flex flex-col items-start leading-tight">
+                  <span className="font-semibold text-white text-xs sm:text-sm max-w-[120px] truncate">
                     {userName}
                   </span>
-                  <span className="text-[10px] text-red-500 font-semibold uppercase">
+                  <span className="text-[9px] sm:text-[10px] text-red-500 font-semibold uppercase">
                     {userRole.toLowerCase()}
                   </span>
                 </div>
