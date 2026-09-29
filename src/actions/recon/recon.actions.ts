@@ -566,6 +566,10 @@ ${bottlenecks.length > 0 ? `🔍 *KEY AREAS DIAGNOSED:*\n${bottlenecks.slice(0, 
 ${(recon.recommendedServices || []).map((s, i) => `${i + 1}. *${s}*`).join("\n")}
 ${recon.managerWishlist ? `\n🎯 *Manager Wishlist:* "${recon.managerWishlist}"` : ""}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
+🌐 *MindZed Technologies*
+📍 35 Hara Chand Mukherjee Lane, Howrah 711101
+📞 WhatsApp / Phone: +91 62905 09865 | ✉️ hello@mindzed.tech
+🔗 https://mindzed.tech
 _Automated executive transmission from MindZed Ground Intelligence Engine._`;
 
   const encodedUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
@@ -621,6 +625,10 @@ ${bottlenecks.length > 0 ? `🔍 *KEY AREAS DIAGNOSED:*\n${bottlenecks.slice(0, 
 ${(recon.recommendedServices || []).map((s, i) => `${i + 1}. *${s}*`).join("\n")}
 ${recon.managerWishlist ? `\n🎯 *Manager Wishlist:* "${recon.managerWishlist}"` : ""}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
+🌐 *MindZed Technologies*
+📍 35 Hara Chand Mukherjee Lane, Howrah 711101
+📞 WhatsApp / Phone: +91 62905 09865 | ✉️ hello@mindzed.tech
+🔗 https://mindzed.tech
 _Automated executive transmission from MindZed Ground Intelligence Engine._`;
 
   const fallbackUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
@@ -783,6 +791,8 @@ Our solutions engineering team can demonstrate a live walkthrough of these modul
 
 Best regards,
 MindZed Technologies Team
+35 Hara Chand Mukherjee Lane, Howrah 711101
+Phone / WhatsApp: +91 62905 09865
 hello@mindzed.tech | https://mindzed.tech
   `.trim();
 

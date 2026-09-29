@@ -1,8 +1,6 @@
 // src/app/dashboard/recon/components/MindZedAuditPdfDocument.tsx
 "use client";
 
-import { MindzedSvg } from "@/app/components/Svgs/svgs";
-
 interface MindZedAuditPdfDocumentProps {
   recon: any;
   calculation: any;
@@ -36,16 +34,19 @@ export default function MindZedAuditPdfDocument({
       {/* 1. TOP HEADER & BRAND BAR */}
       <div>
         <div className="flex justify-between items-start pb-6 border-b border-white/10">
-          <div className="flex items-center gap-3.5">
-            <MindzedSvg className="h-10 text-red-500 shrink-0" />
-            <div>
-              <div className="flex items-baseline gap-1.5">
-                <span className="text-xl font-black tracking-tight text-white uppercase">MINDZED</span>
-                <span className="text-xs font-bold tracking-[0.25em] text-red-500">TECHNOLOGIES</span>
-              </div>
-              <p className="text-[10px] text-white/50 tracking-wider uppercase font-medium mt-0.5">
-                Enterprise Digital Transformation • Field Intelligence Suite
-              </p>
+          <div className="flex items-center gap-4">
+            <img
+              src="/logos/MindZedLogo.png"
+              alt="MindZed Technologies"
+              className="h-10 w-auto object-contain"
+            />
+            <div className="border-l border-white/10 pl-3">
+              <span className="text-[10px] text-white/50 tracking-wider uppercase font-semibold block">
+                Enterprise Digital Transformation
+              </span>
+              <span className="text-[9px] text-red-400 font-mono tracking-widest uppercase">
+                Field Intelligence Suite
+              </span>
             </div>
           </div>
 
@@ -216,29 +217,41 @@ export default function MindZedAuditPdfDocument({
         </div>
       </div>
 
-      {/* 6. FOOTER WITH BRAND SEAL, BACKLINK & QR CODE */}
-      <div className="mt-8 pt-5 border-t border-white/10 flex justify-between items-end">
-        <div className="space-y-1">
+      {/* 6. CORPORATE FOOTER WITH VERIFIED AUDIT STAMP, OFFICIAL CONTACT & BACKLINK */}
+      <div className="mt-8 pt-5 border-t border-white/10 flex justify-between items-center gap-4">
+        {/* Left: Official Company Details */}
+        <div className="space-y-1 max-w-[420px]">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-red-500"></span>
-            <span className="text-[11px] font-black uppercase tracking-wider text-white">
+            <span className="text-xs font-black uppercase tracking-wider text-white">
               MindZed Technologies
             </span>
           </div>
-          <p className="text-[9px] text-white/50">
-            Enterprise Digital Transformation • Custom ERP • Zero-Commission F&B Commerce
+          <p className="text-[9px] text-white/60 leading-tight">
+            HQ: 35 Hara Chand Mukherjee Lane, Howrah 711101, West Bengal, India
           </p>
-          <p className="text-[9px] font-mono text-red-400">
+          <p className="text-[9px] text-white/60 leading-tight">
+            WhatsApp & Phone: <strong className="text-white">+91 62905 09865</strong> • Email: <strong className="text-white">hello@mindzed.tech</strong>
+          </p>
+          <p className="text-[9px] font-mono text-red-400 pt-0.5">
             Official Backlink:{" "}
             <a href="https://mindzed.tech" className="underline text-red-400">
               https://mindzed.tech
-            </a>{" "}
-            • hello@mindzed.tech
+            </a>
           </p>
         </div>
 
-        {/* QR Code link to MindZed Website */}
-        <div className="flex items-center gap-3 bg-white/5 p-2 rounded-xl border border-white/10">
+        {/* Center: Official Verified Circular Stamp Seal */}
+        <div className="flex items-center gap-2 shrink-0">
+          <img
+            src="/logos/mindzedStampCircular.png"
+            alt="MindZed Verified Stamp"
+            className="w-16 h-16 object-contain opacity-95"
+          />
+        </div>
+
+        {/* Right: QR Code link to MindZed Website */}
+        <div className="flex items-center gap-3 bg-white/5 p-2 rounded-xl border border-white/10 shrink-0">
           <div className="text-right">
             <span className="text-[8px] font-bold uppercase tracking-wider text-white/40 block">
               Scan to Verify

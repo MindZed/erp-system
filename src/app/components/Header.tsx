@@ -149,13 +149,15 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
           </div>
 
           <Link href="/dashboard" className="flex items-center gap-2 text-white hover:opacity-90 transition-opacity">
-            <MindzedSvg className="h-6 sm:h-7 shrink-0" />
-            <span className="flex flex-col">
-              <span className="block font-black tracking-tight leading-none text-sm sm:text-base">MINDZED</span>
-              <span className="block -mt-0.5 text-[9px] sm:text-xs font-light tracking-[0.2em] opacity-70">
-                INFINITY
-              </span>
-            </span>
+            <img
+              src="/logos/MindZedLogo.png"
+              alt="MindZed Technologies"
+              className="h-6 sm:h-7 w-auto object-contain hidden sm:block"
+            />
+            <div className="flex items-center gap-1.5 sm:hidden">
+              <MindzedSvg className="h-6 w-auto shrink-0" />
+              <span className="font-black text-xs text-white tracking-wider">MINDZED</span>
+            </div>
           </Link>
         </div>
 

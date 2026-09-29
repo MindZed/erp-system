@@ -156,7 +156,7 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
         margin: [6, 6, 6, 6] as [number, number, number, number],
         filename: `${recon.businessName.replace(/[^a-zA-Z0-9]/g, "_")}_MindZed_Audit_Report.pdf`,
         image: { type: "jpeg" as const, quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#0c0c0e" },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#0c0c0e", logging: false },
         jsPDF: { unit: "mm" as const, format: "a4" as const, orientation: "portrait" as const },
       };
 

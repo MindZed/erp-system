@@ -133,8 +133,9 @@ ${body.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
         <hr style="border: none; border-top: 1px solid #e4e4e7; margin: 28px 0;" />
         <div style="font-size: 12px; color: #71717a;">
           <p style="margin: 0; font-weight: bold; color: #18181b;">MindZed Technologies</p>
-          <p style="margin: 2px 0 0 0;">Enterprise Digital Transformation &amp; AI Integration</p>
-          <p style="margin: 4px 0 0 0;"><a href="https://mindzed.tech" style="color: #ed1c24; text-decoration: none;">mindzed.tech</a></p>
+          <p style="margin: 2px 0 0 0;">35 Hara Chand Mukherjee Lane, Howrah 711101</p>
+          <p style="margin: 2px 0 0 0;">Phone &amp; WhatsApp: +91 62905 09865 | hello@mindzed.tech</p>
+          <p style="margin: 4px 0 0 0;"><a href="https://mindzed.tech" style="color: #ed1c24; text-decoration: none; font-weight: bold;">mindzed.tech</a></p>
         </div>
       </div>
     `;
