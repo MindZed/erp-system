@@ -71,15 +71,15 @@ export default function MindZedAuditPdfDocument({
   return (
     <div
       id="mindzed-audit-pdf-root"
-      className="w-[794px] min-h-[1123px] bg-[#0c0c0e] text-white p-10 font-sans relative flex flex-col justify-between select-none box-border"
+      className="w-[794px] min-h-[1050px] h-auto bg-[#0c0c0e] text-white px-8 py-8 font-sans relative flex flex-col justify-between select-none box-border"
       style={{
         backgroundImage: "radial-gradient(circle at 10% 10%, rgba(237, 28, 36, 0.08) 0%, transparent 60%)",
       }}
     >
       {/* 1. TOP HEADER & BRAND BAR */}
       <div>
-        <div className="flex justify-between items-start pb-5 border-b border-white/10">
-          <div className="flex items-center gap-4">
+        <div className="flex justify-between items-start pb-4 border-b border-white/10">
+          <div className="flex items-center gap-3.5">
             <img
               src="/logos/MindZedLogo.png"
               alt="MindZed Technologies"
@@ -99,14 +99,14 @@ export default function MindZedAuditPdfDocument({
             <span className="inline-block px-3 py-1 rounded-full text-[9px] font-black tracking-widest uppercase bg-red-500/15 border border-red-500/40 text-red-400">
               CONFIDENTIAL OPERATIONAL AUDIT
             </span>
-            <p className="text-[10px] font-mono text-white/50 mt-1.5">
+            <p className="text-[10px] font-mono text-white/50 mt-1">
               REF #{recon.id.slice(-8).toUpperCase()} • {new Date(recon.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
             </p>
           </div>
         </div>
 
         {/* 2. TARGET OUTLET HERO */}
-        <div className="mt-5 p-5 rounded-2xl bg-[#141417] border border-white/10 relative overflow-hidden">
+        <div className="mt-4 p-4.5 rounded-2xl bg-[#141417] border border-white/10 relative overflow-hidden">
           <div className="absolute top-0 right-0 h-32 w-32 bg-red-500/10 rounded-full blur-2xl pointer-events-none" />
           
           <div className="flex justify-between items-start gap-4">
@@ -146,7 +146,7 @@ export default function MindZedAuditPdfDocument({
         </div>
 
         {/* 3. CLINICAL OPERATIONAL DIAGNOSIS & HEALTH INDEX */}
-        <div className="grid grid-cols-12 gap-4 mt-5">
+        <div className="grid grid-cols-12 gap-4 mt-4">
           {/* Health Index Dial */}
           <div className="col-span-4 p-4 rounded-2xl bg-[#141417] border border-white/10 flex flex-col justify-between">
             <div>
@@ -248,8 +248,8 @@ export default function MindZedAuditPdfDocument({
         </div>
 
         {/* 5. IDENTIFIED OPERATIONAL FRICTION & REVENUE LEAKS (3 PILLARS) */}
-        <div className="mt-5">
-          <h3 className="text-xs font-black uppercase tracking-wider text-red-400 mb-2.5 flex items-center justify-between">
+        <div className="mt-4">
+          <h3 className="text-xs font-black uppercase tracking-wider text-red-400 mb-2 flex items-center justify-between">
             <span className="flex items-center gap-1.5">
               <span>⚠️</span>
               <span>Identified Operational Friction & Profit Leaks</span>
@@ -258,11 +258,11 @@ export default function MindZedAuditPdfDocument({
               diagnostic findings ({frictionPillars.length})
             </span>
           </h3>
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             {frictionPillars.slice(0, 3).map((pillar, idx) => (
               <div
                 key={idx}
-                className="p-3.5 rounded-xl bg-[#141417] border border-white/10 space-y-1.5"
+                className="p-3 rounded-xl bg-[#141417] border border-white/10 space-y-1.5"
               >
                 <div className="flex justify-between items-start gap-2">
                   <div className="flex items-center gap-2">
@@ -288,7 +288,7 @@ export default function MindZedAuditPdfDocument({
                   Impact: {pillar.impact}
                 </div>
 
-                <p className="text-[10px] text-white/60 leading-relaxed pl-7">
+                <p className="text-[10px] text-white/70 leading-relaxed pl-7">
                   {pillar.diagnosis}
                 </p>
               </div>
@@ -344,7 +344,7 @@ export default function MindZedAuditPdfDocument({
           <img
             src="/logos/mindzedStampCircular.png"
             alt="MindZed Verified Stamp"
-            className="w-16 h-16 object-contain opacity-95"
+            className="w-15 h-15 object-contain opacity-95"
           />
         </div>
 

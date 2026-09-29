@@ -199,38 +199,21 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
         logging: false,
       });
 
+      // Pageless continuous single-canvas PDF (exact 1:1 aspect ratio, zero page breaks)
+      const widthMm = 210;
+      const heightMm = (canvas.height * widthMm) / canvas.width;
+
       const pdf = new jsPDF({
         unit: "mm",
-        format: "a4",
+        format: [widthMm, heightMm],
         orientation: "portrait",
       });
 
-      const pageWidth = 210;
-      const pageHeight = 297;
-      const margin = 8;
-      const printWidth = pageWidth - margin * 2;
-      const printHeight = (canvas.height * printWidth) / canvas.width;
       const imgData = canvas.toDataURL("image/jpeg", 0.98);
-
-      if (printHeight <= pageHeight - margin * 2) {
-        pdf.addImage(imgData, "JPEG", margin, margin, printWidth, printHeight);
-      } else {
-        let heightLeft = printHeight;
-        let position = margin;
-
-        pdf.addImage(imgData, "JPEG", margin, position, printWidth, printHeight);
-        heightLeft -= (pageHeight - margin * 2);
-
-        while (heightLeft > 0) {
-          position = heightLeft - printHeight + margin;
-          pdf.addPage();
-          pdf.addImage(imgData, "JPEG", margin, position, printWidth, printHeight);
-          heightLeft -= (pageHeight - margin * 2);
-        }
-      }
+      pdf.addImage(imgData, "JPEG", 0, 0, widthMm, heightMm, undefined, "FAST");
 
       pdf.save(`${recon.businessName.replace(/[^a-zA-Z0-9]/g, "_")}_MindZed_Audit_Report.pdf`);
-      toast.success("MindZed Audit PDF Downloaded!", { id: "pdf-toast" });
+      toast.success("MindZed Pageless Audit PDF Downloaded!", { id: "pdf-toast" });
     } catch (err: any) {
       console.error("PDF generation failed:", err);
       toast.error("Failed to generate PDF.", { id: "pdf-toast" });
@@ -814,7 +797,7 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
             </div>
 
             <div className="flex justify-between items-center text-[11px] text-white/40 pt-2 border-t border-white/5 font-mono">
-              <span>Paper Size: ISO A4 (210 x 297mm) • High DPI</span>
+              <span>Format: Pageless Continuous Document • High DPI</span>
               <span>Backlink Target: https://mindzed.tech</span>
             </div>
           </div>
