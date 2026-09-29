@@ -3,165 +3,158 @@
 import { ReconCalculation, ParsedSurveyTemplate } from "./types";
 
 /**
- * Calculates operational risk score, revenue leakage in ₹ INR, and suggested MindZed modules
+ * Pure diagnostic analysis engine:
+ * Evaluates operational readiness, flags bottlenecks, and recommends targeted MindZed solutions.
+ * (No arbitrary or confusing revenue bleed numbers)
  */
 export function calculateReconScores(
   answers: Record<string, any>,
   template?: ParsedSurveyTemplate
 ): ReconCalculation {
-  let deductions = 0;
-  let painSum = 0;
-  let totalEvaluated = 0;
-
-  // Breakdown metrics
-  let aggregatorBleed = 0;
-  let waitlistLoss = 0;
-  let tableTurnoverLag = 0;
-  let partyNoShowLoss = 0;
-  let reconciliationTheftRisk = 0;
-
+  let readinessPoints = 70; // Baseline readiness
+  const flaggedBottlenecks: string[] = [];
   const recommendedSet = new Set<string>();
-  let primaryHook = "DIRECT_ORDERING_PORTAL";
+  let primaryHook = "Direct Web & WhatsApp Ordering";
 
   // Scan answers
   for (const [key, value] of Object.entries(answers)) {
     if (!value) continue;
 
-    // Handle string option values
     const textVal = String(value).toLowerCase();
 
     // 1. POS / RMS system
     if (textVal.includes("thermal") || textVal.includes("manual")) {
-      deductions += 25;
-      painSum += 10;
-      totalEvaluated++;
-      recommendedSet.add("Full Cloud POS & Kitchen Engine");
+      readinessPoints -= 25;
+      flaggedBottlenecks.push("Manual / Thermal Billing (No cloud RMS sync)");
+      recommendedSet.add("Cloud POS & Billing Engine");
+      primaryHook = "Cloud POS & Automated Billing";
     } else if (textVal.includes("offline") || textVal.includes("local")) {
-      deductions += 15;
-      painSum += 7;
-      totalEvaluated++;
-      recommendedSet.add("Cloud RMS with Live Multi-Device Sync");
+      readinessPoints -= 15;
+      flaggedBottlenecks.push("Offline Legacy Billing Software");
+      recommendedSet.add("Cloud RMS with Multi-Terminal Sync");
+    } else if (textVal.includes("petpooja") || textVal.includes("posist")) {
+      readinessPoints += 10;
     }
 
-    // 2. KOT Flow
+    // 2. Order Transmission (KOT)
     if (textVal.includes("handwritten") || textVal.includes("paper")) {
-      deductions += 20;
-      painSum += 9;
-      totalEvaluated++;
-      tableTurnoverLag += 14000;
-      recommendedSet.add("Smart QR Table Ordering & Kitchen Display (KDS)");
-      primaryHook = "QR Table Ordering & KDS";
+      readinessPoints -= 20;
+      flaggedBottlenecks.push("Handwritten Paper KOT Kitchen Transmission Lag");
+      recommendedSet.add("Captain Handheld Tab & Kitchen Display System (KDS)");
+      primaryHook = "Digital KDS & Waiter Tabs";
+    } else if (textVal.includes("walks to central cashier")) {
+      readinessPoints -= 10;
+      flaggedBottlenecks.push("Waiter walks to cashier for KOT punching");
+      recommendedSet.add("Waiter Mobile Ordering Tab");
+    } else if (textVal.includes("handheld tab")) {
+      readinessPoints += 15;
     }
 
-    // 3. Multi-tablet clutter
-    if (textVal.includes("2–3") || textVal.includes("2-3") || textVal.includes("separate")) {
-      deductions += 12;
-      painSum += 7;
-      totalEvaluated++;
-      recommendedSet.add("Unified Aggregator Hub (1 Screen for Swiggy/Zomato/Dine-in)");
+    // 3. Weekend Rush Bottleneck
+    if (textVal.includes("kitchen order dispatch")) {
+      flaggedBottlenecks.push("Kitchen Order Dispatch Lag during Peak Rushes");
+      recommendedSet.add("Smart Kitchen Display System (KDS) & Order Timer");
+    } else if (textVal.includes("bill splitting")) {
+      flaggedBottlenecks.push("Bill Splitting & Delayed Payment Settlement");
+      recommendedSet.add("QR Pay at Table & Multi-Mode Bill Splitter");
+    } else if (textVal.includes("seating & table turnover")) {
+      flaggedBottlenecks.push("Seating & Table Turnover Delay");
+      recommendedSet.add("Table Floor Management & Waitlist Queue Tracker");
     }
 
-    // 4. Day-end reconciliation & voids
-    if (textVal.includes("30–60 mins") || textVal.includes("30-60 mins") || textVal.includes("over 1 hour")) {
-      deductions += 15;
-      painSum += 8;
-      totalEvaluated++;
-      reconciliationTheftRisk += 12000;
-      recommendedSet.add("Automated UPI/Card Day-End Reconciliation");
-    }
-    if (textVal.includes("trust-based") || textVal.includes("only at end of day")) {
-      deductions += 15;
-      painSum += 8;
-      totalEvaluated++;
-      reconciliationTheftRisk += 8000;
-      recommendedSet.add("Real-time Anti-Theft Void & Discount Alerts");
-    }
-
-    // 5. Waitlist turnaways (Top high-impact money leaker)
-    if (textVal.includes("15+ groups")) {
-      deductions += 20;
-      painSum += 10;
-      totalEvaluated++;
-      waitlistLoss += 96000; // 15 groups * ₹1,200 avg * 8 peak nights / mo
-      recommendedSet.add("Smart Waitlist & SMS/WhatsApp Queue Pager");
-      primaryHook = "Smart Waitlist & WhatsApp Queue Pager";
-    } else if (textVal.includes("5–15 groups") || textVal.includes("5-15 groups")) {
-      deductions += 15;
-      painSum += 8;
-      totalEvaluated++;
-      waitlistLoss += 57600; // 6 groups * ₹1,200 * 8 nights
-      recommendedSet.add("Smart Waitlist & SMS/WhatsApp Queue Pager");
-    }
-
-    // 6. Direct zero-commission ordering
-    if (textVal.includes("relying only on 3rd parties") || textVal.includes("lose 25-30%")) {
-      deductions += 20;
-      painSum += 9;
-      totalEvaluated++;
+    // 4. Swiggy/Zomato Dependency & Commission
+    if (textVal.includes("above 50%")) {
+      flaggedBottlenecks.push("Heavy Aggregator Dependency (>50% on Swiggy/Zomato)");
       recommendedSet.add("Direct Dine & Takeaway Web Engine (0% Commission)");
-      primaryHook = "Direct Web Ordering (Zero Commission)";
+      primaryHook = "Zero-Commission Direct Ordering";
+    }
+    if (textVal.includes("high commission") || textVal.includes("25–30%") || textVal.includes("25-30%")) {
+      flaggedBottlenecks.push("Aggregator Commission Drain (25–30%+ cut)");
+      recommendedSet.add("Zero-Commission WhatsApp & Web Ordering Portal");
+      primaryHook = "0% Commission Direct Ordering";
+    }
+    if (textVal.includes("zero access to customer data")) {
+      flaggedBottlenecks.push("Zero Diner Phone Numbers / Data Access on 3rd-party apps");
+      recommendedSet.add("Automated Diner Contact Capture & WhatsApp CRM");
     }
 
-    // 7. Customer contact capture
-    if (textVal.includes("not capturing")) {
-      deductions += 20;
-      painSum += 9;
-      totalEvaluated++;
-      recommendedSet.add("Automated WhatsApp e-Bill & Diner CRM");
+    // 5. Customer Data & Retention
+    if (textVal.includes("don't collect") || textVal.includes("not collect")) {
+      readinessPoints -= 15;
+      flaggedBottlenecks.push("No Customer Contact Data Captured");
+      recommendedSet.add("Automated WhatsApp e-Bill with 1-Tap CRM Registration");
+    } else if (textVal.includes("paper slips") || textVal.includes("booklet")) {
+      readinessPoints -= 8;
+      flaggedBottlenecks.push("Manual Paper Feedback Booklet (Unusable digital CRM)");
+      recommendedSet.add("Digital Feedback & WhatsApp Loyalty Engine");
     }
 
-    // 8. Google Reviews
+    if (textVal.includes("never") && key.includes("offer")) {
+      flaggedBottlenecks.push("No Automated Re-engagement or Birthday Marketing");
+      recommendedSet.add("Automated WhatsApp Loyalty & Birthday Broadcasts");
+    }
+
+    // 6. Google Reviews
     if (textVal.includes("no active") || textVal.includes("verbally")) {
-      deductions += 10;
-      painSum += 6;
-      totalEvaluated++;
-      recommendedSet.add("Automated 5-Star Google Review Booster");
+      flaggedBottlenecks.push("No Active Review Booster (Missing out on 5-Star SEO)");
+      recommendedSet.add("Smart NFC/QR Table Review Booster");
     }
 
-    // 9. Party deposits & no-shows
-    if (textVal.includes("no advance") || textVal.includes("verbal hold")) {
-      deductions += 15;
-      painSum += 8;
-      totalEvaluated++;
-      partyNoShowLoss += 18000;
-      recommendedSet.add("Party & Lounge Reservation Engine with UPI Deposit");
+    // 7. Waitlist Turnaways
+    if (textVal.includes("15+ groups")) {
+      readinessPoints -= 15;
+      flaggedBottlenecks.push("Severe Walk-in Abandonment (15+ groups lost/night)");
+      recommendedSet.add("Smart Waitlist & WhatsApp Live Queue Pager");
+      primaryHook = "Smart Queue Pager & Waitlist Engine";
+    } else if (textVal.includes("5–15 groups") || textVal.includes("5-15 groups")) {
+      readinessPoints -= 10;
+      flaggedBottlenecks.push("Unmanaged Waiting Queue (5–15 groups lost/night)");
+      recommendedSet.add("Smart Waitlist & SMS/WhatsApp Queue Pager");
     }
 
-    // 10. TV Digital Signage
-    if (textVal.includes("pendrive") || textVal.includes("hdmi") || textVal.includes("don't utilize")) {
-      deductions += 10;
-      painSum += 5;
-      totalEvaluated++;
-      recommendedSet.add("Cloud TV Digital Signage & Combo Scheduler");
+    // 8. Event Entry & Cover Passes
+    if (textVal.includes("manual cash/upi") || textVal.includes("manual cash")) {
+      flaggedBottlenecks.push("Manual Cash/UPI Gate Collection at Events");
+      recommendedSet.add("Digital Event Pass & Door QR Scanner");
+    } else if (textVal.includes("third-party ticketing") || textVal.includes("losing 8–10%")) {
+      flaggedBottlenecks.push("Third-party ticketing platforms taking 8–10% per ticket");
+      recommendedSet.add("Self-Hosted Event Pass & Cover Charge Module");
+    }
+
+    // 9. Day-end reconciliation
+    if (textVal.includes("30–60 mins") || textVal.includes("30-60 mins")) {
+      readinessPoints -= 12;
+      flaggedBottlenecks.push("Nightly Reconciliation Mismatches (30–60 mins lost)");
+      recommendedSet.add("Automated UPI, Card & Cash Day-End Reconciliation");
+    } else if (textVal.includes("untracked") || textVal.includes("trust-based")) {
+      readinessPoints -= 20;
+      flaggedBottlenecks.push("Untracked Day-End Financial Reconciliation");
+      recommendedSet.add("Real-time Cash Drawer & Anti-Theft Audit Tracker");
+    }
+
+    // 10. TV Displays
+    if (textVal.includes("pen drive") || textVal.includes("usb")) {
+      flaggedBottlenecks.push("Manual USB Pen Drives for TV Promotions");
+      recommendedSet.add("Cloud TV Digital Signage & Dynamic Menu Scheduler");
+    }
+
+    // 11. Multi-device Counter Clutter
+    if (textVal.includes("2–3 separate") || textVal.includes("2-3 separate")) {
+      flaggedBottlenecks.push("Counter Clutter: 2–3 separate tablets beeping");
+      recommendedSet.add("Unified Aggregator Hub (1 Screen for All Orders)");
+    } else if (textVal.includes("4+ separate") || textVal.includes("utter chaos")) {
+      readinessPoints -= 15;
+      flaggedBottlenecks.push("Counter Chaos: 4+ hardware devices for orders");
+      recommendedSet.add("Unified Aggregator Hub (1 Screen for All Orders)");
     }
   }
 
-  // Handle Percentage Split (Delivery Swiggy vs Direct)
-  const deliverySplit = answers["deliverySplit"] || answers["q-8"];
-  if (typeof deliverySplit === "number" || typeof deliverySplit === "string") {
-    const swiggyPct = Number(deliverySplit) || 70;
-    // Default estimated monthly delivery GMV for mid-size Kolkata café = ₹2,00,000
-    aggregatorBleed = Math.round(200000 * (swiggyPct / 100) * 0.28);
-  } else {
-    // Default estimate if not filled
-    aggregatorBleed = 39200; // 70% of 2L at 28%
-  }
+  // Bound score between 15 and 95
+  const techReadinessScore = Math.max(15, Math.min(95, readinessPoints));
+  const isHotOpportunity = flaggedBottlenecks.length >= 3 || techReadinessScore <= 55;
+  const overallOpportunity = Math.min(100, Math.round((100 - techReadinessScore) * 0.7 + flaggedBottlenecks.length * 6));
 
-  // Calculate Tech Readiness Score (0 to 100, higher is better)
-  const techReadinessScore = Math.max(12, Math.min(100, 100 - deductions));
-
-  // Calculate Revenue Leak Score (0 to 100, higher means more money bleeding)
-  const avgPain = totalEvaluated > 0 ? (painSum / totalEvaluated) * 10 : 65;
-  const revenueLeakScore = Math.max(20, Math.min(100, Math.round(avgPain)));
-
-  // Calculate Total Estimated Monthly Leak in ₹ INR
-  const estimatedMonthlyLeak = aggregatorBleed + waitlistLoss + tableTurnoverLag + partyNoShowLoss + reconciliationTheftRisk;
-
-  // Composite Opportunity Score
-  const overallOpportunity = Math.round((100 - techReadinessScore) * 0.4 + revenueLeakScore * 0.6);
-  const isHotOpportunity = overallOpportunity >= 68 || estimatedMonthlyLeak >= 60000;
-
-  // Ensure at least 2 recommendations
+  // Ensure default recommendations if none flagged
   if (recommendedSet.size === 0) {
     recommendedSet.add("Direct Dine & Takeaway Web Engine (0% Commission)");
     recommendedSet.add("Automated WhatsApp e-Bill & Diner CRM");
@@ -169,18 +162,14 @@ export function calculateReconScores(
 
   return {
     techReadinessScore,
-    revenueLeakScore,
+    revenueLeakScore: 100 - techReadinessScore,
     overallOpportunity,
     isHotOpportunity,
-    estimatedMonthlyLeak,
-    breakdown: {
-      aggregatorBleed,
-      waitlistLoss,
-      tableTurnoverLag,
-      partyNoShowLoss,
-      reconciliationTheftRisk,
-    },
-    primaryHook,
+    estimatedMonthlyLeak: 0, // No arbitrary bleed
+    flaggedBottlenecks,
     recommendedServices: Array.from(recommendedSet),
+    primaryHook,
+    breakdown: {},
   };
 }
+

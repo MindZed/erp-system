@@ -3,6 +3,8 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { deleteFieldRecon, sendReconEmail } from "@/actions/recon/recon.actions";
 import toast from "react-hot-toast";
 
 interface ReconScoreCardProps {
@@ -14,10 +16,18 @@ interface ReconScoreCardProps {
 }
 
 export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardProps) {
+  const router = useRouter();
   const scorecardRef = useRef<HTMLDivElement>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  // Parse stored JSON calculations if available
+  // Email modal state
+  const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
+  const [emailRecipient, setEmailRecipient] = useState(recon.contactEmail || "");
+  const [emailNotes, setEmailNotes] = useState("");
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
+
+  // Parse stored JSON calculations and answers
   let parsedSurvey: any = {};
   try {
     parsedSurvey = recon.surveyJson ? JSON.parse(recon.surveyJson) : {};
@@ -26,20 +36,58 @@ export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardPr
   }
 
   const calculation = parsedSurvey.calculation || {
-    techReadinessScore: recon.techReadinessScore || 45,
-    estimatedMonthlyLeak: recon.estimatedMonthlyLeak || 65000,
-    breakdown: {
-      aggregatorBleed: 39000,
-      waitlistLoss: 57000,
-      tableTurnoverLag: 12000,
-      partyNoShowLoss: 15000,
-      reconciliationTheftRisk: 10000,
-    },
+    techReadinessScore: recon.techReadinessScore || 50,
+    flaggedBottlenecks: [],
     recommendedServices: recon.recommendedServices || [
       "Direct Dine & Takeaway Web Engine (Zero Commission)",
       "Smart Waitlist & SMS/WhatsApp Queue Pager",
       "Automated WhatsApp e-Bill & Diner CRM",
     ],
+  };
+
+  const rawAnswers = parsedSurvey.answers || {};
+
+  // Delete submission
+  const handleDelete = async () => {
+    if (!confirm(`Are you sure you want to delete the audit for "${recon.businessName}"? This cannot be undone.`)) {
+      return;
+    }
+
+    try {
+      setIsDeleting(true);
+      const res = await deleteFieldRecon(recon.id);
+      if (res.success) {
+        toast.success("Audit deleted successfully");
+        router.push("/dashboard/recon");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete audit");
+      setIsDeleting(false);
+    }
+  };
+
+  // Dispatch Email
+  const handleSendEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!emailRecipient.trim()) {
+      toast.error("Please enter a recipient email");
+      return;
+    }
+
+    try {
+      setIsSendingEmail(true);
+      const res = await sendReconEmail(recon.id, emailRecipient.trim(), emailNotes.trim() || undefined);
+      if (res.success) {
+        toast.success(`Audit summary dispatched to ${emailRecipient}!`);
+        setIsEmailModalOpen(false);
+      } else {
+        toast.error(res.error || "Failed to send email");
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to send email");
+    } finally {
+      setIsSendingEmail(false);
+    }
   };
 
   // Client-side PDF generation using html2pdf.js
@@ -50,12 +98,11 @@ export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardPr
       setIsGeneratingPdf(true);
       toast.loading("Generating Audit PDF...", { id: "pdf-toast" });
 
-      // Dynamically import html2pdf in client context
       const html2pdf = (await import("html2pdf.js")).default;
 
       const opt = {
         margin: 10,
-        filename: `${recon.businessName.replace(/[^a-zA-Z0-9]/g, "_")}_Tech_Audit_Scorecard.pdf`,
+        filename: `${recon.businessName.replace(/[^a-zA-Z0-9]/g, "_")}_Tech_Audit_Summary.pdf`,
         image: { type: "jpeg" as const, quality: 0.98 },
         html2canvas: { scale: 2, useCORS: true, backgroundColor: "#151515" },
         jsPDF: { unit: "mm" as const, format: "a4" as const, orientation: "portrait" as const },
@@ -65,42 +112,64 @@ export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardPr
       toast.success("PDF Downloaded successfully!", { id: "pdf-toast" });
     } catch (err: any) {
       console.error("PDF generation failed:", err);
-      toast.error("Failed to generate PDF. You can also print the page directly.", { id: "pdf-toast" });
+      toast.error("Failed to generate PDF.", { id: "pdf-toast" });
     } finally {
       setIsGeneratingPdf(false);
     }
   };
 
   return (
-    <div className="w-full max-w-2xl mx-auto px-4 pb-20 space-y-6">
+    <div className="w-full max-w-3xl mx-auto px-4 pb-20 space-y-6">
       {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <Link
           href="/dashboard/recon"
           className="text-xs font-bold text-white/50 hover:text-white flex items-center gap-1.5 transition-colors"
         >
-          ← Back to Audits Hub
+          ← Back to Recon Hub
         </Link>
 
-        <div className="flex gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Delete Option */}
+          <button
+            onClick={handleDelete}
+            disabled={isDeleting}
+            className="px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold transition-all flex items-center gap-1.5"
+            title="Delete this survey"
+          >
+            <span>🗑️</span>
+            <span>{isDeleting ? "Deleting..." : "Delete"}</span>
+          </button>
+
+          {/* Email Option */}
+          <button
+            onClick={() => setIsEmailModalOpen(true)}
+            className="px-3.5 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 text-xs font-bold transition-all flex items-center gap-1.5"
+          >
+            <span>📧</span>
+            <span>Send Email</span>
+          </button>
+
+          {/* PDF Download */}
           <button
             onClick={handleDownloadPdf}
             disabled={isGeneratingPdf}
-            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5"
+            className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all flex items-center gap-1.5"
           >
             <span>📄</span>
             <span>{isGeneratingPdf ? "Creating..." : "Download PDF"}</span>
           </button>
 
+          {/* WhatsApp Direct Link */}
           {whatsappData?.whatsappUrl && (
             <a
               href={whatsappData.whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5"
+              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5"
             >
               <span>📲</span>
-              <span>Open in WhatsApp</span>
+              <span>WhatsApp Scorecard</span>
             </a>
           )}
         </div>
@@ -114,21 +183,22 @@ export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardPr
         {/* Executive Header */}
         <div className="border-b border-white/10 pb-5 flex flex-wrap justify-between items-start gap-4">
           <div>
-            <span className="text-[10px] font-black uppercase tracking-widest text-red-500 bg-red-500/10 px-3 py-1 rounded-full border border-red-500/20 inline-block mb-2">
-              Confidential Operational Health Check
+            <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 inline-block mb-2">
+              Confidential Hospitality Operational Audit
             </span>
-            <h1 className="text-2xl font-black uppercase tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
               {recon.businessName}
             </h1>
-            <p className="text-xs text-white/60 mt-1 flex items-center gap-1.5">
+            <p className="text-xs text-white/60 mt-1 flex flex-wrap items-center gap-2">
               <span>📍 {recon.cluster || "Kolkata Cluster"}</span>
               {recon.businessArea && <span>• {recon.businessArea}</span>}
+              {recon.managerName && <span>• Manager: {recon.managerName}</span>}
             </p>
           </div>
 
           <div className="text-right">
             <span className="text-[10px] font-bold text-white/40 uppercase tracking-widest block">
-              Audited On
+              Survey Date
             </span>
             <span className="text-xs font-mono font-bold text-white/80">
               {new Date(recon.createdAt).toLocaleDateString("en-IN", {
@@ -137,19 +207,36 @@ export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardPr
                 year: "numeric",
               })}
             </span>
+            {recon.conductedBy?.name && (
+              <span className="text-[10px] text-white/40 block mt-0.5">
+                Auditor: {recon.conductedBy.name}
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Big Metrics Grid */}
+        {/* Digital Health Index Overview */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Health Index Dial */}
-          <div className="p-5 rounded-2xl bg-black/40 border border-white/10 space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-white/40">
-              Digital Health Index
-            </span>
+          <div className="p-5 rounded-2xl bg-black/40 border border-white/10 space-y-3">
+            <div className="flex justify-between items-center">
+              <span className="text-[10px] font-black uppercase tracking-wider text-white/40">
+                Digital Health Index
+              </span>
+              <span
+                className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                  recon.techReadinessScore < 50
+                    ? "bg-red-500/20 text-red-400 border border-red-500/30"
+                    : "bg-amber-400/20 text-amber-300 border border-amber-400/30"
+                }`}
+              >
+                {recon.techReadinessScore < 50 ? "High Operational Friction" : "Moderate Adoption"}
+              </span>
+            </div>
+
             <div className="flex items-baseline gap-2">
               <span
-                className={`text-4xl font-black ${
+                className={`text-4xl font-black font-mono ${
                   recon.techReadinessScore < 50 ? "text-red-400" : "text-amber-400"
                 }`}
               >
@@ -157,7 +244,8 @@ export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardPr
               </span>
               <span className="text-sm font-bold text-white/30">/ 100</span>
             </div>
-            <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden">
+
+            <div className="w-full bg-white/10 h-2.5 rounded-full overflow-hidden">
               <div
                 className={`h-full ${
                   recon.techReadinessScore < 50 ? "bg-red-500" : "bg-amber-400"
@@ -165,86 +253,127 @@ export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardPr
                 style={{ width: `${recon.techReadinessScore}%` }}
               />
             </div>
-            <p className="text-[11px] text-white/50 pt-1">
-              {recon.techReadinessScore < 50
-                ? "⚠️ At severe risk of operational drag and margin compression."
-                : "🟡 Moderate tech adoption with multiple profit leakages."}
+
+            <p className="text-[11px] text-white/50 leading-relaxed">
+              Based on automation level across billing, table-to-kitchen transmission, aggregator margins, and customer data systems.
             </p>
           </div>
 
-          {/* Monthly Revenue Leak */}
-          <div className="p-5 rounded-2xl bg-gradient-to-br from-red-500/10 to-black/40 border border-red-500/25 space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-red-400">
-              Est. Monthly Revenue Bleed
+          {/* Quick Contact & Follow Up */}
+          <div className="p-5 rounded-2xl bg-black/40 border border-white/10 space-y-3">
+            <span className="text-[10px] font-black uppercase tracking-wider text-white/40 block">
+              Verified Contact Details
             </span>
-            <div className="text-3xl font-black text-white font-mono">
-              ₹{recon.estimatedMonthlyLeak.toLocaleString("en-IN")}
-              <span className="text-xs text-white/40 font-normal"> / mo</span>
-            </div>
-            <div className="text-[11px] text-red-300/80 leading-relaxed">
-              Annualized Bleed: ~₹{(recon.estimatedMonthlyLeak * 12).toLocaleString("en-IN")}
-            </div>
-            <span className="inline-block text-[9px] font-black uppercase tracking-widest text-red-400 bg-red-500/20 px-2 py-0.5 rounded-full">
-              🔥 Priority Optimization Target
-            </span>
-          </div>
-        </div>
 
-        {/* Quantified Leaks Breakdown */}
-        <div className="space-y-3">
-          <h3 className="text-xs font-black uppercase tracking-wider text-white/70">
-            Identified Profit Bleed Areas
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center text-xs">
-              <span className="font-bold text-white/80">Swiggy/Zomato Commissions:</span>
-              <span className="font-mono font-bold text-red-400">
-                ~₹{calculation.breakdown?.aggregatorBleed?.toLocaleString("en-IN") || "35,000"}/mo
-              </span>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center text-xs">
-              <span className="font-bold text-white/80">Weekend Waitlist Turnaways:</span>
-              <span className="font-mono font-bold text-red-400">
-                ~₹{calculation.breakdown?.waitlistLoss?.toLocaleString("en-IN") || "48,000"}/mo
-              </span>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center text-xs">
-              <span className="font-bold text-white/80">Paper KOT Kitchen Delay:</span>
-              <span className="font-mono font-bold text-red-400">
-                ~₹{calculation.breakdown?.tableTurnoverLag?.toLocaleString("en-IN") || "12,000"}/mo
-              </span>
-            </div>
-
-            <div className="p-3.5 rounded-xl bg-white/5 border border-white/10 flex justify-between items-center text-xs">
-              <span className="font-bold text-white/80">Party & Lounge No-Shows:</span>
-              <span className="font-mono font-bold text-red-400">
-                ~₹{calculation.breakdown?.partyNoShowLoss?.toLocaleString("en-IN") || "15,000"}/mo
-              </span>
+            <div className="space-y-1.5 text-xs">
+              <div className="flex justify-between">
+                <span className="text-white/50">WhatsApp / Phone:</span>
+                <span className="font-mono font-bold text-white">
+                  {recon.contactWhatsapp || recon.contactPhone || "Not provided"}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-white/50">Email:</span>
+                <span className="font-mono text-white/90">
+                  {recon.contactEmail || "Not provided"}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-white/50">Primary Hook:</span>
+                <span className="font-bold text-emerald-400">
+                  {recon.primaryHook || "0% Commission Direct Ordering"}
+                </span>
+              </div>
+              {recon.followUpDate && (
+                <div className="flex justify-between pt-1 border-t border-white/5">
+                  <span className="text-white/50">Follow-up Demo:</span>
+                  <span className="font-bold text-amber-300">
+                    {new Date(recon.followUpDate).toLocaleDateString("en-IN", {
+                      day: "numeric",
+                      month: "short",
+                      year: "numeric",
+                    })}
+                  </span>
+                </div>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Recommended MindZed Solutions */}
+        {/* Identified Bottlenecks */}
+        {calculation.flaggedBottlenecks && calculation.flaggedBottlenecks.length > 0 && (
+          <div className="space-y-3">
+            <h3 className="text-xs font-black uppercase tracking-wider text-amber-400">
+              Identified Operational Friction Areas ({calculation.flaggedBottlenecks.length})
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {calculation.flaggedBottlenecks.map((bottleneck: string, idx: number) => (
+                <div
+                  key={idx}
+                  className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-300 flex items-center gap-2.5"
+                >
+                  <span className="text-red-400 font-bold shrink-0">⚠️</span>
+                  <span>{bottleneck}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Recommended Solutions */}
         <div className="space-y-3 pt-2 border-t border-white/10">
           <h3 className="text-xs font-black uppercase tracking-wider text-emerald-400">
             Recommended Optimization Roadmap
           </h3>
           <div className="space-y-2">
-            {calculation.recommendedServices?.map((service: string, idx: number) => (
-              <div
-                key={idx}
-                className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-white flex items-center gap-2.5"
-              >
-                <span className="h-5 w-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[10px] shrink-0">
-                  {idx + 1}
-                </span>
-                <span>{service}</span>
-              </div>
-            ))}
+            {(calculation.recommendedServices || recon.recommendedServices || []).map(
+              (service: string, idx: number) => (
+                <div
+                  key={idx}
+                  className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-white flex items-center gap-2.5"
+                >
+                  <span className="h-5 w-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[10px] shrink-0">
+                    {idx + 1}
+                  </span>
+                  <span>{service}</span>
+                </div>
+              )
+            )}
           </div>
         </div>
+
+        {/* Complete Survey Response Breakdown */}
+        {Object.keys(rawAnswers).length > 0 && (
+          <div className="space-y-3 pt-3 border-t border-white/10">
+            <div className="flex justify-between items-center">
+              <h3 className="text-xs font-black uppercase tracking-wider text-white/70">
+                Audit Questionnaire Responses
+              </h3>
+              <span className="text-[10px] text-white/40 uppercase font-mono">
+                {Object.keys(rawAnswers).length} Questions Recorded
+              </span>
+            </div>
+
+            <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+              {Object.entries(rawAnswers).map(([qKey, val]: [string, any], idx) => {
+                if (typeof val === "object" || !val) return null;
+                return (
+                  <div
+                    key={qKey}
+                    className="p-3 rounded-xl bg-black/40 border border-white/10 flex flex-col sm:flex-row justify-between sm:items-center gap-2 text-xs"
+                  >
+                    <span className="text-white/60 font-medium">
+                      Item {idx + 1}:
+                    </span>
+                    <span className="font-bold text-white bg-white/5 px-2.5 py-1 rounded-lg border border-white/10 text-right">
+                      {String(val)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Manager Open Feedback Wishlist */}
         {recon.managerWishlist && (
@@ -252,16 +381,96 @@ export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardPr
             <span className="font-bold text-white/40 uppercase text-[10px] block">
               Manager Wishlist
             </span>
-            <p className="italic text-white/80">&ldquo;{recon.managerWishlist}&rdquo;</p>
+            <p className="italic text-white/90">&ldquo;{recon.managerWishlist}&rdquo;</p>
+          </div>
+        )}
+
+        {/* Surveyor Internal Notes */}
+        {recon.surveyorNotes && (
+          <div className="p-4 rounded-2xl bg-black/40 border border-white/10 space-y-1.5 text-xs">
+            <span className="font-bold text-white/40 uppercase text-[10px] block">
+              Surveyor Field Notes
+            </span>
+            <p className="text-white/80">{recon.surveyorNotes}</p>
           </div>
         )}
 
         {/* Footer Brand Seal */}
         <div className="pt-4 border-t border-white/10 flex justify-between items-center text-[10px] text-white/40 uppercase tracking-widest font-mono">
-          <span>MindZed Technologies • F&B Intelligence</span>
+          <span>MindZed Technologies • F&B Ground Audit</span>
           <span>Form #{recon.id.slice(-6).toUpperCase()}</span>
         </div>
       </div>
+
+      {/* Dispatch Email Modal */}
+      {isEmailModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+          <div className="w-full max-w-md bg-zGrey-1 border border-white/10 rounded-3xl p-6 shadow-2xl space-y-4 animate-in fade-in zoom-in-95">
+            <div className="flex justify-between items-start border-b border-white/10 pb-3">
+              <div>
+                <span className="text-[10px] font-black uppercase text-blue-400 block">
+                  Email Dispatch
+                </span>
+                <h3 className="text-base font-black text-white uppercase">
+                  Send Audit Report via Email
+                </h3>
+              </div>
+              <button
+                onClick={() => setIsEmailModalOpen(false)}
+                className="text-white/40 hover:text-white"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleSendEmail} className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-white/70 mb-1">
+                  Recipient Email *
+                </label>
+                <input
+                  type="email"
+                  value={emailRecipient}
+                  onChange={(e) => setEmailRecipient(e.target.value)}
+                  placeholder="manager@cafe.com"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-xs focus:border-blue-500 focus:outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-white/70 mb-1">
+                  Additional Notes (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={emailNotes}
+                  onChange={(e) => setEmailNotes(e.target.value)}
+                  placeholder="Add a personalized note to the manager..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 text-white text-xs focus:border-blue-500 focus:outline-none resize-none"
+                />
+              </div>
+
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsEmailModalOpen(false)}
+                  className="flex-1 py-2.5 rounded-xl bg-white/10 text-white text-xs font-bold hover:bg-white/20"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSendingEmail || !emailRecipient.trim()}
+                  className="flex-1 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 disabled:opacity-50 text-white text-xs font-bold transition-all"
+                >
+                  {isSendingEmail ? "Sending..." : "Send Audit Email"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

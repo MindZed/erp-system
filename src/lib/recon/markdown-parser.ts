@@ -213,8 +213,8 @@ export function parseSurveyMarkdown(markdown: string): ParsedSurveyTemplate {
       continue;
     }
 
-    // 6. Detect Blank Lines (e.g. _________________________)
-    if (line.startsWith("_____") || line.includes("________________")) {
+    // 6. Detect Blank Lines (e.g. _________________________ or - ____________________)
+    if (line.startsWith("_____") || line.includes("________________") || /^[-*]?\s*_{3,}/.test(line)) {
       if (currentQuestion) {
         currentQuestion.type = "TEXTAREA";
         currentQuestion.placeholder = "Enter manager's feedback / response...";
@@ -262,6 +262,16 @@ export function parseSurveyMarkdown(markdown: string): ParsedSurveyTemplate {
   }
   if (currentSection && !sections.includes(currentSection)) {
     sections.push(currentSection);
+  }
+
+  // Final pass: ensure questions with no options default to TEXTAREA
+  for (const sec of sections) {
+    for (const q of sec.questions) {
+      if (q.options.length === 0 && q.type === "SINGLE_CHOICE") {
+        q.type = "TEXTAREA";
+        q.placeholder = "Enter response...";
+      }
+    }
   }
 
   return {

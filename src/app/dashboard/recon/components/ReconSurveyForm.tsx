@@ -4,7 +4,7 @@
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { ParsedSurveyTemplate, SurveyQuestion } from "@/lib/recon/types";
+import { ParsedSurveyTemplate, ReconClusterItem, SurveyQuestion } from "@/lib/recon/types";
 import { calculateReconScores } from "@/lib/recon/scoring-engine";
 import { submitFieldRecon, generateWhatsAppScorecard } from "@/actions/recon/recon.actions";
 import toast from "react-hot-toast";
@@ -13,25 +13,15 @@ interface ReconSurveyFormProps {
   initialTemplate: ParsedSurveyTemplate;
   templateId?: string;
   allTemplates?: any[];
+  clusters?: ReconClusterItem[];
   onOpenImportModal?: () => void;
 }
-
-const KOLKATA_CLUSTERS = [
-  "Park Street & Ripon St",
-  "Park Circus 7-Point",
-  "Camac Street & Theater Rd",
-  "Salt Lake Sector 5",
-  "New Town Action Area 1",
-  "Southern Avenue & Golpark",
-  "Hindustan Park & Gariahat",
-  "Rajarhat & Chinar Park",
-  "Other Kolkata Cluster",
-];
 
 export default function ReconSurveyForm({
   initialTemplate,
   templateId,
   allTemplates = [],
+  clusters = [],
   onOpenImportModal,
 }: ReconSurveyFormProps) {
   const router = useRouter();
@@ -41,7 +31,9 @@ export default function ReconSurveyForm({
 
   // Basic Business Info (Card 0)
   const [businessName, setBusinessName] = useState("");
-  const [cluster, setCluster] = useState(KOLKATA_CLUSTERS[0]);
+  const [cluster, setCluster] = useState(clusters[0]?.name || "General Area");
+  const [customCluster, setCustomCluster] = useState("");
+  const [isCustomCluster, setIsCustomCluster] = useState(false);
   const [businessArea, setBusinessArea] = useState("");
   const [managerName, setManagerName] = useState("");
   const [contactWhatsapp, setContactWhatsapp] = useState("");
@@ -165,7 +157,7 @@ export default function ReconSurveyForm({
         templateId,
         businessName: businessName.trim(),
         businessArea: businessArea.trim(),
-        cluster,
+        cluster: isCustomCluster && customCluster.trim() ? customCluster.trim() : cluster,
         managerName: managerName.trim(),
         contactPhone: contactWhatsapp.trim(),
         contactWhatsapp: contactWhatsapp.trim(),
@@ -313,20 +305,46 @@ export default function ReconSurveyForm({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-white/70 mb-1.5">
-                    Cluster / Area *
-                  </label>
-                  <select
-                    value={cluster}
-                    onChange={(e) => setCluster(e.target.value)}
-                    className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/10 text-white font-bold text-xs focus:border-red-500 focus:outline-none cursor-pointer"
-                  >
-                    {KOLKATA_CLUSTERS.map((c) => (
-                      <option key={c} value={c} className="bg-zGrey-1">
-                        📍 {c}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="flex justify-between items-center mb-1.5">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-white/70">
+                      Cluster / Area *
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setIsCustomCluster(!isCustomCluster)}
+                      className="text-[10px] text-red-400 hover:text-red-300 font-bold"
+                    >
+                      {isCustomCluster ? "← Choose existing" : "+ Type custom"}
+                    </button>
+                  </div>
+                  {isCustomCluster ? (
+                    <input
+                      type="text"
+                      value={customCluster}
+                      onChange={(e) => setCustomCluster(e.target.value)}
+                      placeholder="e.g. Park Circus, Sector 5..."
+                      className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/10 text-white font-bold text-xs focus:border-red-500 focus:outline-none"
+                      required
+                    />
+                  ) : (
+                    <select
+                      value={cluster}
+                      onChange={(e) => setCluster(e.target.value)}
+                      className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/10 text-white font-bold text-xs focus:border-red-500 focus:outline-none cursor-pointer"
+                    >
+                      {clusters.length > 0 ? (
+                        clusters.map((c) => (
+                          <option key={c.id} value={c.name} className="bg-zGrey-1">
+                            📍 {c.name}
+                          </option>
+                        ))
+                      ) : (
+                        <option value="General Area" className="bg-zGrey-1">
+                          📍 General Area
+                        </option>
+                      )}
+                    </select>
+                  )}
                 </div>
 
                 <div>
@@ -525,14 +543,29 @@ export default function ReconSurveyForm({
                   </div>
                 </div>
 
-                <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 flex justify-between items-center">
-                  <span className="text-xs font-bold text-white">Est. Monthly Revenue Bleed:</span>
-                  <span className="text-sm font-black text-red-400 font-mono">
-                    ₹{calculation.estimatedMonthlyLeak.toLocaleString("en-IN")}/mo
+                <div className="space-y-2">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-white/50 block">
+                    Key Bottlenecks Diagnosed ({calculation.flaggedBottlenecks?.length || 0})
                   </span>
+                  <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                    {(calculation.flaggedBottlenecks || []).map((b, i) => (
+                      <div
+                        key={i}
+                        className="p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-300 flex items-center gap-2"
+                      >
+                        <span className="text-red-400">⚠️</span>
+                        <span>{b}</span>
+                      </div>
+                    ))}
+                    {(!calculation.flaggedBottlenecks || calculation.flaggedBottlenecks.length === 0) && (
+                      <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-white/50">
+                        No critical bottlenecks flagged.
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                <div className="text-[11px] text-white/70 space-y-1">
+                <div className="text-[11px] text-white/70 space-y-1 pt-1">
                   <p className="font-bold text-white">🎯 Primary Hook to Pitch:</p>
                   <p className="text-emerald-400 font-semibold">• {calculation.primaryHook}</p>
                 </div>
@@ -575,16 +608,16 @@ export default function ReconSurveyForm({
           {/* Live Mini-Score Widget */}
           <div className="flex items-center gap-3">
             <div className="flex flex-col">
-              <span className="text-[9px] font-bold text-white/40 uppercase">Score</span>
+              <span className="text-[9px] font-bold text-white/40 uppercase">Readiness</span>
               <span className="text-sm font-black text-white font-mono">
                 {calculation.techReadinessScore}/100
               </span>
             </div>
             <div className="h-6 w-[1px] bg-white/10" />
             <div className="flex flex-col">
-              <span className="text-[9px] font-bold text-white/40 uppercase">Est. Monthly Leak</span>
-              <span className="text-sm font-black text-red-400 font-mono">
-                ₹{Math.round(calculation.estimatedMonthlyLeak / 1000)}k/mo
+              <span className="text-[9px] font-bold text-white/40 uppercase">Friction Points</span>
+              <span className="text-sm font-black text-amber-400 font-mono">
+                {calculation.flaggedBottlenecks?.length || 0} Flagged
               </span>
             </div>
           </div>

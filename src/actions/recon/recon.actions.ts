@@ -9,6 +9,7 @@ import { calculateReconScores } from "@/lib/recon/scoring-engine";
 import { DEFAULT_CAFE_AUDIT_MARKDOWN } from "@/lib/recon/default-templates";
 import { FieldReconSubmissionPayload } from "@/lib/recon/types";
 import { recordAudit } from "@/lib/audit";
+import { sendLeadOutreachEmail } from "@/lib/mail";
 
 /**
  * Require any authenticated user (EMPLOYEE, MANAGER, ADMIN)
@@ -21,9 +22,90 @@ async function getAuthUser() {
   return session.user as { id: string; role: string; name?: string };
 }
 
-/**
- * 1. Fetch all available survey templates, auto-seeding the Cafe default if empty
- */
+// ==========================================
+// 1. CLUSTER & AREA CRUD (Dynamic - Not Predefined)
+// ==========================================
+
+export async function getReconClusters() {
+  await getAuthUser();
+  try {
+    return await (prisma as any).reconCluster.findMany({
+      where: { isActive: true },
+      orderBy: { name: "asc" }
+    });
+  } catch (err) {
+    console.error("[Recon] Error fetching clusters:", err);
+    return [];
+  }
+}
+
+export async function createReconCluster(data: {
+  name: string;
+  description?: string;
+  city?: string;
+}) {
+  await getAuthUser();
+  const trimmedName = data.name.trim();
+  if (!trimmedName) throw new Error("Cluster name cannot be empty");
+
+  const cluster = await (prisma as any).reconCluster.upsert({
+    where: { name: trimmedName },
+    update: {
+      description: data.description?.trim() || null,
+      city: data.city?.trim() || "Kolkata",
+      isActive: true,
+    },
+    create: {
+      name: trimmedName,
+      description: data.description?.trim() || null,
+      city: data.city?.trim() || "Kolkata",
+      isActive: true,
+    }
+  });
+
+  revalidatePath("/dashboard/recon");
+  revalidatePath("/dashboard/recon/new");
+  return { success: true, cluster };
+}
+
+export async function updateReconCluster(id: string, data: {
+  name: string;
+  description?: string;
+  city?: string;
+}) {
+  await getAuthUser();
+  const trimmedName = data.name.trim();
+  if (!trimmedName) throw new Error("Cluster name cannot be empty");
+
+  const cluster = await (prisma as any).reconCluster.update({
+    where: { id },
+    data: {
+      name: trimmedName,
+      description: data.description?.trim() || null,
+      city: data.city?.trim() || "Kolkata",
+    }
+  });
+
+  revalidatePath("/dashboard/recon");
+  revalidatePath("/dashboard/recon/new");
+  return { success: true, cluster };
+}
+
+export async function deleteReconCluster(id: string) {
+  await getAuthUser();
+  await (prisma as any).reconCluster.delete({
+    where: { id }
+  });
+
+  revalidatePath("/dashboard/recon");
+  revalidatePath("/dashboard/recon/new");
+  return { success: true };
+}
+
+// ==========================================
+// 2. SURVEY TEMPLATE CRUD (.md driven)
+// ==========================================
+
 export async function getReconTemplates() {
   await getAuthUser();
 
@@ -40,7 +122,7 @@ export async function getReconTemplates() {
         title: "Café & Restaurant Tech & Operational Audit",
         slug: "cafe-restaurant-audit",
         industry: "CAFE_RESTAURANT",
-        description: "Benchmark survey for cafes on Swiggy commissions, waitlist turnaways, paper KOT lags, and day-end reconciliation.",
+        description: "Benchmark survey for cafes covering daily billing, KOT workflows, aggregator margins, waitlist turnover, and manager wishlist.",
         rawMarkdown: DEFAULT_CAFE_AUDIT_MARKDOWN,
         parsedJson: JSON.stringify(parsed),
         isDefault: true,
@@ -53,9 +135,6 @@ export async function getReconTemplates() {
   return templates;
 }
 
-/**
- * 2. Create or Upload a new AI-generated Markdown survey template
- */
 export async function createReconTemplate(data: {
   title: string;
   industry: string;
@@ -81,16 +160,54 @@ export async function createReconTemplate(data: {
   });
 
   revalidatePath("/dashboard/recon");
+  revalidatePath("/dashboard/recon/new");
   return { success: true, template };
 }
 
-/**
- * 3. Submit a completed in-field survey
- */
+export async function updateReconTemplate(id: string, data: {
+  title: string;
+  rawMarkdown: string;
+  description?: string;
+  industry?: string;
+}) {
+  await getAuthUser();
+  const parsed = parseSurveyMarkdown(data.rawMarkdown);
+
+  const updated = await prisma.reconTemplate.update({
+    where: { id },
+    data: {
+      title: data.title,
+      description: data.description || null,
+      industry: data.industry || "CAFE_RESTAURANT",
+      rawMarkdown: data.rawMarkdown,
+      parsedJson: JSON.stringify(parsed),
+    }
+  });
+
+  revalidatePath("/dashboard/recon");
+  revalidatePath("/dashboard/recon/new");
+  return { success: true, template: updated };
+}
+
+export async function deleteReconTemplate(id: string) {
+  await getAuthUser();
+  await prisma.reconTemplate.delete({
+    where: { id }
+  });
+
+  revalidatePath("/dashboard/recon");
+  revalidatePath("/dashboard/recon/new");
+  return { success: true };
+}
+
+// ==========================================
+// 3. FIELD AUDIT SUBMISSIONS & LIFECYCLE
+// ==========================================
+
 export async function submitFieldRecon(payload: FieldReconSubmissionPayload) {
   const user = await getAuthUser();
 
-  // Run calculation engine
+  // Run diagnostic scoring
   const calculation = calculateReconScores(payload.answers);
 
   // Store full response tree in JSON
@@ -122,7 +239,7 @@ export async function submitFieldRecon(payload: FieldReconSubmissionPayload) {
       techReadinessScore: calculation.techReadinessScore,
       revenueLeakScore: calculation.revenueLeakScore,
       overallOpportunity: calculation.overallOpportunity,
-      estimatedMonthlyLeak: calculation.estimatedMonthlyLeak,
+      estimatedMonthlyLeak: 0,
       primaryHook: calculation.primaryHook,
       recommendedServices: calculation.recommendedServices,
       managerWishlist: payload.managerWishlist || null,
@@ -178,14 +295,13 @@ export async function submitFieldRecon(payload: FieldReconSubmissionPayload) {
           "#field-recon",
           `#${payload.cluster.toLowerCase().replace(/[^a-z0-9]/g, "-")}`,
           calculation.isHotOpportunity ? "#hot-lead" : "#qualified-audit",
-          `#leak-₹${Math.round(calculation.estimatedMonthlyLeak / 1000)}k`
         ],
-        notes: `[MindZed Field Audit Scorecard]\n• Health Score: ${calculation.techReadinessScore}/100\n• Est. Monthly Leakage: ₹${calculation.estimatedMonthlyLeak.toLocaleString("en-IN")}\n• Primary Hook: ${calculation.primaryHook}\n• Manager Wishlist: ${payload.managerWishlist || "None"}\n• Surveyor Notes: ${payload.surveyorNotes || "None"}`,
+        notes: `[MindZed Field Audit Summary]\n• Tech Readiness Score: ${calculation.techReadinessScore}/100\n• Flagged Bottlenecks:\n${calculation.flaggedBottlenecks.map(b => `  - ${b}`).join("\n")}\n• Manager Wishlist: ${payload.managerWishlist || "None"}\n• Surveyor Notes: ${payload.surveyorNotes || "None"}`,
         activities: {
           create: {
             type: payload.followUpDate ? "MEETING_SCHEDULED" : "NOTE",
             title: "Ground Audit Completed",
-            description: `Field audit completed by ${user.name || "Agent"}. Health Score: ${calculation.techReadinessScore}/100. Est. Monthly Leak: ₹${calculation.estimatedMonthlyLeak.toLocaleString("en-IN")}.`,
+            description: `Field audit completed by ${user.name || "Agent"}. Digital Health Score: ${calculation.techReadinessScore}/100.`,
             performedById: user.id
           }
         }
@@ -207,7 +323,7 @@ export async function submitFieldRecon(payload: FieldReconSubmissionPayload) {
     user.role,
     "FIELD_RECON_SUBMITTED",
     recon.id,
-    `Conducted audit for ${payload.businessName} in ${payload.cluster}. Score: ${calculation.techReadinessScore}/100. Leak: ₹${calculation.estimatedMonthlyLeak}.`
+    `Conducted audit for ${payload.businessName} in ${payload.cluster}. Digital Score: ${calculation.techReadinessScore}/100.`
   );
 
   revalidatePath("/dashboard/recon");
@@ -222,9 +338,75 @@ export async function submitFieldRecon(payload: FieldReconSubmissionPayload) {
   };
 }
 
-/**
- * 4. List all submitted Field Recons with filtering
- */
+export async function updateFieldRecon(id: string, payload: Partial<FieldReconSubmissionPayload>) {
+  const user = await getAuthUser();
+
+  const existing = await prisma.fieldRecon.findUnique({
+    where: { id }
+  });
+  if (!existing) throw new Error("Audit record not found");
+
+  const updateData: any = {};
+  if (payload.businessName) updateData.businessName = payload.businessName;
+  if (payload.businessArea !== undefined) updateData.businessArea = payload.businessArea;
+  if (payload.cluster) updateData.cluster = payload.cluster;
+  if (payload.address !== undefined) updateData.address = payload.address;
+  if (payload.managerName !== undefined) updateData.managerName = payload.managerName;
+  if (payload.contactPhone !== undefined) updateData.contactPhone = payload.contactPhone;
+  if (payload.contactWhatsapp !== undefined) updateData.contactWhatsapp = payload.contactWhatsapp;
+  if (payload.contactEmail !== undefined) updateData.contactEmail = payload.contactEmail;
+  if (payload.managerWishlist !== undefined) updateData.managerWishlist = payload.managerWishlist;
+  if (payload.surveyorNotes !== undefined) updateData.surveyorNotes = payload.surveyorNotes;
+  if (payload.followUpDate !== undefined) {
+    updateData.followUpDate = payload.followUpDate ? new Date(payload.followUpDate) : null;
+  }
+
+  // If answers updated, recalculate scores
+  if (payload.answers) {
+    const calculation = calculateReconScores(payload.answers);
+    const surveyJsonPayload = JSON.stringify({
+      answers: payload.answers,
+      calculation,
+      updatedAt: new Date().toISOString(),
+      auditMode: payload.auditMode || "DEEP",
+    });
+    updateData.surveyJson = surveyJsonPayload;
+    updateData.techReadinessScore = calculation.techReadinessScore;
+    updateData.revenueLeakScore = calculation.revenueLeakScore;
+    updateData.overallOpportunity = calculation.overallOpportunity;
+    updateData.primaryHook = calculation.primaryHook;
+    updateData.recommendedServices = calculation.recommendedServices;
+  }
+
+  const updated = await prisma.fieldRecon.update({
+    where: { id },
+    data: updateData
+  });
+
+  revalidatePath("/dashboard/recon");
+  revalidatePath(`/dashboard/recon/${id}`);
+  return { success: true, recon: updated };
+}
+
+export async function deleteFieldRecon(id: string) {
+  const user = await getAuthUser();
+
+  await prisma.fieldRecon.delete({
+    where: { id }
+  });
+
+  await recordAudit(
+    user.id,
+    user.role,
+    "FIELD_RECON_DELETED",
+    id,
+    `Deleted survey audit record ${id}`
+  );
+
+  revalidatePath("/dashboard/recon");
+  return { success: true };
+}
+
 export async function getFieldRecons(filters: {
   cluster?: string;
   status?: string;
@@ -258,9 +440,6 @@ export async function getFieldRecons(filters: {
   });
 }
 
-/**
- * 5. Get detailed Field Recon by ID
- */
 export async function getFieldReconById(id: string) {
   await getAuthUser();
 
@@ -268,6 +447,7 @@ export async function getFieldReconById(id: string) {
     where: { id },
     include: {
       conductedBy: { select: { id: true, name: true, email: true } },
+      template: { select: { id: true, title: true, rawMarkdown: true } },
       lead: {
         include: {
           category: true,
@@ -278,9 +458,10 @@ export async function getFieldReconById(id: string) {
   });
 }
 
-/**
- * 6. Generate WhatsApp Share Text & wa.me URL
- */
+// ==========================================
+// 4. DISPATCH ENGINE (WhatsApp & Email)
+// ==========================================
+
 export async function generateWhatsAppScorecard(reconId: string) {
   const recon = await prisma.fieldRecon.findUnique({
     where: { id: reconId }
@@ -292,29 +473,30 @@ export async function generateWhatsAppScorecard(reconId: string) {
   const cleanedPhone = phone.replace(/[^0-9]/g, "");
   const formattedPhone = cleanedPhone.startsWith("91") ? cleanedPhone : `91${cleanedPhone}`;
 
-  const message = `*MINDZED TECHNOLOGIES • HOSPITALITY BENCHMARK REPORT*
-📍 *Cluster:* ${recon.cluster || "Kolkata F&B Cluster"}
+  let parsedData: any = {};
+  try {
+    parsedData = JSON.parse(recon.surveyJson);
+  } catch {}
+
+  const calculation = parsedData.calculation || {};
+  const bottlenecks: string[] = calculation.flaggedBottlenecks || [];
+
+  const message = `*MINDZED TECHNOLOGIES • HOSPITALITY BENCHMARK AUDIT*
+📍 *Area/Cluster:* ${recon.cluster || "Kolkata Cluster"}
 ☕ *Outlet:* ${recon.businessName}
 👤 *Manager:* ${recon.managerName || "Management Team"}
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
-📊 *OPERATIONAL TECH HEALTH SCORECARD*
-• *Digital Health Index:* ${recon.techReadinessScore}/100
-• *Cluster Benchmark Avg:* 64/100
-• *Status:* ${recon.techReadinessScore < 50 ? "⚠️ At High Risk of Margin Erosion" : "🟡 Moderate Optimization Needed"}
+📊 *OPERATIONAL TECH HEALTH INDEX*
+• *Digital Readiness Score:* ${recon.techReadinessScore}/100
+• *Status:* ${recon.techReadinessScore < 50 ? "⚠️ High Operational Friction" : "🟡 Optimization Opportunities Identified"}
 
-💸 *ESTIMATED MONTHLY REVENUE LEAKAGE:*
-👉 *₹${recon.estimatedMonthlyLeak.toLocaleString("en-IN")} / month*
-(Across Swiggy 3rd-party commissions, weekend waitlist turnaways & manual KOT lags)
-
-💡 *RECOMMENDED 1-STEP FIX:*
-${recon.recommendedServices.map((s, i) => `${i + 1}. *${s}*`).join("\n")}
-
+${bottlenecks.length > 0 ? `🔍 *KEY AREAS DIAGNOSED:*\n${bottlenecks.slice(0, 4).map((b, i) => `• ${b}`).join("\n")}\n` : ""}
+💡 *RECOMMENDED SOLUTION ROADMAP:*
+${(recon.recommendedServices || []).map((s, i) => `${i + 1}. *${s}*`).join("\n")}
+${recon.managerWishlist ? `\n🎯 *Manager Wishlist:* "${recon.managerWishlist}"` : ""}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
-📄 *View Confidential Digital Audit Card:*
-https://erp.mindzed.com/dashboard/recon/${recon.id}
-
-_Thank you for participating in the MindZed Kolkata F&B Operational Efficiency Study._`;
+_Thank you for participating in the MindZed Kolkata F&B Ground Audit._`;
 
   const encodedUrl = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`;
 
@@ -324,3 +506,66 @@ _Thank you for participating in the MindZed Kolkata F&B Operational Efficiency S
     whatsappUrl: encodedUrl
   };
 }
+
+export async function sendReconEmail(reconId: string, recipientEmail: string, customMessage?: string) {
+  const user = await getAuthUser();
+
+  const recon = await prisma.fieldRecon.findUnique({
+    where: { id: reconId }
+  });
+  if (!recon) throw new Error("Audit record not found");
+
+  let parsedData: any = {};
+  try {
+    parsedData = JSON.parse(recon.surveyJson);
+  } catch {}
+
+  const calculation = parsedData.calculation || {};
+  const bottlenecks: string[] = calculation.flaggedBottlenecks || [];
+
+  const emailBody = `
+Dear ${recon.managerName || "Management Team"} (${recon.businessName}),
+
+Thank you for participating in the MindZed Hospitality Tech & Operational Benchmark Study for ${recon.cluster || "your cluster"}.
+
+Here is the executive summary of your ground audit:
+
+OPERATIONAL READINESS SUMMARY:
+• Digital Health Index: ${recon.techReadinessScore}/100
+• Cluster: ${recon.cluster || "N/A"}
+• Conducted by: ${user.name || "MindZed Field Team"}
+
+${bottlenecks.length > 0 ? `IDENTIFIED OPERATIONAL AREAS:\n${bottlenecks.map(b => `• ${b}`).join("\n")}\n` : ""}
+RECOMMENDED OPTIMIZATION ROADMAP:
+${(recon.recommendedServices || []).map((s, i) => `${i + 1}. ${s}`).join("\n")}
+
+${recon.managerWishlist ? `MANAGER'S PRIORITY WISHLIST:\n"${recon.managerWishlist}"\n` : ""}
+${customMessage ? `ADDITIONAL NOTES:\n${customMessage}\n` : ""}
+
+Our solutions engineering team can demonstrate a live walkthrough of these modules at your convenience.
+
+Best regards,
+MindZed Technologies Team
+hello@mindzed.tech | https://mindzed.tech
+  `.trim();
+
+  const result = await sendLeadOutreachEmail({
+    to: recipientEmail,
+    subject: `[MindZed Audit Report] ${recon.businessName} - Operational Benchmark Summary`,
+    body: emailBody,
+    leadName: recon.managerName || recon.businessName,
+  });
+
+  if (result.success) {
+    await recordAudit(
+      user.id,
+      user.role,
+      "RECON_EMAIL_DISPATCHED",
+      recon.id,
+      `Sent audit report email to ${recipientEmail}`
+    );
+  }
+
+  return result;
+}
+

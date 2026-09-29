@@ -3,111 +3,93 @@
 export const DEFAULT_CAFE_AUDIT_MARKDOWN = `# MINDZED TECHNOLOGIES • F&B SOLUTIONS INITIATIVE
 # CAFÉ TECH & OPERATIONAL AUDIT SURVEY
 
-**Field Benchmarking Study • Park Street, Ripon St & Park Circus 7-Point Cluster**
+**Field Benchmarking Study • Hospitality Tech & Operations**
 
-> **CONFIDENTIAL FIELD FORM**
+> **CONFIDENTIAL FIELD AUDIT FORM**
 
-## SEC 1 — Daily Billing, Reconciliation & Multi-Orders
+## SEC 1 — Daily Billing & Kitchen Workflow
 
 ### 1. Which POS / RMS system is currently running for daily billing & orders?
 - [ ] Petpooja
 - [ ] Posist (Restroworks)
 - [ ] Offline / Local Billing SW
 - [ ] Thermal Machine / Manual
-- [ ] Other billing method
+- [ ] Other
 
-### 2. How many separate merchant tablets or phones does your counter run for Swiggy, Zomato & dine-in?
-- [ ] 1 unified POS screen
-- [ ] 2–3 separate merchant tablets beeping at once
-- [ ] Manual phone calls & separate devices
-
-### 3. At day-end closing, how long does the manager take to match card swipes, UPI QR and cash against POS bills?
-- [ ] Less than 15 mins (automated settlement)
-- [ ] 30–60 mins (frequent reconciliation mismatches)
-- [ ] Over 1 hour with manual register cross-checking
-
-### 4. How do you track cancelled KOTs, voided bills, or complimentary staff discounts?
-- [ ] Real-time mobile alerts to owner
-- [ ] Verified only at end of day
-- [ ] Trust-based / manual paper check
-
-## SEC 2 — Kitchen KOT, Speed & Table Turnover
-
-### 5. How does an order transmit from table to kitchen during rush hours?
+### 2. How does an order transmit from table to kitchen during rush hours?
 - [ ] Handwritten paper KOT slip
 - [ ] Waiter handheld tab
 - [ ] Waiter walks to central cashier
 
-### 6. During peak weekend rushes (7 PM – 11 PM), roughly how many walk-in groups turn away because the wait time is too long or unmanaged?
-- [ ] Under 5 groups
-- [ ] 5–15 groups lost per night
-- [ ] 15+ groups lost per night
-
-### 7. Single biggest operational bottleneck during weekend rushes?
+### 3. Single biggest operational bottleneck during weekend rushes?
 - [ ] Kitchen order dispatch lag
 - [ ] Bill splitting & delayed payment
 - [ ] Seating & table turnover delay
 
-## SEC 3 — Delivery, Margins & TV Promos
+## SEC 2 — Delivery Channels & Margin Pressure
 
-### 8. Parcel & delivery order volume split:
-Swiggy / Zomato: ______ %
-Direct / Phone Calls: ______ %
+### 4. What % of your total daily orders come via Swiggy & Zomato?
+- [ ] Under 20%
+- [ ] 20% – 50%
+- [ ] Above 50% (Heavy dependency)
 
-### 9. Direct zero-commission ordering portal:
-- [ ] Active dedicated link
-- [ ] Relying only on 3rd parties (lose 25-30%)
+### 5. What is your biggest challenge with food aggregator platforms?
+- [ ] High commission cuts (25–30%+)
+- [ ] Delay in rider arrival & cold food complaints
+- [ ] Zero access to customer data / phone numbers
 
-### 10. How do you switch promotional displays (e.g. Happy Hours, Match Screenings) across your outlet's TVs?
-- [ ] Manual USB pendrives
-- [ ] HDMI cable from a laptop
-- [ ] Instant 1-click cloud update
-- [ ] We don't utilize TV displays for promos
+### 6. Would you use a Direct Ordering WhatsApp / Web Portal at 0% commission?
+- [ ] Very Interested
+- [ ] Maybe / Need more details
+- [ ] Not Interested
 
-### 11. Menu changes / 86-ing sold out items:
-- [ ] Instant 1-click update
-- [ ] Tedious / causes kitchen disputes
+## SEC 3 — Customer Retention & Marketing
 
-## SEC 4 — Customer Data, Reviews & Event Passes
+### 7. How do you collect customer contact data (names, birthdays, numbers)?
+- [ ] Physical feedback booklet / paper slips
+- [ ] QR bill / Digital billing prompt
+- [ ] We don't collect customer data currently
 
-### 12. Diner contact capture at bill settlement:
-- [ ] Automated WhatsApp bill
-- [ ] Not capturing customer data
+### 8. Do you currently send automated WhatsApp offers, birthday wishes, or loyalty discounts?
+- [ ] Yes, active weekly/monthly campaigns
+- [ ] Occasionally / Manual broadcast
+- [ ] Never
 
-### 13. How do you drive 5-star Google Reviews?
-- [ ] Staff asks verbally
-- [ ] Automated post-bill review trigger
-- [ ] No active review system
+### 9. How do you handle Google Reviews & 5-Star ratings?
+- [ ] Staff verbally requests guests
+- [ ] QR code on table / bill
+- [ ] No active system
 
-### 14. For weekend DJ nights or live screening events, how do you handle cover charges and guest entry passes?
+## SEC 4 — Live Music, Shisha & Operational Leaks
+
+### 10. During peak weekend rushes (7 PM – 11 PM), roughly how many walk-in groups turn away because the wait time is too long or unmanaged?
+- [ ] Under 5 groups
+- [ ] 5–15 groups
+- [ ] 15+ groups lost per night
+
+### 11. For weekend DJ nights, festive parties, or live screening events, how do you handle cover charges and guest entry passes?
 - [ ] Manual cash/UPI collection at door
-- [ ] Third-party ticketing apps (taking commissions)
-- [ ] Dedicated digital QR door pass
-- [ ] No entry cover charge
+- [ ] Third-party ticketing apps (losing 8–10% per ticket)
+- [ ] No cover charge / Open walk-ins only
 
-### 15. Do you take an advance booking deposit to avoid group no-shows?
-- [ ] Yes, via automated UPI portal
-- [ ] Yes, via manual UPI screenshot
-- [ ] No advance taken (frequent slot cancellations / no-shows)
-- [ ] Verbal hold only
+### 12. At day-end closing, how long does the manager take to match UPI, cash, card swipes, and aggregator payouts against POS bills?
+- [ ] Under 15 mins (Smooth closing)
+- [ ] 30–60 mins (Frequent mismatches / manual checking)
+- [ ] Untracked / Trust-based
 
-## SEC 5 — Operational Wishlist (Manager Open Feedback)
+### 13. How do you update promotional combos, happy hours, or festival menus on your outlet's TV displays?
+- [ ] Pen drive / USB updated manually
+- [ ] Smart TV casting / HDMI cable
+- [ ] We don't update TVs or screens are static/off
 
-### 16. If you could eliminate one recurring daily hassle with software tomorrow, what would it be?
-____________________________________________________________________
+### 14. How many separate tablets/devices are running at your billing counter for Swiggy, Zomato, Dineout, and POS?
+- [ ] 1 unified screen
+- [ ] 2–3 separate tablets beeping continuously
+- [ ] 4+ separate hardware machines / utter chaos
 
-## INTERNAL PITCH QUALIFICATION
-*For surveyor use only*
+## SEC 5 — Manager's Operational Wishlist
 
-### 17. QR on Tables:
-- [ ] Yes, already present
-- [ ] No, paper menu only
-
-### 18. Primary Hook to pitch:
-- [ ] QR Table Ordering & KDS
-- [ ] Direct Takeaway Web Portal (Zero Commission)
-- [ ] Smart Waitlist & SMS/WhatsApp Queue Pager
-- [ ] WhatsApp Automated Loyalty & Billing
-- [ ] Party Booking & Event Cover Engine
-- [ ] Cloud RMS Anti-Theft Void Alerts
+### 15. If you could solve ONE operational headache in this café by tomorrow, what would it be?
+- __________________________________________________
 `;
+

@@ -43,21 +43,24 @@ export interface ParsedSurveyTemplate {
   sections: SurveySection[];
 }
 
+export interface ReconClusterItem {
+  id: string;
+  name: string;
+  description?: string | null;
+  city?: string | null;
+  isActive: boolean;
+}
+
 export interface ReconCalculation {
-  techReadinessScore: number; // 0-100 (Higher = more digitized)
-  revenueLeakScore: number;   // 0-100 (Higher = more cash bleeding)
-  overallOpportunity: number; // 0-100 (Composite score)
-  isHotOpportunity: boolean;  // >= 70
-  estimatedMonthlyLeak: number; // In ₹ INR
-  breakdown: {
-    aggregatorBleed: number;
-    waitlistLoss: number;
-    tableTurnoverLag: number;
-    partyNoShowLoss: number;
-    reconciliationTheftRisk: number;
-  };
-  primaryHook: string;
+  techReadinessScore: number; // 0-100 (Digital Adoption Score)
+  revenueLeakScore: number;   // 0-100 (Pain / Friction index)
+  overallOpportunity: number; // Composite priority score
+  isHotOpportunity: boolean;  // High urgency for transformation
+  estimatedMonthlyLeak: number; // Legacy compat (defaults to 0)
+  flaggedBottlenecks: string[];
   recommendedServices: string[];
+  primaryHook: string;
+  breakdown?: Record<string, any>;
 }
 
 export interface FieldReconSubmissionPayload {
