@@ -1,57 +1,57 @@
 # Graph Report - erp-system  (2026-09-30)
 
 ## Corpus Check
-- 243 files · ~125,665 words
+- 244 files · ~128,018 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 4, .toml 1, .prisma 1)
 
 ## Summary
-- 1179 nodes · 2749 edges · 81 communities (69 shown, 12 thin omitted)
+- 1203 nodes · 2792 edges · 83 communities (71 shown, 12 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 17 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b5fbe060`
+- Built from commit: `aa53271c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - gateway.actions.ts
-- next
+- PREMIUM SALON & LUXURY SPA OPERATIONAL AUDIT
 - CategoryModal.tsx
 - react-hot-toast
 - outreach.actions.ts
 - wa-client.ts
 - dependencies
-- NavigationProgressBar.tsx
+- app/layout.tsx
 - [taskId]/page.tsx
 - 20251116162659_init/migration.sql
 - 20260114095927_init/migration.sql
 - svgs.tsx
 - users/page.tsx
 - package.json
-- DeleteTargetButton.tsx
+- recordAudit
 - ProjectForm.tsx
-- client.profile.actions.ts
+- next
 - recon.actions.ts
 - CAFÉ TECH & OPERATIONAL AUDIT SURVEY
 - project.actions.ts
 - HeroSkeleton.tsx
 - ForgotPasswordModal.tsx
-- recordAudit
+- @prisma/client
 - devDependencies
-- react
+- [clientId]/page.tsx
 - TaskCreateModeSwitcher.tsx
 - client.actions.ts
-- whatsapp.actions.ts
-- @prisma/client
+- react
+- auth.ts
 - DashboardClient.tsx
 - core.ts
 - compilerOptions
 - dashboard/loading.tsx
 - What You Must Do When Invoked
-- [projectId]/page.tsx
-- KanbanBoard.tsx
+- CategoryLeadsClient.tsx
+- MindZed ERP System Documentation
 - clean-leads-contacts.mjs
 - ProjectGanttChart.tsx
 - scripts
@@ -76,25 +76,27 @@
 - next-auth.d.ts
 - ProjectTableClient.tsx
 - graphify reference: extra exports and benchmark
-- app/layout.tsx
+- KanbanBoard.tsx
 - CampaignsClient.tsx
-- projects/new/page.tsx
+- 9. Implementation Steps & File Breakdown
 - graphify reference: query, path, explain
-- MissionLog.tsx
+- pusher.ts
 - auth
 - graphify reference: add a URL and watch a folder
 - graphify reference: commit hook and native CLAUDE.md integration
 - graphify reference: incremental update and cluster-only
 - 6. Scoring & Loss-Aversion Calculation Engine
-- 9. Implementation Steps & File Breakdown
+- User
 - dropdown.tsx
-- framer-motion
+- 🔐 3. Role-Based Access Control (RBAC)
+- archive/page.tsx
 - graphify reference: GitHub clone and cross-repo merge
 - graphify reference: transcribe video and audio
 - 1. Executive Strategy: The "Consultative Trojan Horse"
 - rules/graphify.md
 - extraction-spec.md
 - workflows/graphify.md
+- 🔄 4. Core Workflows
 
 ## God Nodes (most connected - your core abstractions)
 1. `auth` - 125 edges
@@ -102,11 +104,11 @@
 3. `@prisma/client` - 95 edges
 4. `react` - 87 edges
 5. `react-hot-toast` - 37 edges
-6. `recordAudit()` - 35 edges
+6. `recordAudit()` - 36 edges
 7. `HeroSelect()` - 23 edges
-8. `MaterialSymbolsArrowBackRounded()` - 18 edges
-9. `requireAdmin()` - 16 edges
-10. `getAuthUser()` - 16 edges
+8. `getAuthUser()` - 18 edges
+9. `MaterialSymbolsArrowBackRounded()` - 18 edges
+10. `requireAdmin()` - 16 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Step 3: Server Actions` --references--> `recordAudit()`  [INFERRED]
@@ -115,27 +117,27 @@
   README.md → src/lib/rbac.ts
 - `🔐 3. Role-Based Access Control (RBAC)` --references--> `isManagerOrAdmin()`  [INFERRED]
   README.md → src/lib/rbac.ts
-- `🗄️ 5. Database Schema Overview` --references--> `User`  [INFERRED]
-  README.md → src/types/next-auth.d.ts
 - `🗄️ 5. Database Schema Overview` --references--> `Subtask`  [INFERRED]
   README.md → src/app/dashboard/projects/[projectId]/[taskId]/components/KanbanBoard.tsx
+- `Step 1: Database Migration` --references--> `User`  [INFERRED]
+  plan.md → src/types/next-auth.d.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (81 total, 12 thin omitted)
+## Communities (83 total, 12 thin omitted)
 
 ### Community 0 - "gateway.actions.ts"
-Cohesion: 0.09
-Nodes (34): ref_crypto, createClientApiKey(), createModalEndpoint(), deleteClientApiKey(), deleteModalEndpoint(), deleteModelPricing(), getClientApiKeys(), getGatewayDashboardStats() (+26 more)
+Cohesion: 0.05
+Nodes (61): ref_crypto, createClientApiKey(), createModalEndpoint(), deleteClientApiKey(), deleteModalEndpoint(), deleteModelPricing(), getClientApiKeys(), getGatewayDashboardStats() (+53 more)
 
-### Community 1 - "next"
-Cohesion: 0.21
-Nodes (5): nextConfig, next, getLeadById(), EditLeadPage(), LeadDetailPage()
+### Community 1 - "PREMIUM SALON & LUXURY SPA OPERATIONAL AUDIT"
+Cohesion: 0.10
+Nodes (20): 10. Which software is currently running at your front desk for daily billing?, 11. Can the owner / director view live sales, stylist attendance, and chair occupancy from their phone in real time?, 12. At day-end closing, how long does the front-desk manager take to balance cash, card swipes, UPI, and staff tips?, 13. If you could solve ONE major operational headache in this salon by tomorrow, what would it be?, 1. How do clients currently book appointments at your salon?, 2. What happens when a client books a high-ticket service (Keratin, Balayage, Bridal, Spa) and doesn't show up?, 3. How do you manage chair and room allocation during peak weekend rushes?, 4. How are stylist commissions & daily service performance calculated? (+12 more)
 
 ### Community 2 - "CategoryModal.tsx"
-Cohesion: 0.23
-Nodes (13): checkManagerAuth(), createCategory(), deleteCategory(), getCategories(), updateCategory(), AVAILABLE_ICONS, CategoryIcon(), CategoryIconProps (+5 more)
+Cohesion: 0.21
+Nodes (15): framer-motion, checkManagerAuth(), createCategory(), deleteCategory(), getCategories(), updateCategory(), AVAILABLE_ICONS, CategoryIcon() (+7 more)
 
 ### Community 3 - "react-hot-toast"
 Cohesion: 0.07
@@ -143,23 +145,23 @@ Nodes (44): react-hot-toast, checkBillingAuth(), createInvoice(), CreateInvoiceI
 
 ### Community 4 - "outreach.actions.ts"
 Cohesion: 0.09
-Nodes (45): pusher, pusher-js, checkManagerAuth(), importLeadsFromCsv(), previewCsvData(), checkManagerAuth(), getDailyOutreachStats(), getLeadMessages() (+37 more)
+Nodes (43): checkManagerAuth(), importLeadsFromCsv(), previewCsvData(), checkManagerAuth(), getDailyOutreachStats(), getLeadMessages(), getTodayDate(), incrementDailyOutreach() (+35 more)
 
 ### Community 5 - "wa-client.ts"
-Cohesion: 0.09
-Nodes (26): ref_hapi_boom, ref_http, pino, qrcode, ref_url, @whiskeysockets/baileys, getPostgresAuthState(), prisma (+18 more)
+Cohesion: 0.10
+Nodes (23): ref_hapi_boom, ref_http, pino, ref_url, @whiskeysockets/baileys, getPostgresAuthState(), prisma, sendWhatsAppNotification() (+15 more)
 
 ### Community 6 - "dependencies"
 Cohesion: 0.06
 Nodes (31): dependencies, @auth/prisma-adapter, bcryptjs, echarts, framer-motion, @hello-pangea/dnd, @heroui/react, @heroui/styles (+23 more)
 
-### Community 7 - "NavigationProgressBar.tsx"
-Cohesion: 0.27
-Nodes (6): NavigationLoadingContext, NavigationLoadingContextType, NavigationProgressBarProvider(), useNavigationLoading(), DashboardContentWrapper(), DashboardLayout()
+### Community 7 - "app/layout.tsx"
+Cohesion: 0.13
+Nodes (12): AuthProvider(), AuthProviderProps, NavigationLoadingContext, NavigationLoadingContextType, NavigationProgressBarProvider(), useNavigationLoading(), DashboardContentWrapper(), DashboardLayout() (+4 more)
 
 ### Community 8 - "[taskId]/page.tsx"
-Cohesion: 0.14
-Nodes (14): addAttachment(), AttachmentResult, deleteAttachment(), AttachmentData, AttachmentManager(), AttachmentManagerProps, SubtaskForm(), metadata (+6 more)
+Cohesion: 0.11
+Nodes (19): addAttachment(), AttachmentResult, deleteAttachment(), AttachmentData, AttachmentManager(), AttachmentManagerProps, AkarIconsEdit(), MaterialSymbolsArrowBackRounded() (+11 more)
 
 ### Community 9 - "20251116162659_init/migration.sql"
 Cohesion: 0.16
@@ -174,28 +176,28 @@ Cohesion: 0.13
 Nodes (19): isVisible(), Sidebar(), sidebarItems, SidebarProps, JamMenu(), MaterialSymbolsDashboard2Rounded(), MaterialSymbolsPersonOutline(), MindzedSvg() (+11 more)
 
 ### Community 12 - "users/page.tsx"
-Cohesion: 0.13
-Nodes (12): ClientNotificationBar(), NotificationProps, FilterOption, MindzedTableControls(), TableControlsProps, BasilRefreshOutline(), MaterialSymbolsSearchRounded(), UserTableClient() (+4 more)
+Cohesion: 0.11
+Nodes (15): ClientNotificationBar(), NotificationProps, FilterOption, MindzedTableControls(), TableControlsProps, BasilRefreshOutline(), MaterialSymbolsSearchRounded(), RiBuilding2Fill() (+7 more)
 
 ### Community 13 - "package.json"
-Cohesion: 0.09
-Nodes (22): name, private, version, @auth/prisma-adapter, @heroui/styles, marked, react-aria, react-aria-components (+14 more)
+Cohesion: 0.08
+Nodes (24): name, private, version, @auth/prisma-adapter, @heroui/styles, html2pdf.js, marked, react-aria (+16 more)
 
-### Community 14 - "DeleteTargetButton.tsx"
-Cohesion: 0.17
-Nodes (13): deleteProject(), deleteSubtask(), deleteTask(), DeleteTargetButton(), DeleteTargetButtonProps, AkarIconsEdit(), RiBuilding2Fill(), RiUser3Fill() (+5 more)
+### Community 14 - "recordAudit"
+Cohesion: 0.16
+Nodes (20): checkAuth(), createUser(), DeleteActionResult, deleteUser(), updateUser(), UserFormState, requestPasswordReset(), resetPasswordWithOtp() (+12 more)
 
 ### Community 15 - "ProjectForm.tsx"
-Cohesion: 0.22
-Nodes (11): createProject(), getProjectFormInitData(), updateProject(), formatEnum(), initialState, ProjectForm(), ProjectFormData, ProjectFormProps (+3 more)
+Cohesion: 0.14
+Nodes (17): createProject(), getProjectFormInitData(), updateProject(), formatEnum(), initialState, ProjectForm(), ProjectFormData, ProjectFormProps (+9 more)
 
-### Community 16 - "client.profile.actions.ts"
-Cohesion: 0.20
-Nodes (11): checkAuth(), ClientFormState, updateClientDetails(), ClientProfileForm(), ClientProfileFormProps, initialState, Clientslayout(), NewProjectLayout() (+3 more)
+### Community 16 - "next"
+Cohesion: 0.17
+Nodes (9): nextConfig, next, checkAuth(), ClientFormState, Clientslayout(), NewProjectLayout(), ProjectEditLayout(), ALLOWED_MANAGER_ROLES (+1 more)
 
 ### Community 17 - "recon.actions.ts"
 Cohesion: 0.08
-Nodes (50): html2pdf.js, resend, createReconCluster(), createReconTemplate(), deleteFieldRecon(), deleteReconCluster(), deleteReconTemplate(), generateWhatsAppScorecard() (+42 more)
+Nodes (52): qrcode, createReconCluster(), createReconTemplate(), deleteFieldRecon(), deleteReconCluster(), deleteReconTemplate(), generateWhatsAppScorecard(), getAuthUser() (+44 more)
 
 ### Community 18 - "CAFÉ TECH & OPERATIONAL AUDIT SURVEY"
 Cohesion: 0.09
@@ -210,36 +212,36 @@ Cohesion: 0.15
 Nodes (4): @heroui/react, HeroCardGridSkeleton(), HeroSkeletonProps, HeroTableSkeleton()
 
 ### Community 21 - "ForgotPasswordModal.tsx"
-Cohesion: 0.20
-Nodes (10): requestPasswordReset(), AuthForm(), AuthFormProps, ForgotPasswordModal(), ForgotPasswordModalProps, RiCheckboxCircleFill(), RiCloseLine(), RiInformationLine() (+2 more)
+Cohesion: 0.24
+Nodes (7): AuthForm(), AuthFormProps, ForgotPasswordModalProps, RiCheckboxCircleFill(), RiCloseLine(), RiInformationLine(), RiShieldKeyholeLine()
 
-### Community 22 - "recordAudit"
-Cohesion: 0.12
-Nodes (23): checkAuth(), createUser(), DeleteActionResult, deleteUser(), updateUser(), UserFormState, handleSignOut(), resetPasswordWithOtp() (+15 more)
+### Community 22 - "@prisma/client"
+Cohesion: 0.21
+Nodes (11): @prisma/client, updatePassword(), ProfileFormState, updateProfileDetails(), ProfileForm(), ProfileFormProps, MindzedEyeClosed(), MindzedEyeOpen() (+3 more)
 
 ### Community 23 - "devDependencies"
 Cohesion: 0.14
 Nodes (14): devDependencies, eslint, eslint-config-next, prisma, tailwindcss, @tailwindcss/postcss, ts-node, @types/bcryptjs (+6 more)
 
-### Community 24 - "react"
-Cohesion: 0.22
-Nodes (5): react, ClientBillingTab(), ClientBillingTabProps, ClientTabs(), ClientTabsProps
+### Community 24 - "[clientId]/page.tsx"
+Cohesion: 0.21
+Nodes (10): updateClientDetails(), ClientProfileForm(), ClientProfileFormProps, initialState, ClientDetailPage(), PageProps, ClientBillingTab(), ClientBillingTabProps (+2 more)
 
 ### Community 25 - "TaskCreateModeSwitcher.tsx"
-Cohesion: 0.20
-Nodes (9): Assignee, BulkTaskCreatePanel(), BulkTaskCreatePanelProps, initialState, Assignee, Mode, TaskCreateModeSwitcher(), TaskCreateModeSwitcherProps (+1 more)
+Cohesion: 0.16
+Nodes (11): Assignee, BulkTaskCreatePanel(), BulkTaskCreatePanelProps, initialState, Assignee, Mode, TaskCreateModeSwitcher(), TaskCreateModeSwitcherProps (+3 more)
 
 ### Community 26 - "client.actions.ts"
-Cohesion: 0.16
-Nodes (13): checkAuth(), ClientFormState, createClient(), DeleteActionResult, deleteClient(), updateClient(), PageProps, ClientData (+5 more)
+Cohesion: 0.17
+Nodes (12): checkAuth(), ClientFormState, createClient(), DeleteActionResult, updateClient(), PageProps, ClientData, EditClientForm() (+4 more)
 
-### Community 27 - "whatsapp.actions.ts"
-Cohesion: 0.11
-Nodes (27): activateDemoType(), addToWhitelist(), createDemoType(), deleteDemoType(), deleteDemoTypeAction(), getWhatsAppDemoTypes(), getWhatsAppWhitelist(), removeFromWhitelist() (+19 more)
+### Community 27 - "react"
+Cohesion: 0.17
+Nodes (8): react, ProjectNotificationBar(), ProjectNotificationBarProps, rowVariants, subtaskVariants, TaskRowClient(), taskStatusColorMap, ProjectDetailPage()
 
-### Community 28 - "@prisma/client"
-Cohesion: 0.13
-Nodes (15): bcryptjs, @prisma/client, MaterialSymbolsArrowBackRounded(), EditUserPage(), PageProps, UserProfileHubPage(), ClientDetailPage(), PageProps (+7 more)
+### Community 28 - "auth.ts"
+Cohesion: 0.19
+Nodes (8): bcryptjs, next-auth, handleSignOut(), SignOutButton(), authOptions, handlers, signIn, signOut
 
 ### Community 29 - "DashboardClient.tsx"
 Cohesion: 0.29
@@ -257,13 +259,13 @@ Nodes (8): ./tsconfig.json, compilerOptions, module, moduleResolution, noEmit, o
 Cohesion: 0.07
 Nodes (26): For /graphify add and --watch, For /graphify query, For the commit hook and native CLAUDE.md integration, For --update and --cluster-only, /graphify, Honesty Rules, Interpreter guard for subcommands, Part A - Structural extraction for code files (+18 more)
 
-### Community 34 - "[projectId]/page.tsx"
-Cohesion: 0.16
-Nodes (14): HeroChip(), HeroChipColor, HeroChipProps, HeroChipVariant, CategoryLeadsClient(), leadStatusColorMap, BillingOverviewPanel(), BillingOverviewPanelProps (+6 more)
+### Community 34 - "CategoryLeadsClient.tsx"
+Cohesion: 0.15
+Nodes (14): RiUser3Fill(), HeroChip(), HeroChipColor, HeroChipProps, HeroChipVariant, roleColorMap, rowVariants, tableVariants (+6 more)
 
-### Community 35 - "KanbanBoard.tsx"
-Cohesion: 0.08
-Nodes (24): 🚀 1. Core Technologies, 🏗️ 2. System Architecture, 🔐 3. Role-Based Access Control (RBAC), 🔄 4. Core Workflows, 🗄️ 5. Database Schema Overview, 📁 6. Project Directory Structure, 🛠️ 7. Local Development Setup, 📝 8. Coding Standards & Guidelines (+16 more)
+### Community 35 - "MindZed ERP System Documentation"
+Cohesion: 0.22
+Nodes (8): 🚀 1. Core Technologies, 🏗️ 2. System Architecture, 📁 6. Project Directory Structure, 🛠️ 7. Local Development Setup, 📝 8. Coding Standards & Guidelines, Installation Steps, MindZed ERP System Documentation, Prerequisites
 
 ### Community 36 - "clean-leads-contacts.mjs"
 Cohesion: 0.43
@@ -314,12 +316,12 @@ Cohesion: 0.83
 Nodes (3): "AuditLog", AuditLog_targetId_idx, AuditLog_userId_idx
 
 ### Community 53 - "TaskForm.tsx"
-Cohesion: 0.21
-Nodes (9): @internationalized/date, createTask(), updateTask(), HeroDateRangePicker(), HeroDateRangePickerProps, initialState, TaskFormProps, EditTaskForm() (+1 more)
+Cohesion: 0.17
+Nodes (11): @internationalized/date, createTask(), updateTask(), HeroDateRangePicker(), HeroDateRangePickerProps, initialState, TaskFormProps, EditTaskForm() (+3 more)
 
 ### Community 54 - "HeroSelect.tsx"
-Cohesion: 0.08
-Nodes (36): checkAdminAuth(), clearAllAuditLogs(), getAuditLogs(), getSecurityTrails(), assignLead(), checkManagerAuth(), convertLeadToClient(), createLead() (+28 more)
+Cohesion: 0.07
+Nodes (38): checkAdminAuth(), clearAllAuditLogs(), getAuditLogs(), getSecurityTrails(), assignLead(), checkManagerAuth(), convertLeadToClient(), createLead() (+30 more)
 
 ### Community 55 - "HeroUI v3 React Development Guide"
 Cohesion: 0.12
@@ -338,36 +340,36 @@ Cohesion: 0.33
 Nodes (5): *.css, JWT, next-auth, next-auth/jwt, Session
 
 ### Community 59 - "ProjectTableClient.tsx"
-Cohesion: 0.20
-Nodes (9): ProjectNotificationBar(), ProjectNotificationBarProps, priorityColorMap, ProjectTableClient(), rowVariants, statusColorMap, tableVariants, ProjectListPage() (+1 more)
+Cohesion: 0.25
+Nodes (7): priorityColorMap, ProjectTableClient(), rowVariants, statusColorMap, tableVariants, ProjectListPage(), ProjectListPageProps
 
 ### Community 60 - "graphify reference: extra exports and benchmark"
 Cohesion: 0.22
 Nodes (8): graphify reference: extra exports and benchmark, Step 6b - Wiki (only if --wiki flag), Step 7 - Neo4j export (only if --neo4j or --neo4j-push flag), Step 7a - FalkorDB export (only if --falkordb or --falkordb-push flag), Step 7b - SVG export (only if --svg flag), Step 7c - GraphML export (only if --graphml flag), Step 7d - MCP server (only if --mcp flag), Step 8 - Token reduction benchmark (only if total_words > 5000)
 
-### Community 61 - "app/layout.tsx"
-Cohesion: 0.22
-Nodes (7): next-auth, AuthProvider(), AuthProviderProps, src_app_globals, clashDisplay, metadata, sora
+### Community 61 - "KanbanBoard.tsx"
+Cohesion: 0.38
+Nodes (6): @hello-pangea/dnd, updateBulkSubtaskStatus(), COLUMNS, formatEnum(), KanbanBoard(), KanbanBoardProps
 
 ### Community 62 - "CampaignsClient.tsx"
 Cohesion: 0.51
 Nodes (7): checkManagerAuth(), createCampaign(), deleteCampaign(), getCampaigns(), updateCampaignStatus(), CampaignsClient(), CampaignsPage()
 
-### Community 63 - "projects/new/page.tsx"
-Cohesion: 0.29
-Nodes (6): ProjectFormClientWrapper(), ProjectFormData, WrapperProps, dynamic, metadata, NewProjectPage()
+### Community 63 - "9. Implementation Steps & File Breakdown"
+Cohesion: 0.50
+Nodes (4): 9. Implementation Steps & File Breakdown, Step 2: Core Scoring & Template Logic, Step 3: Server Actions, Step 4: Mobile & Desktop UI Components
 
 ### Community 64 - "graphify reference: query, path, explain"
 Cohesion: 0.33
 Nodes (5): For /graphify explain, For /graphify path, graphify reference: query, path, explain, Step 0 — Constrained query expansion (REQUIRED before traversal), Step 1 — Traversal
 
-### Community 65 - "MissionLog.tsx"
-Cohesion: 0.36
-Nodes (7): addComment(), deleteComment(), purgeMissionLog(), createNotification(), CommentData, MissionLog(), MissionLogProps
+### Community 65 - "pusher.ts"
+Cohesion: 0.24
+Nodes (10): pusher, pusher-js, addComment(), deleteComment(), purgeMissionLog(), createNotification(), CommentData, MissionLog() (+2 more)
 
 ### Community 66 - "auth"
-Cohesion: 0.17
-Nodes (14): calculateTimeStatus(), fetchDashboardData(), checkAuth(), getArchivedProjects(), NewInvoicePage(), CategoryLeadsPage(), NewLeadPage(), LeadsPage() (+6 more)
+Cohesion: 0.23
+Nodes (9): calculateTimeStatus(), fetchDashboardData(), AdminLayout(), EditUserForm(), EditUserPage(), NewLeadPage(), DashboardPage(), ProjectsLayout() (+1 more)
 
 ### Community 67 - "graphify reference: add a URL and watch a folder"
 Cohesion: 0.50
@@ -385,41 +387,49 @@ Nodes (3): For --cluster-only, For --update (incremental re-extraction), graphif
 Cohesion: 0.50
 Nodes (4): 6. Scoring & Loss-Aversion Calculation Engine, A. Tech Readiness Score (0 to 100), B. Estimated Monthly Revenue Leakage (in ₹ INR), C. Opportunity Rating
 
-### Community 71 - "9. Implementation Steps & File Breakdown"
-Cohesion: 0.25
-Nodes (8): 4. Prisma Database Schema Design, 9. Implementation Steps & File Breakdown, Step 1: Database Migration, Step 2: Core Scoring & Template Logic, Step 3: Server Actions, Step 4: Mobile & Desktop UI Components, Updates to Existing Models in `prisma/schema.prisma`, User
+### Community 71 - "User"
+Cohesion: 0.33
+Nodes (6): 4. Prisma Database Schema Design, Step 1: Database Migration, Updates to Existing Models in `prisma/schema.prisma`, 🗄️ 5. Database Schema Overview, Subtask, User
 
 ### Community 72 - "dropdown.tsx"
 Cohesion: 0.29
 Nodes (4): DropdownButton(), Props, Down(), Up()
 
-### Community 74 - "framer-motion"
-Cohesion: 0.32
-Nodes (6): framer-motion, react-dom, restoreProject(), RestoreProjectButton(), rowVariants, tableVariants
+### Community 73 - "🔐 3. Role-Based Access Control (RBAC)"
+Cohesion: 0.50
+Nodes (4): 🔐 3. Role-Based Access Control (RBAC), **ADMIN**, **EMPLOYEE**, **MANAGER**
+
+### Community 74 - "archive/page.tsx"
+Cohesion: 0.23
+Nodes (9): react-dom, getArchivedProjects(), restoreProject(), RestoreProjectButton(), ArchivePageProps, ProjectArchivePage(), ArchiveTableClient(), rowVariants (+1 more)
 
 ### Community 77 - "1. Executive Strategy: The "Consultative Trojan Horse""
 Cohesion: 0.67
 Nodes (3): 1. Executive Strategy: The "Consultative Trojan Horse", The Breakthrough: The Benchmark Audit, Why Direct Sales Pitches Fail
 
+### Community 82 - "🔄 4. Core Workflows"
+Cohesion: 0.50
+Nodes (4): 🔄 4. Core Workflows, A. The Project Lifecycle, B. Real-Time Collaboration (Mission Logs & Notifications), C. Archiving vs. Deletion
+
 ## Knowledge Gaps
-- **348 isolated node(s):** `FALLBACK_THEME`, `eslintConfig`, `nextConfig`, `name`, `version` (+343 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 423 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **362 isolated node(s):** `FALLBACK_THEME`, `eslintConfig`, `nextConfig`, `name`, `version` (+357 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 437 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `react` to `gateway.actions.ts`, `CategoryModal.tsx`, `react-hot-toast`, `outreach.actions.ts`, `NavigationProgressBar.tsx`, `[taskId]/page.tsx`, `svgs.tsx`, `users/page.tsx`, `package.json`, `DeleteTargetButton.tsx`, `ProjectForm.tsx`, `client.profile.actions.ts`, `recon.actions.ts`, `project.actions.ts`, `HeroSkeleton.tsx`, `ForgotPasswordModal.tsx`, `recordAudit`, `TaskCreateModeSwitcher.tsx`, `client.actions.ts`, `whatsapp.actions.ts`, `DashboardClient.tsx`, `[projectId]/page.tsx`, `KanbanBoard.tsx`, `ProjectGanttChart.tsx`, `TaskForm.tsx`, `HeroSelect.tsx`, `Header.tsx`, `ProjectTableClient.tsx`, `CampaignsClient.tsx`, `MissionLog.tsx`, `auth`, `dropdown.tsx`, `framer-motion`?**
-  _High betweenness centrality (0.171) - this node is a cross-community bridge._
-- **Why does `next` connect `next` to `gateway.actions.ts`, `CategoryModal.tsx`, `react-hot-toast`, `outreach.actions.ts`, `wa-client.ts`, `NavigationProgressBar.tsx`, `[taskId]/page.tsx`, `svgs.tsx`, `users/page.tsx`, `package.json`, `DeleteTargetButton.tsx`, `ProjectForm.tsx`, `client.profile.actions.ts`, `recon.actions.ts`, `project.actions.ts`, `ForgotPasswordModal.tsx`, `recordAudit`, `react`, `TaskCreateModeSwitcher.tsx`, `client.actions.ts`, `whatsapp.actions.ts`, `@prisma/client`, `[projectId]/page.tsx`, `KanbanBoard.tsx`, `HeroSelect.tsx`, `Header.tsx`, `ProjectTableClient.tsx`, `app/layout.tsx`, `CampaignsClient.tsx`, `projects/new/page.tsx`, `MissionLog.tsx`, `auth`, `framer-motion`?**
-  _High betweenness centrality (0.143) - this node is a cross-community bridge._
-- **Why does `@prisma/client` connect `@prisma/client` to `gateway.actions.ts`, `next`, `CategoryModal.tsx`, `react-hot-toast`, `outreach.actions.ts`, `wa-client.ts`, `NavigationProgressBar.tsx`, `[taskId]/page.tsx`, `svgs.tsx`, `users/page.tsx`, `package.json`, `DeleteTargetButton.tsx`, `ProjectForm.tsx`, `client.profile.actions.ts`, `project.actions.ts`, `recordAudit`, `react`, `client.actions.ts`, `whatsapp.actions.ts`, `[projectId]/page.tsx`, `KanbanBoard.tsx`, `clean-leads-contacts.mjs`, `ProjectGanttChart.tsx`, `TaskForm.tsx`, `HeroSelect.tsx`, `Header.tsx`, `next-auth.d.ts`, `ProjectTableClient.tsx`, `CampaignsClient.tsx`, `projects/new/page.tsx`, `MissionLog.tsx`, `auth`?**
-  _High betweenness centrality (0.131) - this node is a cross-community bridge._
+- **Why does `react` connect `react` to `gateway.actions.ts`, `CategoryModal.tsx`, `react-hot-toast`, `outreach.actions.ts`, `app/layout.tsx`, `[taskId]/page.tsx`, `svgs.tsx`, `users/page.tsx`, `package.json`, `recordAudit`, `ProjectForm.tsx`, `next`, `recon.actions.ts`, `project.actions.ts`, `HeroSkeleton.tsx`, `ForgotPasswordModal.tsx`, `@prisma/client`, `[clientId]/page.tsx`, `TaskCreateModeSwitcher.tsx`, `client.actions.ts`, `auth.ts`, `DashboardClient.tsx`, `CategoryLeadsClient.tsx`, `ProjectGanttChart.tsx`, `TaskForm.tsx`, `HeroSelect.tsx`, `Header.tsx`, `ProjectTableClient.tsx`, `KanbanBoard.tsx`, `CampaignsClient.tsx`, `pusher.ts`, `auth`, `dropdown.tsx`, `archive/page.tsx`?**
+  _High betweenness centrality (0.159) - this node is a cross-community bridge._
+- **Why does `next` connect `next` to `gateway.actions.ts`, `CategoryModal.tsx`, `react-hot-toast`, `outreach.actions.ts`, `wa-client.ts`, `app/layout.tsx`, `[taskId]/page.tsx`, `svgs.tsx`, `users/page.tsx`, `package.json`, `recordAudit`, `ProjectForm.tsx`, `recon.actions.ts`, `project.actions.ts`, `ForgotPasswordModal.tsx`, `@prisma/client`, `[clientId]/page.tsx`, `TaskCreateModeSwitcher.tsx`, `client.actions.ts`, `react`, `auth.ts`, `CategoryLeadsClient.tsx`, `TaskForm.tsx`, `HeroSelect.tsx`, `Header.tsx`, `ProjectTableClient.tsx`, `KanbanBoard.tsx`, `CampaignsClient.tsx`, `pusher.ts`, `auth`, `archive/page.tsx`?**
+  _High betweenness centrality (0.150) - this node is a cross-community bridge._
+- **Why does `@prisma/client` connect `@prisma/client` to `gateway.actions.ts`, `CategoryModal.tsx`, `react-hot-toast`, `outreach.actions.ts`, `wa-client.ts`, `app/layout.tsx`, `[taskId]/page.tsx`, `svgs.tsx`, `users/page.tsx`, `package.json`, `recordAudit`, `ProjectForm.tsx`, `next`, `recon.actions.ts`, `project.actions.ts`, `[clientId]/page.tsx`, `TaskCreateModeSwitcher.tsx`, `client.actions.ts`, `react`, `auth.ts`, `CategoryLeadsClient.tsx`, `clean-leads-contacts.mjs`, `ProjectGanttChart.tsx`, `TaskForm.tsx`, `HeroSelect.tsx`, `Header.tsx`, `next-auth.d.ts`, `ProjectTableClient.tsx`, `KanbanBoard.tsx`, `CampaignsClient.tsx`, `pusher.ts`, `auth`, `archive/page.tsx`?**
+  _High betweenness centrality (0.127) - this node is a cross-community bridge._
 - **What connects `FALLBACK_THEME`, `eslintConfig`, `nextConfig` to the rest of the system?**
-  _348 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _362 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `gateway.actions.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.09435707678075855 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.052659716653301256 - nodes in this community are weakly interconnected._
+- **Should `PREMIUM SALON & LUXURY SPA OPERATIONAL AUDIT` be split into smaller, more focused modules?**
+  _Cohesion score 0.09523809523809523 - nodes in this community are weakly interconnected._
 - **Should `react-hot-toast` be split into smaller, more focused modules?**
-  _Cohesion score 0.06954997077732321 - nodes in this community are weakly interconnected._
-- **Should `outreach.actions.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08701298701298701 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06892655367231638 - nodes in this community are weakly interconnected._

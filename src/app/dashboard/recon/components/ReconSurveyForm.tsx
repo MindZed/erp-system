@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { ParsedSurveyTemplate, ReconClusterItem, SurveyQuestion } from "@/lib/recon/types";
 import { calculateReconScores } from "@/lib/recon/scoring-engine";
-import { submitFieldRecon, generateWhatsAppScorecard } from "@/actions/recon/recon.actions";
+import { submitFieldRecon, sendReconWhatsAppDirect, sendReconEmail, generateWhatsAppScorecard } from "@/actions/recon/recon.actions";
 import toast from "react-hot-toast";
 
 interface ReconSurveyFormProps {
@@ -35,6 +35,7 @@ export default function ReconSurveyForm({
   const [customCluster, setCustomCluster] = useState("");
   const [isCustomCluster, setIsCustomCluster] = useState(false);
   const [businessArea, setBusinessArea] = useState("");
+  const [address, setAddress] = useState("");
   const [managerName, setManagerName] = useState("");
   const [contactWhatsapp, setContactWhatsapp] = useState("");
   const [contactEmail, setContactEmail] = useState("");
@@ -159,10 +160,11 @@ export default function ReconSurveyForm({
         businessName: businessName.trim(),
         businessArea: businessArea.trim(),
         cluster: isCustomCluster && customCluster.trim() ? customCluster.trim() : cluster,
+        address: address.trim() || businessArea.trim() || undefined,
         managerName: managerName.trim(),
         contactPhone: contactWhatsapp.trim(),
         contactWhatsapp: contactWhatsapp.trim(),
-        contactEmail: contactEmail.trim(),
+        contactEmail: contactEmail.trim() || undefined,
         industry: "CAFE_RESTAURANT",
         latitude,
         longitude,
@@ -177,12 +179,29 @@ export default function ReconSurveyForm({
       if (res.success && res.reconId) {
         toast.success("Audit saved & Lead created in CRM!");
 
-        // Generate WhatsApp link and auto-open
+        // 1. Dispatch directly via MindZed built-in WhatsApp Manager
         try {
-          const waData = await generateWhatsAppScorecard(res.reconId);
-          window.open(waData.whatsappUrl, "_blank");
-        } catch (e) {
-          console.warn("Could not generate WA URL automatically:", e);
+          const waRes = await sendReconWhatsAppDirect(res.reconId);
+          if (waRes.success) {
+            toast.success("📲 Scorecard dispatched via MindZed WhatsApp Bot!", { duration: 4000 });
+          } else if (waRes.fallbackUrl) {
+            toast("⚠️ WhatsApp Bot offline on server. Opening WhatsApp link...", { icon: "ℹ️", duration: 4000 });
+            window.open(waRes.fallbackUrl, "_blank");
+          }
+        } catch (e: any) {
+          console.warn("[Recon-Survey] Direct WhatsApp send error:", e);
+        }
+
+        // 2. Dispatch Email if email was provided
+        if (contactEmail.trim()) {
+          try {
+            const emailRes = await sendReconEmail(res.reconId, contactEmail.trim());
+            if (emailRes.success) {
+              toast.success(`📧 Executive report emailed to ${contactEmail.trim()}!`, { duration: 4000 });
+            }
+          } catch (e: any) {
+            console.warn("[Recon-Survey] Direct email send error:", e);
+          }
         }
 
         router.push(`/dashboard/recon/${res.reconId}`);
@@ -362,6 +381,20 @@ export default function ReconSurveyForm({
                 </div>
               </div>
 
+              {/* Full Address */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-white/70 mb-1.5">
+                  Full Outlet Address
+                </label>
+                <input
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="e.g. 18A Park Street, Ground Floor, Kolkata 700016"
+                  className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/10 text-white text-xs focus:border-red-500 focus:outline-none"
+                />
+              </div>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold uppercase tracking-wider text-white/70 mb-1.5">
@@ -377,8 +410,9 @@ export default function ReconSurveyForm({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1.5">
-                    WhatsApp Number (For Scorecard) *
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1.5 flex items-center justify-between">
+                    <span>WhatsApp Number (Bot Dispatch) *</span>
+                    <span className="text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded-md font-mono">Direct Send</span>
                   </label>
                   <input
                     type="tel"
@@ -387,6 +421,24 @@ export default function ReconSurveyForm({
                     placeholder="e.g. 9830012345"
                     className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-emerald-500/40 text-white font-mono font-bold text-xs focus:border-emerald-500 focus:outline-none"
                     required
+                  />
+                </div>
+              </div>
+
+              {/* Business / Manager Email */}
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-blue-400 mb-1.5 flex items-center justify-between">
+                  <span>Business / Manager Email</span>
+                  <span className="text-[10px] text-white/40 font-normal">Optional • For Executive Report</span>
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-xs">📧</span>
+                  <input
+                    type="email"
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder="e.g. manager@cafe.com (receives formal audit report)"
+                    className="w-full pl-9 pr-4 py-3.5 rounded-2xl bg-black/40 border border-blue-500/30 text-white font-mono text-xs focus:border-blue-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -715,7 +767,7 @@ export default function ReconSurveyForm({
                 disabled={isSubmitting}
                 className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-50 text-white text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5"
               >
-                <span>{isSubmitting ? "Saving..." : "Submit & WhatsApp 📲"}</span>
+                <span>{isSubmitting ? "Dispatching..." : "Submit & Dispatch 🚀"}</span>
               </button>
             )}
           </div>

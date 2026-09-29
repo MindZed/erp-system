@@ -4,7 +4,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { deleteFieldRecon, sendReconEmail } from "@/actions/recon/recon.actions";
+import { deleteFieldRecon, sendReconEmail, sendReconWhatsAppDirect } from "@/actions/recon/recon.actions";
 import toast from "react-hot-toast";
 
 interface ReconScoreCardProps {
@@ -13,13 +13,19 @@ interface ReconScoreCardProps {
     phone: string;
     whatsappUrl: string;
   };
+  waStatus?: {
+    connected: boolean;
+    phoneNumber: string | null;
+  };
 }
 
-export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardProps) {
+export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconScoreCardProps) {
   const router = useRouter();
   const scorecardRef = useRef<HTMLDivElement>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isSendingWhatsApp, setIsSendingWhatsApp] = useState(false);
+  const [whatsappSentSuccess, setWhatsappSentSuccess] = useState(false);
 
   // Email modal state
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
@@ -87,6 +93,32 @@ export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardPr
       toast.error(err.message || "Failed to send email");
     } finally {
       setIsSendingEmail(false);
+    }
+  };
+
+  // Dispatch WhatsApp directly via built-in manager
+  const handleDirectWhatsApp = async () => {
+    try {
+      setIsSendingWhatsApp(true);
+      const res = await sendReconWhatsAppDirect(recon.id);
+      if (res.success) {
+        setWhatsappSentSuccess(true);
+        toast.success(`📲 Scorecard dispatched via MindZed WhatsApp Bot to ${res.phone}!`);
+      } else {
+        if (res.fallbackUrl) {
+          toast(res.message || "WhatsApp Bot offline on server. Opening WhatsApp link...", {
+            icon: "ℹ️",
+            duration: 5000,
+          });
+          window.open(res.fallbackUrl, "_blank");
+        } else {
+          toast.error(res.message || res.error || "Failed to send WhatsApp message");
+        }
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to dispatch WhatsApp message");
+    } finally {
+      setIsSendingWhatsApp(false);
     }
   };
 
@@ -160,18 +192,49 @@ export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardPr
             <span>{isGeneratingPdf ? "Creating..." : "Download PDF"}</span>
           </button>
 
-          {/* WhatsApp Direct Link */}
-          {whatsappData?.whatsappUrl && (
-            <a
-              href={whatsappData.whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-black uppercase tracking-wider transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5"
+          {/* Direct Built-in WhatsApp Dispatch */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleDirectWhatsApp}
+              disabled={isSendingWhatsApp}
+              className={`px-4 py-2 rounded-xl text-white text-xs font-black uppercase tracking-wider transition-all shadow-lg flex items-center gap-2 ${
+                whatsappSentSuccess
+                  ? "bg-emerald-600 hover:bg-emerald-700 shadow-emerald-500/20"
+                  : "bg-emerald-500 hover:bg-emerald-600 shadow-emerald-500/25"
+              }`}
+              title="Dispatch directly via MindZed built-in WhatsApp Manager"
             >
               <span>📲</span>
-              <span>WhatsApp Scorecard</span>
-            </a>
-          )}
+              <span>
+                {isSendingWhatsApp
+                  ? "Sending..."
+                  : whatsappSentSuccess
+                  ? "Sent via Bot ✓"
+                  : "Send via Bot"}
+              </span>
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  waStatus?.connected
+                    ? "bg-white animate-pulse"
+                    : "bg-amber-300"
+                }`}
+                title={waStatus?.connected ? "Bot Connected" : "Bot Offline (Fallback)"}
+              />
+            </button>
+
+            {whatsappData?.whatsappUrl && (
+              <a
+                href={whatsappData.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-2.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/50 hover:text-white text-xs transition-all border border-white/10"
+                title="Open via WhatsApp Web manually"
+              >
+                ↗
+              </a>
+            )}
+          </div>
         </div>
       </div>
 
@@ -278,6 +341,14 @@ export default function ReconScoreCard({ recon, whatsappData }: ReconScoreCardPr
                   {recon.contactEmail || "Not provided"}
                 </span>
               </div>
+              {recon.address && (
+                <div className="flex justify-between">
+                  <span className="text-white/50">Address:</span>
+                  <span className="font-mono text-white/90 text-right max-w-[200px] truncate" title={recon.address}>
+                    {recon.address}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-white/50">Primary Hook:</span>
                 <span className="font-bold text-emerald-400">

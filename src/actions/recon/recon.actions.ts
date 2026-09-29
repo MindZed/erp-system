@@ -10,6 +10,8 @@ import { DEFAULT_CAFE_AUDIT_MARKDOWN } from "@/lib/recon/default-templates";
 import { FieldReconSubmissionPayload } from "@/lib/recon/types";
 import { recordAudit } from "@/lib/audit";
 import { sendLeadOutreachEmail } from "@/lib/mail";
+import { getWhatsAppSocket, getConnectionStatus } from "@/lib/whatsapp/wa-client";
+import { pusherServer } from "@/lib/pusher";
 
 /**
  * Require any authenticated user (EMPLOYEE, MANAGER, ADMIN)
@@ -498,8 +500,38 @@ export async function getFieldReconById(id: string) {
 }
 
 // ==========================================
-// 4. DISPATCH ENGINE (WhatsApp & Email)
+// 4. DISPATCH ENGINE (WhatsApp & Email Manager)
 // ==========================================
+
+function normalizeToIndianMobile(phone: string): string {
+  const digits = phone.replace(/[^0-9]/g, "");
+  if (digits.length === 10 && /^[6-9]\d{9}$/.test(digits)) {
+    return `91${digits}`;
+  }
+  if (digits.length === 11 && digits.startsWith("0")) {
+    return `91${digits.slice(1)}`;
+  }
+  if (digits.length === 12 && digits.startsWith("91")) {
+    return digits;
+  }
+  return digits;
+}
+
+/**
+ * Returns current Baileys WhatsApp client status for Field Recon UI
+ */
+export async function getReconWhatsAppStatus() {
+  await getAuthUser();
+  try {
+    const status = getConnectionStatus();
+    return {
+      connected: !!status.connected,
+      phoneNumber: status.phoneNumber || null,
+    };
+  } catch (err) {
+    return { connected: false, phoneNumber: null };
+  }
+}
 
 export async function generateWhatsAppScorecard(reconId: string) {
   const recon = await prisma.fieldRecon.findUnique({
@@ -509,8 +541,7 @@ export async function generateWhatsAppScorecard(reconId: string) {
   if (!recon) throw new Error("Recon not found");
 
   const phone = recon.contactWhatsapp || recon.contactPhone || "";
-  const cleanedPhone = phone.replace(/[^0-9]/g, "");
-  const formattedPhone = cleanedPhone.startsWith("91") ? cleanedPhone : `91${cleanedPhone}`;
+  const cleanPhone = normalizeToIndianMobile(phone);
 
   let parsedData: any = {};
   try {
@@ -535,17 +566,179 @@ ${bottlenecks.length > 0 ? `🔍 *KEY AREAS DIAGNOSED:*\n${bottlenecks.slice(0, 
 ${(recon.recommendedServices || []).map((s, i) => `${i + 1}. *${s}*`).join("\n")}
 ${recon.managerWishlist ? `\n🎯 *Manager Wishlist:* "${recon.managerWishlist}"` : ""}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
-_Thank you for participating in the MindZed Kolkata F&B Ground Audit._`;
+_Automated executive transmission from MindZed Ground Intelligence Engine._`;
 
-  const encodedUrl = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(message)}`;
+  const encodedUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
 
   return {
-    phone: formattedPhone,
+    phone: cleanPhone,
     message,
     whatsappUrl: encodedUrl
   };
 }
 
+/**
+ * Dispatches the audit scorecard directly using MindZed's built-in Baileys WhatsApp client
+ */
+export async function sendReconWhatsAppDirect(reconId: string) {
+  const user = await getAuthUser();
+
+  const recon = await prisma.fieldRecon.findUnique({
+    where: { id: reconId }
+  });
+
+  if (!recon) throw new Error("Recon audit record not found");
+
+  const rawPhone = recon.contactWhatsapp || recon.contactPhone || "";
+  const cleanPhone = normalizeToIndianMobile(rawPhone);
+
+  if (!cleanPhone || cleanPhone.length < 10) {
+    throw new Error("No valid mobile phone number found for WhatsApp dispatch.");
+  }
+
+  const targetJid = `${cleanPhone}@s.whatsapp.net`;
+
+  let parsedData: any = {};
+  try {
+    parsedData = JSON.parse(recon.surveyJson);
+  } catch {}
+
+  const calculation = parsedData.calculation || {};
+  const bottlenecks: string[] = calculation.flaggedBottlenecks || [];
+
+  const message = `*MINDZED TECHNOLOGIES • HOSPITALITY BENCHMARK AUDIT*
+📍 *Area/Cluster:* ${recon.cluster || "Kolkata Cluster"}
+☕ *Outlet:* ${recon.businessName}
+👤 *Manager:* ${recon.managerName || "Management Team"}
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+📊 *OPERATIONAL TECH HEALTH INDEX*
+• *Digital Readiness Score:* ${recon.techReadinessScore}/100
+• *Status:* ${recon.techReadinessScore < 50 ? "⚠️ High Operational Friction" : "🟡 Optimization Opportunities Identified"}
+
+${bottlenecks.length > 0 ? `🔍 *KEY AREAS DIAGNOSED:*\n${bottlenecks.slice(0, 4).map((b, i) => `• ${b}`).join("\n")}\n` : ""}
+💡 *RECOMMENDED SOLUTION ROADMAP:*
+${(recon.recommendedServices || []).map((s, i) => `${i + 1}. *${s}*`).join("\n")}
+${recon.managerWishlist ? `\n🎯 *Manager Wishlist:* "${recon.managerWishlist}"` : ""}
+━━━━━━━━━━━━━━━━━━━━━━━━━━
+_Automated executive transmission from MindZed Ground Intelligence Engine._`;
+
+  const fallbackUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+
+  // Check Baileys socket & connection status
+  const sock = getWhatsAppSocket();
+  const status = getConnectionStatus();
+
+  if (!sock || !status.connected) {
+    console.warn(`[Recon-WA] Built-in WhatsApp bot is offline. Returning fallbackUrl for ${cleanPhone}`);
+    return {
+      success: false,
+      waConnected: false,
+      message: "WhatsApp Bot is currently offline on the server. Please scan QR in Admin > WhatsApp to link device.",
+      phone: cleanPhone,
+      fallbackUrl,
+    };
+  }
+
+  try {
+    console.log(`[Recon-WA] Dispatching direct WhatsApp audit to ${targetJid}...`);
+    const sentResult = await sock.sendMessage(targetJid, { text: message });
+
+    // Store in CRM LeadMessage history if linked
+    if (recon.leadId) {
+      const leadMessage = await prisma.leadMessage.create({
+        data: {
+          leadId: recon.leadId,
+          channel: "WHATSAPP",
+          direction: "OUTBOUND",
+          sender: "MindZed Field Recon Bot",
+          recipient: targetJid,
+          body: message,
+          status: "SENT",
+          metadata: JSON.stringify({
+            messageId: sentResult?.key?.id,
+            targetJid,
+            reconId: recon.id,
+            sentByUserId: user.id,
+          }),
+        },
+      });
+
+      // Log lead activity
+      await prisma.leadActivity.create({
+        data: {
+          leadId: recon.leadId,
+          type: "WHATSAPP_SENT",
+          title: "Field Recon Scorecard Sent via WhatsApp Bot",
+          description: `Dispatched operational tech scorecard to ${cleanPhone}`,
+          performedById: user.id,
+          scoreImpact: 5,
+        },
+      });
+
+      // Trigger Pusher live event
+      try {
+        await pusherServer.trigger(`lead-${recon.leadId}`, "new-message", {
+          id: leadMessage.id,
+          leadId: recon.leadId,
+          channel: "WHATSAPP",
+          direction: "OUTBOUND",
+          sender: leadMessage.sender,
+          recipient: leadMessage.recipient,
+          body: leadMessage.body,
+          status: leadMessage.status,
+          createdAt: leadMessage.createdAt.toISOString(),
+        });
+      } catch (e) {
+        console.warn("[Recon-WA] Pusher trigger warning:", e);
+      }
+    }
+
+    // Update FieldRecon status to CONTACTED if it was SUBMITTED
+    if (recon.status === "SUBMITTED") {
+      await prisma.fieldRecon.update({
+        where: { id: recon.id },
+        data: { status: "CONTACTED" },
+      });
+    }
+
+    // Record system audit log
+    await recordAudit(
+      user.id,
+      user.role,
+      "RECON_WHATSAPP_DIRECT_SENT",
+      recon.id,
+      `Dispatched direct WhatsApp scorecard to ${cleanPhone} via built-in manager.`
+    );
+
+    revalidatePath(`/dashboard/recon/${recon.id}`);
+    revalidatePath("/dashboard/recon");
+    if (recon.leadId) {
+      revalidatePath(`/dashboard/leads/${recon.leadId}`);
+    }
+
+    return {
+      success: true,
+      waConnected: true,
+      messageId: sentResult?.key?.id,
+      phone: cleanPhone,
+      fallbackUrl,
+    };
+  } catch (err: any) {
+    console.error("[Recon-WA] Failed to dispatch direct WhatsApp message:", err);
+    return {
+      success: false,
+      waConnected: true,
+      error: err.message || "Failed to dispatch WhatsApp message via Baileys socket",
+      phone: cleanPhone,
+      fallbackUrl,
+    };
+  }
+}
+
+/**
+ * Dispatches executive audit report via built-in email manager (Resend)
+ */
 export async function sendReconEmail(reconId: string, recipientEmail: string, customMessage?: string) {
   const user = await getAuthUser();
 
@@ -553,6 +746,11 @@ export async function sendReconEmail(reconId: string, recipientEmail: string, cu
     where: { id: reconId }
   });
   if (!recon) throw new Error("Audit record not found");
+
+  const trimmedEmail = recipientEmail.trim().toLowerCase();
+  if (!trimmedEmail || !trimmedEmail.includes("@")) {
+    throw new Error("Invalid recipient email address.");
+  }
 
   let parsedData: any = {};
   try {
@@ -588,21 +786,85 @@ MindZed Technologies Team
 hello@mindzed.tech | https://mindzed.tech
   `.trim();
 
+  const subject = `[MindZed Audit Report] ${recon.businessName} - Operational Benchmark Summary`;
+
   const result = await sendLeadOutreachEmail({
-    to: recipientEmail,
-    subject: `[MindZed Audit Report] ${recon.businessName} - Operational Benchmark Summary`,
+    to: trimmedEmail,
+    subject,
     body: emailBody,
     leadName: recon.managerName || recon.businessName,
   });
 
   if (result.success) {
+    // 1. Sync contactEmail on FieldRecon if empty or updated
+    if (!recon.contactEmail || recon.contactEmail !== trimmedEmail) {
+      await prisma.fieldRecon.update({
+        where: { id: recon.id },
+        data: { contactEmail: trimmedEmail }
+      });
+    }
+
+    // 2. Record in CRM LeadMessage & LeadActivity if linked
+    if (recon.leadId) {
+      const leadMsg = await prisma.leadMessage.create({
+        data: {
+          leadId: recon.leadId,
+          channel: "EMAIL",
+          direction: "OUTBOUND",
+          sender: "hello@mindzed.tech",
+          recipient: trimmedEmail,
+          subject,
+          body: emailBody,
+          status: "SENT",
+          metadata: JSON.stringify({
+            resendMessageId: result.messageId,
+            reconId: recon.id,
+            sentByUserId: user.id,
+          }),
+        },
+      });
+
+      await prisma.leadActivity.create({
+        data: {
+          leadId: recon.leadId,
+          type: "EMAIL_SENT",
+          title: "Field Recon Audit Report Dispatched via Email",
+          description: `Sent operational audit summary to ${trimmedEmail}`,
+          performedById: user.id,
+          scoreImpact: 5,
+        },
+      });
+
+      try {
+        await pusherServer.trigger(`lead-${recon.leadId}`, "new-message", {
+          id: leadMsg.id,
+          leadId: recon.leadId,
+          channel: "EMAIL",
+          direction: "OUTBOUND",
+          sender: leadMsg.sender,
+          recipient: leadMsg.recipient,
+          body: leadMsg.body,
+          status: leadMsg.status,
+          createdAt: leadMsg.createdAt.toISOString(),
+        });
+      } catch (e) {
+        console.warn("[Recon-Email] Pusher trigger warning:", e);
+      }
+    }
+
     await recordAudit(
       user.id,
       user.role,
       "RECON_EMAIL_DISPATCHED",
       recon.id,
-      `Sent audit report email to ${recipientEmail}`
+      `Sent audit report email to ${trimmedEmail}`
     );
+
+    revalidatePath(`/dashboard/recon/${recon.id}`);
+    revalidatePath("/dashboard/recon");
+    if (recon.leadId) {
+      revalidatePath(`/dashboard/leads/${recon.leadId}`);
+    }
   }
 
   return result;
