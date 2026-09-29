@@ -84,3 +84,25 @@ export interface FieldReconSubmissionPayload {
   surveyorNotes?: string;
   followUpDate?: string;
 }
+
+export interface ReconFrictionPillar {
+  title: string;
+  severity: "CRITICAL" | "HIGH" | "ELEVATED";
+  impact: string;
+  diagnosis: string;
+}
+
+export interface ReconExposureMatrix {
+  marginLeakage: string;
+  customerDataLoss: string;
+  turnaroundDelay: string;
+  reputationRisk: string;
+}
+
+export interface ReconAiDiagnostic {
+  executiveDiagnosis: string;
+  frictionPillars: ReconFrictionPillar[];
+  exposureMatrix: ReconExposureMatrix;
+  strategicTakeaway: string;
+  generatedByModel?: string;
+}

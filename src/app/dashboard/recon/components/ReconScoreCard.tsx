@@ -4,10 +4,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { deleteFieldRecon, sendReconEmail, sendReconWhatsAppDirect } from "@/actions/recon/recon.actions";
+import { deleteFieldRecon, sendReconEmail, sendReconWhatsAppDirect, getOrGenerateReconAiDiagnostic } from "@/actions/recon/recon.actions";
 import toast from "react-hot-toast";
 import QRCode from "qrcode";
 import MindZedAuditPdfDocument from "./MindZedAuditPdfDocument";
+import { ReconAiDiagnostic } from "@/lib/recon/types";
 
 interface ReconScoreCardProps {
   recon: any;
@@ -71,6 +72,44 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
   };
 
   const rawAnswers = parsedSurvey.answers || {};
+
+  const [aiDiagnostic, setAiDiagnostic] = useState<ReconAiDiagnostic | null>(
+    parsedSurvey.aiDiagnostic || null
+  );
+  const [isGeneratingAi, setIsGeneratingAi] = useState(false);
+
+  // Auto-generate AI diagnostic on first load if not cached
+  useEffect(() => {
+    if (!aiDiagnostic) {
+      setIsGeneratingAi(true);
+      getOrGenerateReconAiDiagnostic(recon.id)
+        .then((res) => {
+          if (res.success && res.diagnostic) {
+            setAiDiagnostic(res.diagnostic);
+          }
+        })
+        .catch((err) => console.warn("AI diagnostic fetch warning:", err))
+        .finally(() => setIsGeneratingAi(false));
+    }
+  }, [recon.id, aiDiagnostic]);
+
+  const handleRegenerateAi = async () => {
+    try {
+      setIsGeneratingAi(true);
+      toast.loading("Analyzing operational friction with Gemini...", { id: "ai-toast" });
+      const res = await getOrGenerateReconAiDiagnostic(recon.id, true);
+      if (res.success && res.diagnostic) {
+        setAiDiagnostic(res.diagnostic);
+        toast.success("AI Operational Diagnostic updated!", { id: "ai-toast" });
+      } else {
+        toast.error("Failed to generate AI diagnostic.", { id: "ai-toast" });
+      }
+    } catch (err: any) {
+      toast.error(err.message || "Failed to run AI diagnostic.", { id: "ai-toast" });
+    } finally {
+      setIsGeneratingAi(false);
+    }
+  };
 
   // Delete submission
   const handleDelete = async () => {
@@ -150,17 +189,47 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
       setIsGeneratingPdf(true);
       toast.loading("Generating MindZed Executive PDF...", { id: "pdf-toast" });
 
-      const html2pdf = (await import("html2pdf.js")).default;
+      const html2canvas = (await import("html2canvas-pro")).default;
+      const { jsPDF } = await import("jspdf");
 
-      const opt = {
-        margin: [6, 6, 6, 6] as [number, number, number, number],
-        filename: `${recon.businessName.replace(/[^a-zA-Z0-9]/g, "_")}_MindZed_Audit_Report.pdf`,
-        image: { type: "jpeg" as const, quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#0c0c0e", logging: false },
-        jsPDF: { unit: "mm" as const, format: "a4" as const, orientation: "portrait" as const },
-      };
+      const canvas = await html2canvas(targetElement, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#0c0c0e",
+        logging: false,
+      });
 
-      await html2pdf().set(opt).from(targetElement).save();
+      const pdf = new jsPDF({
+        unit: "mm",
+        format: "a4",
+        orientation: "portrait",
+      });
+
+      const pageWidth = 210;
+      const pageHeight = 297;
+      const margin = 8;
+      const printWidth = pageWidth - margin * 2;
+      const printHeight = (canvas.height * printWidth) / canvas.width;
+      const imgData = canvas.toDataURL("image/jpeg", 0.98);
+
+      if (printHeight <= pageHeight - margin * 2) {
+        pdf.addImage(imgData, "JPEG", margin, margin, printWidth, printHeight);
+      } else {
+        let heightLeft = printHeight;
+        let position = margin;
+
+        pdf.addImage(imgData, "JPEG", margin, position, printWidth, printHeight);
+        heightLeft -= (pageHeight - margin * 2);
+
+        while (heightLeft > 0) {
+          position = heightLeft - printHeight + margin;
+          pdf.addPage();
+          pdf.addImage(imgData, "JPEG", margin, position, printWidth, printHeight);
+          heightLeft -= (pageHeight - margin * 2);
+        }
+      }
+
+      pdf.save(`${recon.businessName.replace(/[^a-zA-Z0-9]/g, "_")}_MindZed_Audit_Report.pdf`);
       toast.success("MindZed Audit PDF Downloaded!", { id: "pdf-toast" });
     } catch (err: any) {
       console.error("PDF generation failed:", err);
@@ -200,6 +269,17 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
           >
             <span>📧</span>
             <span>Send Email</span>
+          </button>
+
+          {/* Gemini AI Diagnostic Trigger */}
+          <button
+            onClick={handleRegenerateAi}
+            disabled={isGeneratingAi}
+            className="px-3.5 py-2 rounded-xl bg-purple-500/15 hover:bg-purple-500/25 text-purple-300 text-xs font-bold transition-all flex items-center gap-1.5 border border-purple-500/35 cursor-pointer disabled:opacity-50"
+            title="Analyze operational friction and margin leaks with Gemini Flash cascade"
+          >
+            <span>✨</span>
+            <span>{isGeneratingAi ? "Auditing..." : "AI Diagnostic"}</span>
           </button>
 
           {/* Custom MindZed PDF Preview */}
@@ -401,46 +481,147 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
           </div>
         </div>
 
-        {/* Identified Bottlenecks */}
-        {calculation.flaggedBottlenecks && calculation.flaggedBottlenecks.length > 0 && (
-          <div className="space-y-3">
-            <h3 className="text-xs font-black uppercase tracking-wider text-amber-400">
-              Identified Operational Friction Areas ({calculation.flaggedBottlenecks.length})
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {calculation.flaggedBottlenecks.map((bottleneck: string, idx: number) => (
-                <div
-                  key={idx}
-                  className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-300 flex items-center gap-2.5"
-                >
-                  <span className="text-red-400 font-bold shrink-0">⚠️</span>
-                  <span>{bottleneck}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Recommended Solutions */}
-        <div className="space-y-3 pt-2 border-t border-white/10">
-          <h3 className="text-xs font-black uppercase tracking-wider text-emerald-400">
-            Recommended Optimization Roadmap
-          </h3>
-          <div className="space-y-2">
-            {(calculation.recommendedServices || recon.recommendedServices || []).map(
-              (service: string, idx: number) => (
-                <div
-                  key={idx}
-                  className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-white flex items-center gap-2.5"
-                >
-                  <span className="h-5 w-5 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[10px] shrink-0">
-                    {idx + 1}
-                  </span>
-                  <span>{service}</span>
-                </div>
-              )
+        {/* Clinical Executive Diagnostic Assessment */}
+        <div className="p-5 rounded-2xl bg-black/40 border border-white/10 space-y-2">
+          <div className="flex justify-between items-center">
+            <span className="text-xs font-black uppercase tracking-wider text-red-400 flex items-center gap-1.5">
+              <span>⚡</span>
+              <span>Executive Diagnostic Assessment</span>
+            </span>
+            {aiDiagnostic?.generatedByModel && (
+              <span className="text-[9px] font-mono text-purple-400 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20">
+                via {aiDiagnostic.generatedByModel}
+              </span>
             )}
           </div>
+          <p className="text-xs text-white/90 leading-relaxed font-medium">
+            {aiDiagnostic?.executiveDiagnosis ||
+              `${recon.businessName} operates with strong culinary fundamentals but experiences structural margin erosion through high aggregator dependency, manual floor latency, and zero direct diner retention.`}
+          </p>
+        </div>
+
+        {/* Diagnosed Exposure Matrix */}
+        <div className="space-y-2.5">
+          <span className="text-[10px] font-black uppercase tracking-widest text-white/40 block">
+            Diagnosed Exposure Matrix
+          </span>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20">
+              <span className="text-[9px] font-black uppercase tracking-wider text-red-400 block mb-1">
+                Margin Bleed
+              </span>
+              <p className="text-[11px] font-bold text-white leading-tight">
+                {aiDiagnostic?.exposureMatrix?.marginLeakage || "25-30% aggregator commission drain"}
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20">
+              <span className="text-[9px] font-black uppercase tracking-wider text-red-400 block mb-1">
+                Diner Data Loss
+              </span>
+              <p className="text-[11px] font-bold text-white leading-tight">
+                {aiDiagnostic?.exposureMatrix?.customerDataLoss || "100% walk-in customer attrition"}
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <span className="text-[9px] font-black uppercase tracking-wider text-amber-300 block mb-1">
+                Turnaround Delay
+              </span>
+              <p className="text-[11px] font-bold text-white leading-tight">
+                {aiDiagnostic?.exposureMatrix?.turnaroundDelay || "12-16 min latency per table cycle"}
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <span className="text-[9px] font-black uppercase tracking-wider text-amber-300 block mb-1">
+                Reputation Risk
+              </span>
+              <p className="text-[11px] font-bold text-white leading-tight">
+                {aiDiagnostic?.exposureMatrix?.reputationRisk || "Passive verbal review capture"}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Identified Operational Friction & Profit Leaks */}
+        <div className="space-y-3 pt-2 border-t border-white/10">
+          <div className="flex justify-between items-center">
+            <h3 className="text-xs font-black uppercase tracking-wider text-red-400 flex items-center gap-1.5">
+              <span>⚠️</span>
+              <span>Identified Operational Friction & Profit Leaks</span>
+            </h3>
+            <span className="text-[10px] font-mono text-white/40">
+              {aiDiagnostic?.frictionPillars?.length || 3} Vulnerabilities Diagnosed
+            </span>
+          </div>
+
+          <div className="space-y-2.5">
+            {(aiDiagnostic?.frictionPillars || [
+              {
+                title: "Severe Margin Bleed & Aggregator Dependency",
+                severity: "CRITICAL",
+                impact: "Up to 25-30%+ margin surrendered on third-party orders with zero customer retention.",
+                diagnosis:
+                  "Relying heavily on delivery aggregators without a direct digital ordering channel forces the outlet to subsidize third-party platforms. Every order pays a steep commission while the aggregator retains total ownership of the diner relationship.",
+              },
+              {
+                title: "Complete Customer Lifecycle Leakage",
+                severity: "CRITICAL",
+                impact: "100% walk-in diner attrition with zero direct re-engagement capability.",
+                diagnosis:
+                  "Failing to capture diner contact details during checkout transforms every transaction into a dead end. Without automated re-engagement or milestone invitations, the outlet remains dependent on unpredictable random footfall.",
+              },
+              {
+                title: "Analogue Floor Latency & Table Turnover Choke Point",
+                severity: "HIGH",
+                impact: "Estimated 12-16 minutes lost per table cycle during peak revenue windows.",
+                diagnosis:
+                  "Handwritten paper KOTs and manual payment splitting create an operational drag between floor staff and kitchen. This bottleneck caps maximum weekend seating capacity when throughput velocity is most profitable.",
+              },
+            ]).map((pillar: any, idx: number) => (
+              <div
+                key={idx}
+                className="p-4 rounded-xl bg-black/40 border border-white/10 space-y-1.5"
+              >
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="h-5 w-5 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center text-[10px] font-mono font-bold shrink-0">
+                      0{idx + 1}
+                    </span>
+                    <h4 className="text-xs font-black uppercase tracking-wide text-white">
+                      {pillar.title}
+                    </h4>
+                  </div>
+                  <span
+                    className={`text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full shrink-0 border ${
+                      pillar.severity === "CRITICAL"
+                        ? "bg-red-500/20 text-red-400 border-red-500/30"
+                        : "bg-amber-400/20 text-amber-300 border-amber-400/30"
+                    }`}
+                  >
+                    {pillar.severity}
+                  </span>
+                </div>
+
+                <div className="text-[11px] font-bold text-red-200/90 pl-7">
+                  Impact: {pillar.impact}
+                </div>
+
+                <p className="text-[11px] text-white/60 leading-relaxed pl-7">
+                  {pillar.diagnosis}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Strategic Takeaway (No software pitch) */}
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-red-500/10 via-white/5 to-transparent border border-red-500/25 space-y-1">
+          <span className="text-[10px] font-black uppercase tracking-wider text-red-400 block">
+            Strategic Diagnostic Advisory
+          </span>
+          <p className="text-xs text-white/80 leading-relaxed font-medium">
+            {aiDiagnostic?.strategicTakeaway ||
+              `To halt ongoing profit erosion and relieve management burnout, ${recon.businessName} requires a structured workflow intervention to eliminate manual floor bottlenecks, reclaim third-party commission bleed, and establish direct diner relationship ownership.`}
+          </p>
         </div>
 
         {/* Complete Survey Response Breakdown */}
@@ -578,6 +759,7 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
           <MindZedAuditPdfDocument
             recon={recon}
             calculation={calculation}
+            aiDiagnostic={aiDiagnostic}
             qrCodeUrl={qrCodeUrl}
           />
         </div>
@@ -590,13 +772,13 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
             <div className="flex flex-wrap justify-between items-start gap-4 border-b border-white/10 pb-4">
               <div>
                 <span className="text-[10px] font-black uppercase tracking-widest text-red-500 block">
-                  MindZed Custom PDF Engine • Live Demo
+                  MindZed Operational Diagnostic Engine • Live Demo
                 </span>
                 <h3 className="text-lg font-black text-white uppercase tracking-tight">
-                  Executive Audit Report Preview
+                  Executive Operational Audit Preview
                 </h3>
                 <p className="text-xs text-white/50">
-                  Engineered with MindZed proprietary glyph, titanium-dark cyber-luxe theme, verified audit seal, and backlinks to mindzed.tech.
+                  Clinical diagnostic assessment analyzing operational friction, margin bleed, customer lifecycle leakage, and turnaround bottlenecks.
                 </p>
               </div>
 
@@ -625,6 +807,7 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
                 <MindZedAuditPdfDocument
                   recon={recon}
                   calculation={calculation}
+                  aiDiagnostic={aiDiagnostic}
                   qrCodeUrl={qrCodeUrl}
                 />
               </div>

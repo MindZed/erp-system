@@ -1,27 +1,72 @@
 // src/app/dashboard/recon/components/MindZedAuditPdfDocument.tsx
 "use client";
 
+import { ReconAiDiagnostic } from "@/lib/recon/types";
+
 interface MindZedAuditPdfDocumentProps {
   recon: any;
   calculation: any;
+  aiDiagnostic?: ReconAiDiagnostic | null;
   qrCodeUrl?: string;
 }
 
 export default function MindZedAuditPdfDocument({
   recon,
   calculation,
+  aiDiagnostic: propAiDiagnostic,
   qrCodeUrl,
 }: MindZedAuditPdfDocumentProps) {
-  const score = calculation.techReadinessScore ?? recon.techReadinessScore ?? 50;
+  // Extract or fallback to surveyJson.aiDiagnostic
+  let aiDiagnostic = propAiDiagnostic;
+  if (!aiDiagnostic && recon.surveyJson) {
+    try {
+      const parsed = JSON.parse(recon.surveyJson);
+      aiDiagnostic = parsed.aiDiagnostic || null;
+    } catch {}
+  }
+
+  const score = calculation?.techReadinessScore ?? recon.techReadinessScore ?? 45;
   const isHighFriction = score < 50;
-  const bottlenecks: string[] = calculation.flaggedBottlenecks || [];
-  const recommendedServices: string[] =
-    calculation.recommendedServices ||
-    recon.recommendedServices || [
-      "Direct Dine & Takeaway Web Engine (Zero Commission)",
-      "Smart Waitlist & WhatsApp Queue Pager",
-      "Automated WhatsApp e-Bill & Diner CRM",
-    ];
+
+  // Fallback friction pillars if AI is not yet generated
+  const frictionPillars = aiDiagnostic?.frictionPillars || [
+    {
+      title: "Severe Margin Bleed & Aggregator Dependency",
+      severity: "CRITICAL" as const,
+      impact: "Up to 25-30%+ margin surrendered on third-party orders with zero customer retention.",
+      diagnosis:
+        "Relying heavily on delivery aggregators without a direct digital ordering channel forces the outlet to subsidize third-party platforms. Every order pays a steep commission while the aggregator retains total ownership of the diner relationship.",
+    },
+    {
+      title: "Complete Customer Lifecycle Leakage",
+      severity: "CRITICAL" as const,
+      impact: "100% walk-in diner attrition with zero direct re-engagement capability.",
+      diagnosis:
+        "Failing to capture diner contact details during checkout transforms every transaction into a dead end. Without automated re-engagement or milestone invitations, the outlet remains dependent on unpredictable random footfall.",
+    },
+    {
+      title: "Analogue Floor Latency & Table Turnover Choke Point",
+      severity: "HIGH" as const,
+      impact: "Estimated 12-16 minutes lost per table cycle during peak revenue windows.",
+      diagnosis:
+        "Handwritten paper KOTs and manual payment splitting create an operational drag between floor staff and kitchen. This bottleneck caps maximum weekend seating capacity when throughput velocity is most profitable.",
+    },
+  ];
+
+  const exposure = aiDiagnostic?.exposureMatrix || {
+    marginLeakage: "Severe (25-30%+ commission on delivery volume)",
+    customerDataLoss: "100% customer attrition with zero digital retention",
+    turnaroundDelay: "12-16 min latency per table cycle",
+    reputationRisk: "Unprotected public review buffer against negative sentiment",
+  };
+
+  const executiveDiagnosis =
+    aiDiagnostic?.executiveDiagnosis ||
+    `${recon.businessName} operates with strong culinary fundamentals but experiences structural margin erosion through high aggregator dependency, manual floor latency, and zero direct diner retention. This setup forces the business to continuously re-acquire customers at peak cost.`;
+
+  const strategicTakeaway =
+    aiDiagnostic?.strategicTakeaway ||
+    `To halt ongoing profit erosion and relieve management burnout, ${recon.businessName} requires a structured workflow intervention to eliminate manual floor bottlenecks, reclaim third-party commission bleed, and establish direct diner relationship ownership.`;
 
   return (
     <div
@@ -33,7 +78,7 @@ export default function MindZedAuditPdfDocument({
     >
       {/* 1. TOP HEADER & BRAND BAR */}
       <div>
-        <div className="flex justify-between items-start pb-6 border-b border-white/10">
+        <div className="flex justify-between items-start pb-5 border-b border-white/10">
           <div className="flex items-center gap-4">
             <img
               src="/logos/MindZedLogo.png"
@@ -42,17 +87,17 @@ export default function MindZedAuditPdfDocument({
             />
             <div className="border-l border-white/10 pl-3">
               <span className="text-[10px] text-white/50 tracking-wider uppercase font-semibold block">
-                Enterprise Digital Transformation
+                Enterprise Operations Intelligence
               </span>
               <span className="text-[9px] text-red-400 font-mono tracking-widest uppercase">
-                Field Intelligence Suite
+                Field Diagnostic Suite
               </span>
             </div>
           </div>
 
           <div className="text-right">
             <span className="inline-block px-3 py-1 rounded-full text-[9px] font-black tracking-widest uppercase bg-red-500/15 border border-red-500/40 text-red-400">
-              CONFIDENTIAL GROUND AUDIT
+              CONFIDENTIAL OPERATIONAL AUDIT
             </span>
             <p className="text-[10px] font-mono text-white/50 mt-1.5">
               REF #{recon.id.slice(-8).toUpperCase()} • {new Date(recon.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
@@ -61,13 +106,13 @@ export default function MindZedAuditPdfDocument({
         </div>
 
         {/* 2. TARGET OUTLET HERO */}
-        <div className="mt-6 p-6 rounded-2xl bg-[#141417] border border-white/10 relative overflow-hidden">
+        <div className="mt-5 p-5 rounded-2xl bg-[#141417] border border-white/10 relative overflow-hidden">
           <div className="absolute top-0 right-0 h-32 w-32 bg-red-500/10 rounded-full blur-2xl pointer-events-none" />
           
           <div className="flex justify-between items-start gap-4">
             <div>
               <span className="text-[9px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 inline-block mb-1.5">
-                Verified Outlet Audit
+                Verified Outlet Diagnostic
               </span>
               <h1 className="text-2xl font-black text-white uppercase tracking-tight">
                 {recon.businessName}
@@ -79,7 +124,7 @@ export default function MindZedAuditPdfDocument({
               </p>
               {recon.address && (
                 <p className="text-[11px] text-white/50 mt-1">
-                  Full Address: {recon.address}
+                  Address: {recon.address}
                 </p>
               )}
             </div>
@@ -100,34 +145,34 @@ export default function MindZedAuditPdfDocument({
           </div>
         </div>
 
-        {/* 3. DIGITAL HEALTH INDEX & AUDIT SUMMARY */}
-        <div className="grid grid-cols-12 gap-5 mt-6">
-          {/* Health Index Dial Card */}
-          <div className="col-span-5 p-5 rounded-2xl bg-[#141417] border border-white/10 flex flex-col justify-between">
+        {/* 3. CLINICAL OPERATIONAL DIAGNOSIS & HEALTH INDEX */}
+        <div className="grid grid-cols-12 gap-4 mt-5">
+          {/* Health Index Dial */}
+          <div className="col-span-4 p-4 rounded-2xl bg-[#141417] border border-white/10 flex flex-col justify-between">
             <div>
-              <div className="flex justify-between items-center mb-3">
+              <div className="flex justify-between items-center mb-2">
                 <span className="text-[9px] font-black uppercase tracking-widest text-white/50">
-                  Digital Health Index
+                  Operational Health Index
                 </span>
                 <span
-                  className={`text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border ${
+                  className={`text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full border ${
                     isHighFriction
                       ? "bg-red-500/20 text-red-400 border-red-500/30"
                       : "bg-amber-400/20 text-amber-300 border-amber-400/30"
                   }`}
                 >
-                  {isHighFriction ? "High Friction" : "Moderate Adoption"}
+                  {isHighFriction ? "High Friction" : "Moderate Risk"}
                 </span>
               </div>
 
-              <div className="flex items-baseline gap-2 my-2">
-                <span className={`text-5xl font-black font-mono tracking-tight ${isHighFriction ? "text-red-500" : "text-amber-400"}`}>
+              <div className="flex items-baseline gap-2 my-1">
+                <span className={`text-4xl font-black font-mono tracking-tight ${isHighFriction ? "text-red-500" : "text-amber-400"}`}>
                   {score}
                 </span>
-                <span className="text-base font-bold text-white/30">/ 100</span>
+                <span className="text-sm font-bold text-white/30">/ 100</span>
               </div>
 
-              <div className="w-full bg-white/10 h-2.5 rounded-full overflow-hidden my-3">
+              <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden my-2">
                 <div
                   className={`h-full ${isHighFriction ? "bg-red-500" : "bg-amber-400"}`}
                   style={{ width: `${score}%` }}
@@ -135,90 +180,143 @@ export default function MindZedAuditPdfDocument({
               </div>
             </div>
 
-            <p className="text-[10px] text-white/60 leading-relaxed mt-2 pt-2 border-t border-white/5">
-              Comprehensive diagnosis of point-of-sale friction, direct dine margins, table waitlist automation, and guest CRM capture.
+            <p className="text-[9px] text-white/50 leading-relaxed pt-2 border-t border-white/5">
+              Direct diagnosis of POS friction, aggregator commission dependency, and diner re-engagement leakage.
             </p>
           </div>
 
-          {/* Key Metric Highlights Card */}
-          <div className="col-span-7 p-5 rounded-2xl bg-[#141417] border border-white/10 flex flex-col justify-between">
+          {/* Clinical Assessment Box */}
+          <div className="col-span-8 p-4 rounded-2xl bg-[#141417] border border-white/10 flex flex-col justify-between">
             <div>
-              <span className="text-[9px] font-black uppercase tracking-widest text-white/50 block mb-2">
-                Executive Hook & Strategy
+              <span className="text-[9px] font-black uppercase tracking-widest text-red-400 block mb-1.5 flex items-center gap-1.5">
+                <span>⚡</span>
+                <span>Executive Diagnostic Assessment</span>
               </span>
-              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs font-bold text-emerald-400 mb-3">
-                🎯 {calculation.primaryHook || "0% Commission Direct Ordering & Customer Data Retention"}
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/5">
-                  <span className="text-[9px] text-white/40 uppercase block">WhatsApp / Mobile</span>
-                  <span className="font-mono font-bold text-white text-[11px]">
-                    {recon.contactWhatsapp || recon.contactPhone || "Recorded"}
-                  </span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-white/5 border border-white/5">
-                  <span className="text-[9px] text-white/40 uppercase block">Official Email</span>
-                  <span className="font-mono text-white/80 text-[11px] truncate block" title={recon.contactEmail || "N/A"}>
-                    {recon.contactEmail || "Provided in field"}
-                  </span>
-                </div>
-              </div>
+              <p className="text-xs text-white/90 leading-relaxed font-medium">
+                {executiveDiagnosis}
+              </p>
             </div>
 
             {recon.managerWishlist && (
-              <div className="mt-3 p-2.5 rounded-xl bg-black/40 border border-white/10 text-[11px] italic text-white/80">
-                &ldquo;{recon.managerWishlist}&rdquo;
+              <div className="mt-2.5 p-2 rounded-xl bg-black/40 border border-white/10 text-[10px] text-white/70 italic flex items-center gap-2">
+                <span className="text-red-400 font-bold not-italic shrink-0">Manager Priority:</span>
+                <span>&ldquo;{recon.managerWishlist}&rdquo;</span>
               </div>
             )}
           </div>
         </div>
 
-        {/* 4. IDENTIFIED BOTTLENECKS */}
-        {bottlenecks.length > 0 && (
-          <div className="mt-6">
-            <h3 className="text-xs font-black uppercase tracking-wider text-red-400 mb-2.5 flex items-center gap-1.5">
-              <span>⚠️</span>
-              <span>Identified Operational Bottlenecks ({bottlenecks.length})</span>
-            </h3>
-            <div className="grid grid-cols-2 gap-2.5">
-              {bottlenecks.slice(0, 6).map((b, idx) => (
-                <div
-                  key={idx}
-                  className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-200 flex items-start gap-2"
-                >
-                  <span className="text-red-400 font-bold shrink-0 mt-0.5">•</span>
-                  <span className="leading-snug">{b}</span>
-                </div>
-              ))}
+        {/* 4. QUANTIFIED OPERATIONAL EXPOSURE MATRIX */}
+        <div className="mt-4">
+          <span className="text-[9px] font-black uppercase tracking-widest text-white/40 block mb-2">
+            Diagnosed Exposure Matrix
+          </span>
+          <div className="grid grid-cols-4 gap-2.5 text-xs">
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20">
+              <span className="text-[8px] font-black uppercase tracking-wider text-red-400 block mb-0.5">
+                Margin Bleed
+              </span>
+              <p className="text-[11px] font-bold text-white leading-tight">
+                {exposure.marginLeakage}
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20">
+              <span className="text-[8px] font-black uppercase tracking-wider text-red-400 block mb-0.5">
+                Diner Data Loss
+              </span>
+              <p className="text-[11px] font-bold text-white leading-tight">
+                {exposure.customerDataLoss}
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <span className="text-[8px] font-black uppercase tracking-wider text-amber-300 block mb-0.5">
+                Turnaround Delay
+              </span>
+              <p className="text-[11px] font-bold text-white leading-tight">
+                {exposure.turnaroundDelay}
+              </p>
+            </div>
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20">
+              <span className="text-[8px] font-black uppercase tracking-wider text-amber-300 block mb-0.5">
+                Reputation Buffer
+              </span>
+              <p className="text-[11px] font-bold text-white leading-tight">
+                {exposure.reputationRisk}
+              </p>
             </div>
           </div>
-        )}
+        </div>
 
-        {/* 5. RECOMMENDED SOLUTION ROADMAP */}
-        <div className="mt-6">
-          <h3 className="text-xs font-black uppercase tracking-wider text-emerald-400 mb-2.5 flex items-center gap-1.5">
-            <span>💡</span>
-            <span>Recommended MindZed Optimization Roadmap</span>
+        {/* 5. IDENTIFIED OPERATIONAL FRICTION & REVENUE LEAKS (3 PILLARS) */}
+        <div className="mt-5">
+          <h3 className="text-xs font-black uppercase tracking-wider text-red-400 mb-2.5 flex items-center justify-between">
+            <span className="flex items-center gap-1.5">
+              <span>⚠️</span>
+              <span>Identified Operational Friction & Profit Leaks</span>
+            </span>
+            <span className="text-[9px] font-mono text-white/40 lowercase">
+              diagnostic findings ({frictionPillars.length})
+            </span>
           </h3>
-          <div className="space-y-2">
-            {recommendedServices.map((service, idx) => (
+          <div className="space-y-2.5">
+            {frictionPillars.slice(0, 3).map((pillar, idx) => (
               <div
                 key={idx}
-                className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs font-bold text-white flex items-center gap-3"
+                className="p-3.5 rounded-xl bg-[#141417] border border-white/10 space-y-1.5"
               >
-                <span className="h-5 w-5 rounded-full bg-emerald-500/25 text-emerald-400 flex items-center justify-center text-[10px] shrink-0 font-mono">
-                  {idx + 1}
-                </span>
-                <span>{service}</span>
+                <div className="flex justify-between items-start gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="h-5 w-5 rounded-full bg-red-500/20 text-red-400 flex items-center justify-center text-[10px] font-mono font-bold shrink-0">
+                      0{idx + 1}
+                    </span>
+                    <h4 className="text-xs font-black uppercase tracking-wide text-white">
+                      {pillar.title}
+                    </h4>
+                  </div>
+                  <span
+                    className={`text-[8px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full shrink-0 border ${
+                      pillar.severity === "CRITICAL"
+                        ? "bg-red-500/20 text-red-400 border-red-500/30"
+                        : "bg-amber-400/20 text-amber-300 border-amber-400/30"
+                    }`}
+                  >
+                    {pillar.severity}
+                  </span>
+                </div>
+
+                <div className="text-[11px] font-bold text-red-200/90 pl-7">
+                  Impact: {pillar.impact}
+                </div>
+
+                <p className="text-[10px] text-white/60 leading-relaxed pl-7">
+                  {pillar.diagnosis}
+                </p>
               </div>
             ))}
           </div>
         </div>
+
+        {/* 6. STRATEGIC AUDIT TAKEAWAY & ADVISORY NOTE (NO SOFTWARE PITCH) */}
+        <div className="mt-4 p-3.5 rounded-xl bg-gradient-to-r from-red-500/10 via-white/5 to-transparent border border-red-500/25">
+          <div className="flex items-start gap-2.5">
+            <span className="text-red-400 text-sm mt-0.5">📌</span>
+            <div>
+              <span className="text-[9px] font-black uppercase tracking-wider text-red-400 block mb-0.5">
+                Strategic Diagnostic Finding & Advisory Next Step
+              </span>
+              <p className="text-[11px] text-white/80 leading-relaxed font-medium">
+                {strategicTakeaway}
+              </p>
+              <p className="text-[9px] text-white/40 mt-1 italic">
+                * Private operational workflow consultation available through MindZed Solutions Architecture team.
+              </p>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* 6. CORPORATE FOOTER WITH VERIFIED AUDIT STAMP, OFFICIAL CONTACT & BACKLINK */}
-      <div className="mt-8 pt-5 border-t border-white/10 flex justify-between items-center gap-4">
+      {/* 7. CORPORATE FOOTER WITH VERIFIED AUDIT STAMP, OFFICIAL CONTACT & BACKLINK */}
+      <div className="mt-6 pt-4 border-t border-white/10 flex justify-between items-center gap-4">
         {/* Left: Official Company Details */}
         <div className="space-y-1 max-w-[420px]">
           <div className="flex items-center gap-2">

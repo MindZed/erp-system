@@ -12,6 +12,8 @@ import { recordAudit } from "@/lib/audit";
 import { sendLeadOutreachEmail } from "@/lib/mail";
 import { getWhatsAppSocket, getConnectionStatus } from "@/lib/whatsapp/wa-client";
 import { pusherServer } from "@/lib/pusher";
+import { generateReconGeminiDiagnostic } from "@/lib/recon/gemini-diagnostic";
+import { ReconAiDiagnostic } from "@/lib/recon/types";
 
 /**
  * Require any authenticated user (EMPLOYEE, MANAGER, ADMIN)
@@ -251,10 +253,28 @@ export async function submitFieldRecon(payload: FieldReconSubmissionPayload) {
   // Run diagnostic scoring
   const calculation = calculateReconScores(payload.answers);
 
+  // Generate Gemini AI diagnostic (cascade: 3.8 Flash -> 3.7 Flash -> 3.6 Flash -> 3.5 Flash -> deterministic)
+  let aiDiagnostic: ReconAiDiagnostic | null = null;
+  try {
+    aiDiagnostic = await generateReconGeminiDiagnostic({
+      businessName: payload.businessName,
+      cluster: payload.cluster,
+      businessArea: payload.businessArea,
+      industry: payload.industry,
+      managerName: payload.managerName,
+      managerWishlist: payload.managerWishlist,
+      answers: payload.answers,
+      calculation,
+    });
+  } catch (err: any) {
+    console.warn("[Recon-AI] Initial Gemini diagnostic failed:", err.message);
+  }
+
   // Store full response tree in JSON
   const surveyJsonPayload = JSON.stringify({
     answers: payload.answers,
     calculation,
+    aiDiagnostic,
     submittedAt: new Date().toISOString(),
     auditMode: payload.auditMode,
   });
@@ -497,6 +517,59 @@ export async function getFieldReconById(id: string) {
       }
     }
   });
+}
+
+/**
+ * Fetches or generates a clinical psychological AI diagnostic for a Field Recon record.
+ * Uses Gemini 3.8 Flash -> 3.7 Flash -> 3.6 Flash -> 3.5 Flash cascade, with deterministic fallback.
+ * Automatically saves the diagnostic into the recon's surveyJson in the database.
+ */
+export async function getOrGenerateReconAiDiagnostic(
+  reconId: string,
+  forceRegenerate = false
+): Promise<{ success: boolean; diagnostic: ReconAiDiagnostic }> {
+  await getAuthUser();
+
+  const recon = await prisma.fieldRecon.findUnique({
+    where: { id: reconId }
+  });
+
+  if (!recon) throw new Error("Recon audit record not found");
+
+  let parsedJson: any = {};
+  try {
+    parsedJson = JSON.parse(recon.surveyJson || "{}");
+  } catch {}
+
+  // If already generated and not forced, return cached diagnostic
+  if (!forceRegenerate && parsedJson.aiDiagnostic && parsedJson.aiDiagnostic.frictionPillars?.length > 0) {
+    return { success: true, diagnostic: parsedJson.aiDiagnostic };
+  }
+
+  // Generate with Gemini
+  const diagnostic = await generateReconGeminiDiagnostic({
+    businessName: recon.businessName,
+    cluster: recon.cluster,
+    businessArea: recon.businessArea,
+    industry: recon.industry,
+    managerName: recon.managerName,
+    managerWishlist: recon.managerWishlist,
+    answers: parsedJson.answers || {},
+    calculation: parsedJson.calculation,
+  });
+
+  // Persist into surveyJson
+  parsedJson.aiDiagnostic = diagnostic;
+  await prisma.fieldRecon.update({
+    where: { id: reconId },
+    data: {
+      surveyJson: JSON.stringify(parsedJson),
+    }
+  });
+
+  revalidatePath(`/dashboard/recon/${reconId}`);
+
+  return { success: true, diagnostic };
 }
 
 // ==========================================

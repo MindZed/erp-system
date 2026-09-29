@@ -271,7 +271,7 @@ export default function Sidebar({ userRole }: SidebarProps) {
             </nav>
 
             {/* Identity & Corporate Contact Info */}
-            <div className="mt-auto p-4 border-t border-white/10 shrink-0 bg-[#0e0e11] space-y-3">
+            <div className="mt-auto p-4 pb-8 sm:pb-6 border-t border-white/10 shrink-0 bg-[#0e0e11] space-y-3">
               <Link
                 href="/dashboard/profile"
                 data-loading-label="My Profile"
