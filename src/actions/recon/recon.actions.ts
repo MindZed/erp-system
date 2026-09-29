@@ -29,10 +29,17 @@ async function getAuthUser() {
 export async function getReconClusters() {
   await getAuthUser();
   try {
-    return await (prisma as any).reconCluster.findMany({
-      where: { isActive: true },
-      orderBy: { name: "asc" }
-    });
+    if ((prisma as any).reconCluster) {
+      return await (prisma as any).reconCluster.findMany({
+        where: { isActive: true },
+        orderBy: { name: "asc" }
+      });
+    }
+    // Safe fallback to raw query when local Prisma client wrapper is not yet reloaded
+    const rows = await prisma.$queryRaw<any[]>`
+      SELECT * FROM "ReconCluster" WHERE "isActive" = true ORDER BY name ASC
+    `;
+    return rows || [];
   } catch (err) {
     console.error("[Recon] Error fetching clusters:", err);
     return [];
@@ -48,24 +55,39 @@ export async function createReconCluster(data: {
   const trimmedName = data.name.trim();
   if (!trimmedName) throw new Error("Cluster name cannot be empty");
 
-  const cluster = await (prisma as any).reconCluster.upsert({
-    where: { name: trimmedName },
-    update: {
-      description: data.description?.trim() || null,
-      city: data.city?.trim() || "Kolkata",
-      isActive: true,
-    },
-    create: {
-      name: trimmedName,
-      description: data.description?.trim() || null,
-      city: data.city?.trim() || "Kolkata",
-      isActive: true,
-    }
-  });
+  if ((prisma as any).reconCluster) {
+    const cluster = await (prisma as any).reconCluster.upsert({
+      where: { name: trimmedName },
+      update: {
+        description: data.description?.trim() || null,
+        city: data.city?.trim() || "Kolkata",
+        isActive: true,
+      },
+      create: {
+        name: trimmedName,
+        description: data.description?.trim() || null,
+        city: data.city?.trim() || "Kolkata",
+        isActive: true,
+      }
+    });
 
+    revalidatePath("/dashboard/recon");
+    revalidatePath("/dashboard/recon/new");
+    return { success: true, cluster };
+  }
+
+  // Raw query fallback
+  const id = "cl_" + Math.random().toString(36).substring(2, 10);
+  const now = new Date();
+  await prisma.$executeRaw`
+    INSERT INTO "ReconCluster" (id, name, description, city, "isActive", "createdAt", "updatedAt")
+    VALUES (${id}, ${trimmedName}, ${data.description?.trim() || null}, ${data.city?.trim() || "Kolkata"}, true, ${now}, ${now})
+    ON CONFLICT (name) DO UPDATE SET description = EXCLUDED.description, city = EXCLUDED.city, "updatedAt" = ${now}
+  `;
+  const clusters = await prisma.$queryRaw<any[]>`SELECT * FROM "ReconCluster" WHERE name = ${trimmedName} LIMIT 1`;
   revalidatePath("/dashboard/recon");
   revalidatePath("/dashboard/recon/new");
-  return { success: true, cluster };
+  return { success: true, cluster: clusters[0] };
 }
 
 export async function updateReconCluster(id: string, data: {
@@ -77,25 +99,42 @@ export async function updateReconCluster(id: string, data: {
   const trimmedName = data.name.trim();
   if (!trimmedName) throw new Error("Cluster name cannot be empty");
 
-  const cluster = await (prisma as any).reconCluster.update({
-    where: { id },
-    data: {
-      name: trimmedName,
-      description: data.description?.trim() || null,
-      city: data.city?.trim() || "Kolkata",
-    }
-  });
+  if ((prisma as any).reconCluster) {
+    const cluster = await (prisma as any).reconCluster.update({
+      where: { id },
+      data: {
+        name: trimmedName,
+        description: data.description?.trim() || null,
+        city: data.city?.trim() || "Kolkata",
+      }
+    });
 
+    revalidatePath("/dashboard/recon");
+    revalidatePath("/dashboard/recon/new");
+    return { success: true, cluster };
+  }
+
+  const now = new Date();
+  await prisma.$executeRaw`
+    UPDATE "ReconCluster"
+    SET name = ${trimmedName}, description = ${data.description?.trim() || null}, city = ${data.city?.trim() || "Kolkata"}, "updatedAt" = ${now}
+    WHERE id = ${id}
+  `;
+  const clusters = await prisma.$queryRaw<any[]>`SELECT * FROM "ReconCluster" WHERE id = ${id} LIMIT 1`;
   revalidatePath("/dashboard/recon");
   revalidatePath("/dashboard/recon/new");
-  return { success: true, cluster };
+  return { success: true, cluster: clusters[0] };
 }
 
 export async function deleteReconCluster(id: string) {
   await getAuthUser();
-  await (prisma as any).reconCluster.delete({
-    where: { id }
-  });
+  if ((prisma as any).reconCluster) {
+    await (prisma as any).reconCluster.delete({
+      where: { id }
+    });
+  } else {
+    await prisma.$executeRaw`DELETE FROM "ReconCluster" WHERE id = ${id}`;
+  }
 
   revalidatePath("/dashboard/recon");
   revalidatePath("/dashboard/recon/new");
