@@ -18995,7 +18995,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/app/dashboard/recon/components/ReconScoreCard.tsx",
-      "source_location": "L174",
+      "source_location": "L179",
       "weight": 1.0
     },
     {
@@ -19007,7 +19007,7 @@
       "confidence_score": 1.0,
       "context": "call",
       "source_file": "src/app/dashboard/recon/components/ReconScoreCard.tsx",
-      "source_location": "L194",
+      "source_location": "L204",
       "weight": 1.0
     },
     {
@@ -47411,5 +47411,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "2fae4bd9bcadd0f30ee7a512d834bbd32476b74c"
+  "built_at_commit": "00e38f8b979d602465bddec739b76fbae7ff204e"
 }

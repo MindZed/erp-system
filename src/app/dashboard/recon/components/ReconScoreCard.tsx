@@ -138,7 +138,7 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
       const html2canvas = (await import("html2canvas-pro")).default;
       const { jsPDF } = await import("jspdf");
       const canvas = await html2canvas(targetElement, {
-        scale: 2,
+        scale: 1.5,
         useCORS: true,
         backgroundColor: "#0c0c0e",
         logging: false,
@@ -150,7 +150,7 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
         format: [widthMm, heightMm],
         orientation: "portrait",
       });
-      const imgData = canvas.toDataURL("image/jpeg", 0.98);
+      const imgData = canvas.toDataURL("image/jpeg", 0.85);
       pdf.addImage(imgData, "JPEG", 0, 0, widthMm, heightMm, undefined, "FAST");
       return pdf.output("datauristring");
     } catch (e) {
@@ -170,7 +170,12 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
     try {
       setIsSendingEmail(true);
       toast.loading("Preparing email with PDF attachment...", { id: "email-toast" });
-      const pdfBase64 = await generatePdfBase64();
+      let pdfBase64: string | undefined = undefined;
+      try {
+        pdfBase64 = await generatePdfBase64();
+      } catch (pdfErr) {
+        console.warn("PDF generation failed, proceeding with text email:", pdfErr);
+      }
       const res = await sendReconEmail(recon.id, emailRecipient.trim(), emailNotes.trim() || undefined, pdfBase64);
       if (res.success) {
         toast.success(`Audit summary & attached PDF dispatched to ${emailRecipient}!`, { id: "email-toast" });
@@ -190,7 +195,12 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
     try {
       setIsSendingWhatsApp(true);
       toast.loading("Preparing WhatsApp dispatch & PDF attachment...", { id: "wa-toast" });
-      const pdfBase64 = await generatePdfBase64();
+      let pdfBase64: string | undefined = undefined;
+      try {
+        pdfBase64 = await generatePdfBase64();
+      } catch (pdfErr) {
+        console.warn("PDF generation failed, proceeding with text WhatsApp:", pdfErr);
+      }
       const res = await sendReconWhatsAppDirect(recon.id, pdfBase64);
       if (res.success) {
         setWhatsappSentSuccess(true);

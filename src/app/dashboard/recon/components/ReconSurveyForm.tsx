@@ -261,7 +261,7 @@ export default function ReconSurveyForm({
           const { jsPDF } = await import("jspdf");
 
           const canvas = await html2canvas(pdfTemplateRef.current, {
-            scale: 2,
+            scale: 1.5,
             useCORS: true,
             backgroundColor: "#0c0c0e",
             logging: false,
@@ -275,7 +275,7 @@ export default function ReconSurveyForm({
             orientation: "portrait",
           });
 
-          const imgData = canvas.toDataURL("image/jpeg", 0.98);
+          const imgData = canvas.toDataURL("image/jpeg", 0.85);
           pdf.addImage(imgData, "JPEG", 0, 0, widthMm, heightMm, undefined, "FAST");
           pdfBase64 = pdf.output("datauristring");
 

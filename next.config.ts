@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   productionBrowserSourceMaps: false,
   output: "standalone", // CRITICAL: This is required for Docker deployments
   serverExternalPackages: ["@whiskeysockets/baileys", "ws", "qrcode"],
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "20mb",
+    },
+  },
   webpack: (config) => {
     config.resolve.alias = {
       ...config.resolve.alias,
