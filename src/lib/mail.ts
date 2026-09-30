@@ -117,12 +117,14 @@ export const sendLeadOutreachEmail = async ({
   subject,
   body,
   leadName,
+  attachments,
 }: {
   to: string | string[];
   cc?: string[];
   subject: string;
   body: string;
   leadName?: string;
+  attachments?: Array<{ filename?: string; content?: Buffer | string; path?: string }>;
 }): Promise<{ success: boolean; messageId?: string; error?: string }> => {
   try {
     const formattedHtml = `
@@ -150,6 +152,7 @@ ${body.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
       subject,
       text: body,
       html: formattedHtml,
+      attachments,
     });
 
     if (error) {

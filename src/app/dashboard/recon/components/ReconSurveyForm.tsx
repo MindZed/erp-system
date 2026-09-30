@@ -1,13 +1,22 @@
 // src/app/dashboard/recon/components/ReconSurveyForm.tsx
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { ParsedSurveyTemplate, ReconClusterItem, SurveyQuestion } from "@/lib/recon/types";
 import { calculateReconScores } from "@/lib/recon/scoring-engine";
-import { submitFieldRecon, sendReconWhatsAppDirect, sendReconEmail, generateWhatsAppScorecard } from "@/actions/recon/recon.actions";
+import {
+  submitFieldRecon,
+  sendReconWhatsAppDirect,
+  sendReconEmail,
+  generateWhatsAppScorecard,
+  getOrGenerateReconAiDiagnostic,
+  saveReconPdf,
+} from "@/actions/recon/recon.actions";
+import MindZedAuditPdfDocument from "./MindZedAuditPdfDocument";
 import toast from "react-hot-toast";
+import QRCode from "qrcode";
 
 interface ReconSurveyFormProps {
   initialTemplate: ParsedSurveyTemplate;
@@ -55,6 +64,23 @@ export default function ReconSurveyForm({
   const [surveyorNotes, setSurveyorNotes] = useState("");
   const [followUpDate, setFollowUpDate] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Progressive submission loader & PDF generation state
+  const pdfTemplateRef = useRef<HTMLDivElement>(null);
+  const [submissionProgress, setSubmissionProgress] = useState<{
+    percent: number;
+    title: string;
+    description: string;
+  } | null>(null);
+  const [liveReconForPdf, setLiveReconForPdf] = useState<any>(null);
+  const [liveAiDiagForPdf, setLiveAiDiagForPdf] = useState<any>(null);
+  const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
+
+  useEffect(() => {
+    QRCode.toDataURL("https://mindzed.tech", { width: 120, margin: 1 })
+      .then(setQrCodeUrl)
+      .catch(() => {});
+  }, []);
 
   // Active Swipe Card Index
   const [currentCardIndex, setCurrentCardIndex] = useState(0);
@@ -138,7 +164,7 @@ export default function ReconSurveyForm({
     }
   };
 
-  // Final Submission Handler
+  // Final Submission Handler with Live Percentage Loader & PDF Attachment
   const handleSubmitAudit = async () => {
     if (!businessName.trim()) {
       toast.error("Café Name is required");
@@ -154,6 +180,11 @@ export default function ReconSurveyForm({
 
     try {
       setIsSubmitting(true);
+      setSubmissionProgress({
+        percent: 15,
+        title: "Ingesting Telemetry Data",
+        description: "Registering establishment parameters in MindZed CRM & calculating baseline metrics...",
+      });
 
       const res = await submitFieldRecon({
         templateId,
@@ -176,40 +207,128 @@ export default function ReconSurveyForm({
         followUpDate: followUpDate || undefined,
       });
 
-      if (res.success && res.reconId) {
-        toast.success("Audit saved & Lead created in CRM!");
+      if (!res.success || !res.reconId) {
+        throw new Error((res as any)?.error || "Failed to submit audit");
+      }
 
-        // 1. Dispatch directly via MindZed built-in WhatsApp Manager
+      setSubmissionProgress({
+        percent: 45,
+        title: "Executing Gemini AI Diagnostic Engine",
+        description: "Analyzing operational friction, margin bleed & diner retention bottlenecks...",
+      });
+
+      // 1. Generate / fetch clinical AI Diagnostic
+      let aiDiag = null;
+      try {
+        aiDiag = await getOrGenerateReconAiDiagnostic(res.reconId);
+      } catch (e: any) {
+        console.warn("[Recon-Survey] AI Diagnostic generation warning:", e);
+      }
+
+      setSubmissionProgress({
+        percent: 70,
+        title: "Compiling Pageless Executive Audit Brief",
+        description: "Rendering high-resolution continuous document with verified seal & QR telemetry...",
+      });
+
+      // Populate live state for offscreen PDF generation
+      const mockRecon = {
+        id: res.reconId,
+        businessName: businessName.trim(),
+        businessArea: businessArea.trim(),
+        cluster: isCustomCluster && customCluster.trim() ? customCluster.trim() : cluster,
+        address: address.trim() || businessArea.trim() || undefined,
+        managerName: managerName.trim(),
+        managerWishlist,
+        latitude,
+        longitude,
+        createdAt: new Date().toISOString(),
+        conductedBy: { name: "MindZed Field Specialist" },
+        techReadinessScore: calculation.techReadinessScore,
+        recommendedServices: calculation.recommendedServices,
+      };
+
+      setLiveReconForPdf(mockRecon);
+      setLiveAiDiagForPdf(aiDiag);
+
+      // Wait a tick for React to render offscreen template
+      await new Promise((r) => setTimeout(r, 450));
+
+      let pdfBase64: string | undefined = undefined;
+      if (pdfTemplateRef.current) {
         try {
-          const waRes = await sendReconWhatsAppDirect(res.reconId);
-          if (waRes.success) {
-            toast.success("📲 Scorecard dispatched via MindZed WhatsApp Bot!", { duration: 4000 });
-          } else if (waRes.fallbackUrl) {
-            toast("⚠️ WhatsApp Bot offline on server. Opening WhatsApp link...", { icon: "ℹ️", duration: 4000 });
-            window.open(waRes.fallbackUrl, "_blank");
+          const html2canvas = (await import("html2canvas-pro")).default;
+          const { jsPDF } = await import("jspdf");
+
+          const canvas = await html2canvas(pdfTemplateRef.current, {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: "#0c0c0e",
+            logging: false,
+          });
+
+          const widthMm = 210;
+          const heightMm = (canvas.height * widthMm) / canvas.width;
+          const pdf = new jsPDF({
+            unit: "mm",
+            format: [widthMm, heightMm],
+            orientation: "portrait",
+          });
+
+          const imgData = canvas.toDataURL("image/jpeg", 0.98);
+          pdf.addImage(imgData, "JPEG", 0, 0, widthMm, heightMm, undefined, "FAST");
+          pdfBase64 = pdf.output("datauristring");
+
+          if (pdfBase64) {
+            saveReconPdf(res.reconId, pdfBase64).catch(() => {});
+          }
+        } catch (pdfErr: any) {
+          console.warn("[Recon-Survey] PDF canvas generation error:", pdfErr);
+        }
+      }
+
+      setSubmissionProgress({
+        percent: 90,
+        title: "Dispatching Executive Transmissions",
+        description: "Transmitting WhatsApp audit & emailing summary with attached PDF...",
+      });
+
+      // 2. Dispatch directly via MindZed built-in WhatsApp Manager with attached PDF
+      try {
+        const waRes = await sendReconWhatsAppDirect(res.reconId, pdfBase64);
+        if (waRes.success) {
+          toast.success("📲 Audit & PDF dispatched via MindZed WhatsApp Bot!", { duration: 4000 });
+        } else if (waRes.fallbackUrl) {
+          window.open(waRes.fallbackUrl, "_blank");
+        }
+      } catch (e: any) {
+        console.warn("[Recon-Survey] Direct WhatsApp send error:", e);
+      }
+
+      // 3. Dispatch Email if email was provided with attached PDF
+      if (contactEmail.trim()) {
+        try {
+          const emailRes = await sendReconEmail(res.reconId, contactEmail.trim(), undefined, pdfBase64);
+          if (emailRes.success) {
+            toast.success(`📧 Executive report & PDF emailed to ${contactEmail.trim()}!`, { duration: 4000 });
           }
         } catch (e: any) {
-          console.warn("[Recon-Survey] Direct WhatsApp send error:", e);
+          console.warn("[Recon-Survey] Direct email send error:", e);
         }
-
-        // 2. Dispatch Email if email was provided
-        if (contactEmail.trim()) {
-          try {
-            const emailRes = await sendReconEmail(res.reconId, contactEmail.trim());
-            if (emailRes.success) {
-              toast.success(`📧 Executive report emailed to ${contactEmail.trim()}!`, { duration: 4000 });
-            }
-          } catch (e: any) {
-            console.warn("[Recon-Survey] Direct email send error:", e);
-          }
-        }
-
-        router.push(`/dashboard/recon/${res.reconId}`);
       }
+
+      setSubmissionProgress({
+        percent: 100,
+        title: "Analysis Finalized",
+        description: "Redirecting to your interactive operations dashboard...",
+      });
+
+      await new Promise((r) => setTimeout(r, 600));
+      router.push(`/dashboard/recon/${res.reconId}`);
     } catch (err: any) {
       toast.error(err.message || "Failed to submit audit");
-    } finally {
       setIsSubmitting(false);
+      setSubmissionProgress(null);
     }
   };
 
@@ -773,6 +892,103 @@ export default function ReconSurveyForm({
           </div>
         </div>
       </div>
+
+      {/* Hidden container for rendering the pageless PDF before dispatch */}
+      {liveReconForPdf && (
+        <div className="fixed -left-[9999px] top-0 pointer-events-none opacity-0">
+          <div ref={pdfTemplateRef}>
+            <MindZedAuditPdfDocument
+              recon={liveReconForPdf}
+              calculation={calculation}
+              aiDiagnostic={liveAiDiagForPdf}
+              qrCodeUrl={qrCodeUrl}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 🚀 HIGH-TECH PROGRESSIVE SUBMISSION LOADER MODAL */}
+      <AnimatePresence>
+        {submissionProgress && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0, y: 10 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="w-full max-w-md bg-[#111114] border border-white/15 rounded-3xl p-6 shadow-2xl space-y-6 text-center relative overflow-hidden"
+            >
+              {/* Ambient Red/Amber Glow */}
+              <div className="absolute -top-16 -right-16 w-48 h-48 bg-red-500/20 rounded-full blur-3xl pointer-events-none" />
+              <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-red-500/10 rounded-full blur-3xl pointer-events-none" />
+
+              {/* Circular SVG Percentage Dial */}
+              <div className="relative w-28 h-28 mx-auto flex items-center justify-center">
+                <svg className="w-full h-full transform -rotate-90">
+                  <circle
+                    cx="56"
+                    cy="56"
+                    r="46"
+                    className="stroke-white/10"
+                    strokeWidth="7"
+                    fill="transparent"
+                  />
+                  <circle
+                    cx="56"
+                    cy="56"
+                    r="46"
+                    className="stroke-red-500 transition-all duration-500 ease-out"
+                    strokeWidth="7"
+                    strokeDasharray={2 * Math.PI * 46}
+                    strokeDashoffset={2 * Math.PI * 46 * (1 - submissionProgress.percent / 100)}
+                    strokeLinecap="round"
+                    fill="transparent"
+                  />
+                </svg>
+                <div className="absolute flex flex-col items-center justify-center">
+                  <span className="text-2xl font-black font-mono text-white tracking-tight">
+                    {submissionProgress.percent}%
+                  </span>
+                  <span className="text-[8.5px] font-black uppercase tracking-widest text-red-400">
+                    Syncing
+                  </span>
+                </div>
+              </div>
+
+              {/* Stage Title and Detail */}
+              <div className="space-y-1.5 relative z-10">
+                <span className="text-[9px] font-black uppercase tracking-widest text-red-400 bg-red-500/10 px-2.5 py-0.5 rounded-full border border-red-500/20 inline-block">
+                  MindZed Operations Intelligence
+                </span>
+                <h3 className="text-lg font-black text-white uppercase tracking-tight">
+                  {submissionProgress.title}
+                </h3>
+                <p className="text-xs text-white/60 leading-relaxed max-w-sm mx-auto">
+                  {submissionProgress.description}
+                </p>
+              </div>
+
+              {/* Linear Progress Bar */}
+              <div className="w-full bg-white/10 h-2 rounded-full overflow-hidden relative">
+                <div
+                  className="bg-gradient-to-r from-red-600 via-red-500 to-amber-400 h-full transition-all duration-500 ease-out rounded-full shadow-lg shadow-red-500/50"
+                  style={{ width: `${submissionProgress.percent}%` }}
+                />
+              </div>
+
+              <div className="flex justify-between items-center text-[10px] font-mono text-white/40 pt-1">
+                <span>Telemetry Ingestion</span>
+                <span>Gemini 3.8 AI</span>
+                <span>Dispatched</span>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

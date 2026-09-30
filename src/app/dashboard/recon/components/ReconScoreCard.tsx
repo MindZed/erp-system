@@ -130,7 +130,36 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
     }
   };
 
-  // Dispatch Email
+  // Helper to generate pageless PDF base64
+  const generatePdfBase64 = async (): Promise<string | undefined> => {
+    const targetElement = pdfTemplateRef.current;
+    if (!targetElement) return undefined;
+    try {
+      const html2canvas = (await import("html2canvas-pro")).default;
+      const { jsPDF } = await import("jspdf");
+      const canvas = await html2canvas(targetElement, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#0c0c0e",
+        logging: false,
+      });
+      const widthMm = 210;
+      const heightMm = (canvas.height * widthMm) / canvas.width;
+      const pdf = new jsPDF({
+        unit: "mm",
+        format: [widthMm, heightMm],
+        orientation: "portrait",
+      });
+      const imgData = canvas.toDataURL("image/jpeg", 0.98);
+      pdf.addImage(imgData, "JPEG", 0, 0, widthMm, heightMm, undefined, "FAST");
+      return pdf.output("datauristring");
+    } catch (e) {
+      console.warn("Could not generate PDF base64 for attachment:", e);
+      return undefined;
+    }
+  };
+
+  // Dispatch Email via built-in manager
   const handleSendEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!emailRecipient.trim()) {
@@ -140,15 +169,17 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
 
     try {
       setIsSendingEmail(true);
-      const res = await sendReconEmail(recon.id, emailRecipient.trim(), emailNotes.trim() || undefined);
+      toast.loading("Preparing email with PDF attachment...", { id: "email-toast" });
+      const pdfBase64 = await generatePdfBase64();
+      const res = await sendReconEmail(recon.id, emailRecipient.trim(), emailNotes.trim() || undefined, pdfBase64);
       if (res.success) {
-        toast.success(`Audit summary dispatched to ${emailRecipient}!`);
+        toast.success(`Audit summary & attached PDF dispatched to ${emailRecipient}!`, { id: "email-toast" });
         setIsEmailModalOpen(false);
       } else {
-        toast.error(res.error || "Failed to send email");
+        toast.error(res.error || "Failed to send email", { id: "email-toast" });
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to send email");
+      toast.error(err.message || "Failed to send email", { id: "email-toast" });
     } finally {
       setIsSendingEmail(false);
     }
@@ -158,23 +189,26 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
   const handleDirectWhatsApp = async () => {
     try {
       setIsSendingWhatsApp(true);
-      const res = await sendReconWhatsAppDirect(recon.id);
+      toast.loading("Preparing WhatsApp dispatch & PDF attachment...", { id: "wa-toast" });
+      const pdfBase64 = await generatePdfBase64();
+      const res = await sendReconWhatsAppDirect(recon.id, pdfBase64);
       if (res.success) {
         setWhatsappSentSuccess(true);
-        toast.success(`📲 Scorecard dispatched via MindZed WhatsApp Bot to ${res.phone}!`);
+        toast.success(`📲 Scorecard & PDF dispatched via MindZed WhatsApp Bot to ${res.phone}!`, { id: "wa-toast" });
       } else {
         if (res.fallbackUrl) {
           toast(res.message || "WhatsApp Bot offline on server. Opening WhatsApp link...", {
+            id: "wa-toast",
             icon: "ℹ️",
             duration: 5000,
           });
           window.open(res.fallbackUrl, "_blank");
         } else {
-          toast.error(res.message || res.error || "Failed to send WhatsApp message");
+          toast.error(res.message || res.error || "Failed to send WhatsApp message", { id: "wa-toast" });
         }
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to dispatch WhatsApp message");
+      toast.error(err.message || "Failed to dispatch WhatsApp message", { id: "wa-toast" });
     } finally {
       setIsSendingWhatsApp(false);
     }

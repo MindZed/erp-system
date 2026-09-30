@@ -622,7 +622,8 @@ export async function generateWhatsAppScorecard(reconId: string) {
   } catch {}
 
   const calculation = parsedData.calculation || {};
-  const bottlenecks: string[] = calculation.flaggedBottlenecks || [];
+  const bottlenecks: string[] = Array.from(new Set(calculation.flaggedBottlenecks || []));
+  const services: string[] = Array.from(new Set(recon.recommendedServices || []));
 
   const message = `*MINDZED TECHNOLOGIES • HOSPITALITY BENCHMARK AUDIT*
 📍 *Area/Cluster:* ${recon.cluster || "Kolkata Cluster"}
@@ -636,7 +637,7 @@ export async function generateWhatsAppScorecard(reconId: string) {
 
 ${bottlenecks.length > 0 ? `🔍 *KEY AREAS DIAGNOSED:*\n${bottlenecks.slice(0, 4).map((b, i) => `• ${b}`).join("\n")}\n` : ""}
 💡 *RECOMMENDED SOLUTION ROADMAP:*
-${(recon.recommendedServices || []).map((s, i) => `${i + 1}. *${s}*`).join("\n")}
+${services.map((s, i) => `${i + 1}. *${s}*`).join("\n")}
 ${recon.managerWishlist ? `\n🎯 *Manager Wishlist:* "${recon.managerWishlist}"` : ""}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 🌐 *MindZed Technologies*
@@ -655,9 +656,9 @@ _Automated executive transmission from MindZed Ground Intelligence Engine._`;
 }
 
 /**
- * Dispatches the audit scorecard directly using MindZed's built-in Baileys WhatsApp client
+ * Dispatches the audit scorecard and attached PDF directly using MindZed's built-in Baileys WhatsApp client
  */
-export async function sendReconWhatsAppDirect(reconId: string) {
+export async function sendReconWhatsAppDirect(reconId: string, pdfBase64?: string) {
   const user = await getAuthUser();
 
   const recon = await prisma.fieldRecon.findUnique({
@@ -681,7 +682,8 @@ export async function sendReconWhatsAppDirect(reconId: string) {
   } catch {}
 
   const calculation = parsedData.calculation || {};
-  const bottlenecks: string[] = calculation.flaggedBottlenecks || [];
+  const bottlenecks: string[] = Array.from(new Set(calculation.flaggedBottlenecks || []));
+  const services: string[] = Array.from(new Set(recon.recommendedServices || []));
 
   const message = `*MINDZED TECHNOLOGIES • HOSPITALITY BENCHMARK AUDIT*
 📍 *Area/Cluster:* ${recon.cluster || "Kolkata Cluster"}
@@ -695,7 +697,7 @@ export async function sendReconWhatsAppDirect(reconId: string) {
 
 ${bottlenecks.length > 0 ? `🔍 *KEY AREAS DIAGNOSED:*\n${bottlenecks.slice(0, 4).map((b, i) => `• ${b}`).join("\n")}\n` : ""}
 💡 *RECOMMENDED SOLUTION ROADMAP:*
-${(recon.recommendedServices || []).map((s, i) => `${i + 1}. *${s}*`).join("\n")}
+${services.map((s, i) => `${i + 1}. *${s}*`).join("\n")}
 ${recon.managerWishlist ? `\n🎯 *Manager Wishlist:* "${recon.managerWishlist}"` : ""}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━
 🌐 *MindZed Technologies*
@@ -724,6 +726,39 @@ _Automated executive transmission from MindZed Ground Intelligence Engine._`;
   try {
     console.log(`[Recon-WA] Dispatching direct WhatsApp audit to ${targetJid}...`);
     const sentResult = await sock.sendMessage(targetJid, { text: message });
+
+    // Attach PDF document if available
+    const effectivePdfBase64 = pdfBase64 || parsedData.pdfBase64;
+    if (effectivePdfBase64) {
+      try {
+        const base64Data = effectivePdfBase64.includes(",")
+          ? effectivePdfBase64.split(",")[1]
+          : effectivePdfBase64;
+        const pdfBuffer = Buffer.from(base64Data, "base64");
+        const cleanName = recon.businessName.replace(/[^a-zA-Z0-9]/g, "_");
+
+        await sock.sendMessage(targetJid, {
+          document: pdfBuffer,
+          mimetype: "application/pdf",
+          fileName: `${cleanName}_MindZed_Audit_Report.pdf`,
+          caption: `📄 *MindZed Executive Operational Diagnostic Audit* • ${recon.businessName}`,
+        });
+        console.log(`[Recon-WA] Successfully dispatched PDF document attachment to ${targetJid}`);
+      } catch (pdfErr: any) {
+        console.warn(`[Recon-WA] Failed to dispatch PDF attachment via WhatsApp:`, pdfErr.message);
+      }
+    }
+
+    // Cache PDF in surveyJson if newly supplied
+    if (pdfBase64 && !parsedData.pdfBase64) {
+      try {
+        parsedData.pdfBase64 = pdfBase64;
+        await prisma.fieldRecon.update({
+          where: { id: recon.id },
+          data: { surveyJson: JSON.stringify(parsedData) },
+        });
+      } catch {}
+    }
 
     // Store in CRM LeadMessage history if linked
     if (recon.leadId) {
@@ -818,9 +853,14 @@ _Automated executive transmission from MindZed Ground Intelligence Engine._`;
 }
 
 /**
- * Dispatches executive audit report via built-in email manager (Resend)
+ * Dispatches executive audit report via built-in email manager (Resend) with optional PDF attachment
  */
-export async function sendReconEmail(reconId: string, recipientEmail: string, customMessage?: string) {
+export async function sendReconEmail(
+  reconId: string,
+  recipientEmail: string,
+  customMessage?: string,
+  pdfBase64?: string
+) {
   const user = await getAuthUser();
 
   const recon = await prisma.fieldRecon.findUnique({
@@ -839,7 +879,8 @@ export async function sendReconEmail(reconId: string, recipientEmail: string, cu
   } catch {}
 
   const calculation = parsedData.calculation || {};
-  const bottlenecks: string[] = calculation.flaggedBottlenecks || [];
+  const bottlenecks: string[] = Array.from(new Set(calculation.flaggedBottlenecks || []));
+  const services: string[] = Array.from(new Set(recon.recommendedServices || []));
 
   const emailBody = `
 Dear ${recon.managerName || "Management Team"} (${recon.businessName}),
@@ -855,10 +896,12 @@ OPERATIONAL READINESS SUMMARY:
 
 ${bottlenecks.length > 0 ? `IDENTIFIED OPERATIONAL AREAS:\n${bottlenecks.map(b => `• ${b}`).join("\n")}\n` : ""}
 RECOMMENDED OPTIMIZATION ROADMAP:
-${(recon.recommendedServices || []).map((s, i) => `${i + 1}. ${s}`).join("\n")}
+${services.map((s, i) => `${i + 1}. ${s}`).join("\n")}
 
 ${recon.managerWishlist ? `MANAGER'S PRIORITY WISHLIST:\n"${recon.managerWishlist}"\n` : ""}
 ${customMessage ? `ADDITIONAL NOTES:\n${customMessage}\n` : ""}
+
+We have attached your official MindZed Pageless Executive Operational Diagnostic Report as a PDF to this email for your reference.
 
 Our solutions engineering team can demonstrate a live walkthrough of these modules at your convenience.
 
@@ -871,14 +914,48 @@ hello@mindzed.tech | https://mindzed.tech
 
   const subject = `[MindZed Audit Report] ${recon.businessName} - Operational Benchmark Summary`;
 
+  // Prepare PDF attachment if available
+  const effectivePdfBase64 = pdfBase64 || parsedData.pdfBase64;
+  let attachments: Array<{ filename: string; content: Buffer }> | undefined = undefined;
+
+  if (effectivePdfBase64) {
+    try {
+      const base64Data = effectivePdfBase64.includes(",")
+        ? effectivePdfBase64.split(",")[1]
+        : effectivePdfBase64;
+      const pdfBuffer = Buffer.from(base64Data, "base64");
+      const cleanName = recon.businessName.replace(/[^a-zA-Z0-9]/g, "_");
+      attachments = [
+        {
+          filename: `${cleanName}_MindZed_Audit_Report.pdf`,
+          content: pdfBuffer,
+        },
+      ];
+    } catch (e: any) {
+      console.warn("[Recon-Email] Failed to parse PDF attachment:", e);
+    }
+  }
+
   const result = await sendLeadOutreachEmail({
     to: trimmedEmail,
     subject,
     body: emailBody,
     leadName: recon.managerName || recon.businessName,
+    attachments,
   });
 
   if (result.success) {
+    // Cache PDF in surveyJson if newly supplied
+    if (pdfBase64 && !parsedData.pdfBase64) {
+      try {
+        parsedData.pdfBase64 = pdfBase64;
+        await prisma.fieldRecon.update({
+          where: { id: recon.id },
+          data: { surveyJson: JSON.stringify(parsedData) },
+        });
+      } catch {}
+    }
+
     // 1. Sync contactEmail on FieldRecon if empty or updated
     if (!recon.contactEmail || recon.contactEmail !== trimmedEmail) {
       await prisma.fieldRecon.update({
@@ -951,5 +1028,31 @@ hello@mindzed.tech | https://mindzed.tech
   }
 
   return result;
+}
+
+/**
+ * Saves generated PDF base64 into the recon record for instant attachments
+ */
+export async function saveReconPdf(reconId: string, pdfBase64: string) {
+  try {
+    const recon = await prisma.fieldRecon.findUnique({ where: { id: reconId } });
+    if (!recon) return { success: false, error: "Audit record not found" };
+
+    let parsed: any = {};
+    try {
+      parsed = JSON.parse(recon.surveyJson);
+    } catch {}
+
+    parsed.pdfBase64 = pdfBase64;
+
+    await prisma.fieldRecon.update({
+      where: { id: reconId },
+      data: { surveyJson: JSON.stringify(parsed) },
+    });
+
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err.message };
+  }
 }
 
