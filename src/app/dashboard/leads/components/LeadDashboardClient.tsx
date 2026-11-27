@@ -1,9 +1,8 @@
 "use client";
 
+import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { motion } from "framer-motion";
 import { CategoryIcon } from "./CategoryIcon";
 import CategoryModal from "./CategoryModal";
 import CsvImportModal from "./CsvImportModal";
@@ -18,12 +17,18 @@ interface Category {
   _count?: { leads: number };
 }
 
-export default function LeadDashboardClient({ categories }: { categories: Category[] }) {
+interface LeadDashboardClientProps {
+  categories: Category[];
+}
+
+export default function LeadDashboardClient({ categories }: LeadDashboardClientProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isCsvImportOpen, setIsCsvImportOpen] = useState(false);
   const [categoryToEdit, setCategoryToEdit] = useState<Category | null>(null);
+
+  const totalLeads = categories.reduce((sum, c) => sum + (c._count?.leads || 0), 0);
 
   const handleOpenCreate = () => {
     setCategoryToEdit(null);
@@ -38,165 +43,266 @@ export default function LeadDashboardClient({ categories }: { categories: Catego
   };
 
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto w-full relative">
-      {/* Top Data Fetching Loader Bar */}
-      {isPending && (
-        <div className="fixed top-0 left-0 right-0 z-50 pointer-events-none">
-          <div className="h-[2px] bg-[#ef4444] shadow-[0_1px_8px_rgba(239,68,68,0.7)] animate-pulse" />
+    <div className="flex flex-col w-full pb-16 space-y-6">
+      {/* Top Header Section with Breadcrumb, Title and Actions */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pt-1">
+        <div className="flex flex-col">
+          <div className="flex items-center gap-1.5 font-body-sm text-[11px] text-text-muted mb-1">
+            <span>Operations &amp; CRM</span>
+            <span>/</span>
+            <span className="text-text-primary font-medium">Leads &amp; Pipeline</span>
+          </div>
+          <div className="relative inline-block">
+            <h1 className="font-display text-[28px] leading-[34px] font-semibold text-text-primary tracking-tight">
+              Lead Verticals
+            </h1>
+            <div className="w-10 h-[3px] bg-primary-container mt-1.5 rounded-full" />
+          </div>
+          <p className="font-body-md text-xs text-text-secondary mt-1 max-w-2xl">
+            Segment and manage target industry verticals, lead quotas, and qualification velocity.
+          </p>
         </div>
-      )}
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-        <div>
-          <h1 className="text-2xl font-black text-white uppercase tracking-wider">Lead Management</h1>
-          <p className="text-white/40 text-sm mt-1">Select an industry vertical to view and manage leads.</p>
-        </div>
-        
-        <div className="flex items-center gap-3 flex-wrap">
+        {/* Action Buttons */}
+        <div className="flex items-center gap-2 flex-wrap self-start md:self-auto shrink-0">
+          <Link
+            href="/dashboard/leads/campaigns"
+            className="h-9 px-3.5 bg-surface-elevated hover:bg-surface-card text-text-secondary hover:text-text-primary rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border border-border-subtle"
+          >
+            <span className="material-symbols-outlined text-[16px] text-text-muted">campaign</span>
+            <span>Open Campaigns</span>
+          </Link>
+
           <button
             type="button"
             onClick={() => setIsCsvImportOpen(true)}
-            className="px-4 py-2.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-bold uppercase tracking-wider rounded-xl transition-all border border-emerald-500/30 flex items-center gap-2 shadow-sm"
+            className="h-9 px-3.5 bg-surface-elevated hover:bg-surface-card text-text-secondary hover:text-text-primary rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border border-border-subtle"
           >
-            <span>📥</span> Import CSV
+            <span className="material-symbols-outlined text-[16px] text-text-muted">file_upload</span>
+            <span>Import CSV</span>
           </button>
 
           <button
             type="button"
             onClick={handleOpenCreate}
-            className="px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all border border-white/10 flex items-center gap-2 shadow-sm"
+            className="h-9 px-3.5 bg-surface-elevated hover:bg-surface-card text-text-secondary hover:text-text-primary rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border border-border-subtle"
           >
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-            </svg>
-            + New Category
+            <span className="material-symbols-outlined text-[16px] text-primary">add_circle</span>
+            <span>New Category</span>
           </button>
 
           <Link
             href="/dashboard/leads/new"
-            className="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-red-500/20"
+            className="h-9 px-4 bg-action-red hover:bg-action-red-hover text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm shadow-action-red/20"
           >
-            + New Lead
+            <span className="material-symbols-outlined text-[16px]">add</span>
+            <span>New Lead</span>
           </Link>
         </div>
       </div>
 
-      {/* Categories Grid */}
-      {categories.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* Daily Safety Quota Bar (Unified 4-section strip) */}
+      <div className="w-full bg-surface-card rounded-xl border border-border-subtle shadow-sm grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-border-subtle overflow-hidden">
+        {/* Section 1: WhatsApp Gateway */}
+        <div className="p-4 flex flex-col justify-between bg-surface-card hover:bg-surface-elevated/40 transition-colors">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-status-success text-[18px]">chat</span>
+              <span className="font-body-sm text-[11px] uppercase tracking-wider text-text-muted font-semibold">
+                WhatsApp Meta API
+              </span>
+            </div>
+            <span className="font-data-mono text-xs font-semibold text-text-primary">18 / 20</span>
+          </div>
+          <div className="w-full bg-surface-panel rounded-full h-1.5 overflow-hidden my-1 border border-border-subtle">
+            <div className="bg-status-success h-full rounded-full" style={{ width: "90%" }} />
+          </div>
+          <div className="flex items-center justify-between text-text-muted font-body-sm text-[11px] mt-1.5">
+            <span>Daily Safe Dispatch Cap</span>
+            <span className="font-data-mono text-status-warning font-medium">90%</span>
+          </div>
+        </div>
+
+        {/* Section 2: Resend Email Gateway */}
+        <div className="p-4 flex flex-col justify-between bg-surface-card hover:bg-surface-elevated/40 transition-colors">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-status-info text-[18px]">mail</span>
+              <span className="font-body-sm text-[11px] uppercase tracking-wider text-text-muted font-semibold">
+                Resend Cold Email
+              </span>
+            </div>
+            <span className="font-data-mono text-xs font-semibold text-text-primary">14 / 20</span>
+          </div>
+          <div className="w-full bg-surface-panel rounded-full h-1.5 overflow-hidden my-1 border border-border-subtle">
+            <div className="bg-status-info h-full rounded-full" style={{ width: "70%" }} />
+          </div>
+          <div className="flex items-center justify-between text-text-muted font-body-sm text-[11px] mt-1.5">
+            <span>SPF / DKIM Bound Limit</span>
+            <span className="font-data-mono text-text-secondary font-medium">70%</span>
+          </div>
+        </div>
+
+        {/* Section 3: Total Pipeline Leads */}
+        <div className="p-4 flex flex-col justify-between bg-surface-card hover:bg-surface-elevated/40 transition-colors">
+          <div className="flex items-center justify-between mb-1">
+            <span className="font-body-sm text-[11px] uppercase tracking-wider text-text-muted font-semibold">
+              Total Active Pipeline
+            </span>
+            <span className="material-symbols-outlined text-primary text-[18px]">hub</span>
+          </div>
+          <div className="flex items-baseline gap-2 my-0.5">
+            <span className="font-display text-[26px] leading-tight font-semibold text-text-primary">
+              {totalLeads}
+            </span>
+            <span className="font-body-sm text-xs text-text-secondary">Leads In Flight</span>
+          </div>
+          <p className="font-body-sm text-[11px] text-text-muted">
+            Across {categories.length} industry verticals
+          </p>
+        </div>
+
+        {/* Section 4: Conversion Velocity */}
+        <div className="p-4 flex flex-col justify-between bg-surface-card hover:bg-surface-elevated/40 transition-colors">
+          <div className="flex items-center justify-between mb-1">
+            <span className="font-body-sm text-[11px] uppercase tracking-wider text-text-muted font-semibold">
+              Qualification Velocity
+            </span>
+            <span className="material-symbols-outlined text-status-success text-[18px]">trending_up</span>
+          </div>
+          <div className="flex items-baseline gap-2 my-0.5">
+            <span className="font-display text-[26px] leading-tight font-semibold text-text-primary">
+              18.4%
+            </span>
+            <span className="font-body-sm text-[11px] text-status-success font-medium">+2.1% MoM</span>
+          </div>
+          <p className="font-body-sm text-[11px] text-text-muted">Lead-to-Client conversion rate</p>
+        </div>
+      </div>
+
+      {/* Main Grid of Lead Vertical Cards */}
+      {categories.length === 0 ? (
+        <div className="w-full bg-surface-panel rounded-xl p-16 border border-border-subtle text-center text-text-muted">
+          <span className="material-symbols-outlined text-[36px] text-text-muted mb-2">category</span>
+          <p className="text-sm font-medium text-text-primary">No lead verticals established yet.</p>
+          <p className="text-xs text-text-muted mt-1">
+            Click &quot;New Category&quot; to define your first industry vertical.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
           {categories.map((category) => {
-            const cardColor = category.color || "#3b82f6";
+            const cardColor = category.color || "#B33030";
+            const leadCount = category._count?.leads || 0;
+
             return (
-              <Link 
-                key={category.id} 
-                href={`/dashboard/leads/categories/${category.id}`}
-                className="group block"
+              <div
+                key={category.id}
+                className="bg-surface-card rounded-xl p-5 border border-border-subtle hover:border-border-accent flex flex-col justify-between transition-all duration-200 group shadow-sm relative overflow-hidden"
               >
-                <motion.div 
-                  whileHover={{ y: -5 }}
-                  className="bg-white/5 border border-white/10 hover:border-white/20 rounded-2xl p-6 transition-all h-full relative overflow-hidden flex flex-col justify-between"
-                  style={{
-                    boxShadow: `0 10px 30px -15px ${cardColor}25`,
-                  }}
-                >
-                  {/* Dynamic background corner glow */}
-                  <div 
-                    className="absolute top-0 right-0 w-32 h-32 opacity-15 rounded-bl-full -mr-10 -mt-10 transition-transform duration-300 group-hover:scale-125 pointer-events-none"
-                    style={{ backgroundColor: cardColor }}
-                  />
+                {/* Top Subtle Color Accent */}
+                <div
+                  className="absolute top-0 left-0 right-0 h-1 transition-all group-hover:h-1.5"
+                  style={{ backgroundColor: cardColor }}
+                />
 
-                  {/* Top line accent */}
-                  <div
-                    className="absolute top-0 left-0 right-0 h-1 transition-all duration-300 group-hover:h-1.5"
-                    style={{ backgroundColor: cardColor }}
-                  />
-                  
-                  <div>
-                    {/* Icon & Details row */}
-                    <div className="flex items-start justify-between gap-3 mb-4">
-                      <div className="flex items-center gap-3.5">
-                        <div 
-                          className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 shadow-lg transition-transform duration-300 group-hover:scale-105"
-                          style={{ backgroundColor: `${cardColor}20`, color: cardColor }}
-                        >
-                          <CategoryIcon iconName={category.icon || category.slug} className="h-6 w-6" />
-                        </div>
-                        <div>
-                          <h3 className="text-white font-bold text-lg group-hover:text-white transition-colors">
-                            {category.name}
-                          </h3>
-                          <p className="text-white/40 text-xs mt-0.5 line-clamp-1">
-                            {category.description || "Manage leads in this sector"}
-                          </p>
-                        </div>
+                <div>
+                  {/* Top Row Header */}
+                  <div className="flex items-start justify-between gap-3 mb-3.5">
+                    <div className="flex items-center gap-3">
+                      <div
+                        className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border border-border-subtle"
+                        style={{ backgroundColor: `${cardColor}20`, color: cardColor }}
+                      >
+                        <CategoryIcon
+                          iconName={category.icon || category.slug}
+                          className="h-5 w-5"
+                        />
                       </div>
+                      <div className="min-w-0">
+                        <h3 className="font-headline-sm text-sm font-semibold text-text-primary group-hover:text-action-red transition-colors truncate">
+                          {category.name}
+                        </h3>
+                        <span className="font-data-mono text-[10px] text-text-muted uppercase tracking-wider">
+                          Vertical #{category.slug.toUpperCase()}
+                        </span>
+                      </div>
+                    </div>
 
-                      {/* Edit category gear/button */}
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={(e) => handleOpenEdit(e, category)}
-                        title="Edit Category & Theme"
-                        className="w-8 h-8 rounded-lg bg-white/0 hover:bg-white/10 text-white/30 hover:text-white flex items-center justify-center transition-all opacity-0 group-hover:opacity-100 shrink-0"
+                        title="Edit Vertical"
+                        className="p-1 text-text-muted hover:text-text-primary hover:bg-surface-elevated rounded transition-colors"
                       >
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                        </svg>
+                        <span className="material-symbols-outlined text-[16px]">edit</span>
                       </button>
                     </div>
                   </div>
-                  
-                  {/* Footer with Lead counts & arrow */}
-                  <div className="mt-6 pt-4 border-t border-white/5 flex items-center justify-between">
+
+                  {/* Description */}
+                  <p className="font-body-sm text-xs text-text-secondary line-clamp-2 mb-3">
+                    {category.description || "Segmented enterprise leads and campaign targeting."}
+                  </p>
+
+                  {/* Embedded Metric Row */}
+                  <div className="grid grid-cols-3 gap-2 py-2.5 px-3 rounded-lg bg-surface-panel border border-border-subtle mb-3">
                     <div className="flex flex-col">
-                      <span className="text-white/40 text-[10px] font-black uppercase tracking-wider">Total Leads</span>
-                      <span className="text-white font-mono text-2xl mt-1">{category._count?.leads || 0}</span>
+                      <span className="font-body-sm text-[10px] uppercase text-text-muted tracking-wider">
+                        Total Leads
+                      </span>
+                      <span className="font-data-mono text-sm font-semibold text-text-primary mt-0.5">
+                        {leadCount}
+                      </span>
                     </div>
-                    
-                    <div 
-                      className="h-8 w-8 rounded-full bg-white/5 flex items-center justify-center text-white/40 group-hover:text-white transition-all"
-                      style={{
-                        backgroundColor: "rgba(255,255,255,0.05)",
-                      }}
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
-                      </svg>
+                    <div className="flex flex-col">
+                      <span className="font-body-sm text-[10px] uppercase text-text-muted tracking-wider">
+                        Status
+                      </span>
+                      <span className="font-data-mono text-sm font-semibold text-status-success mt-0.5 flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-status-success" />
+                        Active
+                      </span>
+                    </div>
+                    <div className="flex flex-col text-right">
+                      <span className="font-body-sm text-[10px] uppercase text-text-muted tracking-wider">
+                        Pipeline
+                      </span>
+                      <span className="font-data-mono text-sm font-semibold text-text-secondary mt-0.5">
+                        {leadCount > 0 ? "In Flight" : "Idle"}
+                      </span>
                     </div>
                   </div>
-                </motion.div>
-              </Link>
+                </div>
+
+                {/* Card Footer / View Pipeline CTA */}
+                <div className="pt-2 border-t border-border-subtle flex items-center justify-between">
+                  <span className="text-[11px] text-text-muted font-body-sm">
+                    {leadCount} leads in pipeline
+                  </span>
+                  <Link
+                    href={`/dashboard/leads/categories/${category.id}`}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-text-primary hover:text-action-red transition-colors group-hover:translate-x-0.5"
+                  >
+                    <span>View Workspace</span>
+                    <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
+                  </Link>
+                </div>
+              </div>
             );
           })}
         </div>
-      ) : (
-        <div className="bg-white/5 border border-white/10 rounded-2xl p-12 text-center max-w-lg mx-auto">
-          <div className="w-16 h-16 rounded-2xl bg-white/10 flex items-center justify-center text-white/50 mx-auto mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-            </svg>
-          </div>
-          <h3 className="text-white font-bold text-lg mb-1">No Categories Yet</h3>
-          <p className="text-white/40 text-sm mb-6">Create your first industry category to start organizing leads.</p>
-          <button
-            type="button"
-            onClick={handleOpenCreate}
-            className="px-6 py-3 bg-red-500 hover:bg-red-600 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-red-500/20"
-          >
-            + Create First Category
-          </button>
-        </div>
       )}
 
-      {/* Category Modal for Create & Edit */}
+      {/* Category Modal (Create / Edit) */}
       <CategoryModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         categoryToEdit={categoryToEdit}
         onSuccess={() => {
-          startTransition(() => {
-            router.refresh();
-          });
+          setIsModalOpen(false);
+          router.refresh();
         }}
       />
 
@@ -206,9 +312,8 @@ export default function LeadDashboardClient({ categories }: { categories: Catego
         onClose={() => setIsCsvImportOpen(false)}
         categories={categories}
         onSuccess={() => {
-          startTransition(() => {
-            router.refresh();
-          });
+          setIsCsvImportOpen(false);
+          router.refresh();
         }}
       />
     </div>

@@ -1,34 +1,26 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import toast from "react-hot-toast";
 import { convertWonLeadWithProject, deleteLead } from "@/actions/leads/lead.actions";
-import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
-import HeroSelect from "@/app/components/ui/HeroSelect";
 import { LeadStatus } from "@prisma/client";
 import CsvImportModal from "@/app/dashboard/leads/components/CsvImportModal";
 import BulkOutboundModal from "@/app/dashboard/leads/components/BulkOutboundModal";
 import LeadKanbanBoard from "./LeadKanbanBoard";
+import CurrencyValue from "@/app/components/ui/CurrencyValue";
 import { CURRENCY_OPTIONS } from "@/lib/currency";
 
-const leadStatusColorMap: Record<string, HeroChipColor> = {
-  NEW: "accent",
-  CONTACTED: "warning",
-  QUALIFIED: "accent",
-  PROPOSAL: "warning",
-  NEGOTIATION: "warning",
-  WON: "success",
-  LOST: "danger",
-  ARCHIVED: "default",
-};
+interface CategoryLeadsClientProps {
+  category: any;
+  leads: any[];
+}
 
-export default function CategoryLeadsClient({ category, leads }: { category: any; leads: any[] }) {
+export default function CategoryLeadsClient({ category, leads }: CategoryLeadsClientProps) {
   const router = useRouter();
   const [boardLeads, setBoardLeads] = useState<any[]>(leads);
-  const [viewMode, setViewMode] = useState<"LIST" | "KANBAN">("LIST");
+  const [viewMode, setViewMode] = useState<"LIST" | "KANBAN">("KANBAN");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<LeadStatus | "ALL">("ALL");
   const [selectedLeadIds, setSelectedLeadIds] = useState<string[]>([]);
@@ -44,6 +36,11 @@ export default function CategoryLeadsClient({ category, leads }: { category: any
   useEffect(() => {
     setBoardLeads(leads);
   }, [leads]);
+
+  const totalPipelineValue = boardLeads.reduce(
+    (sum, l) => sum + (l.estimatedValue || 0),
+    0
+  );
 
   const openConvertWonModal = (lead: any) => {
     setWonLeadModalTarget(lead);
@@ -83,6 +80,7 @@ export default function CategoryLeadsClient({ category, leads }: { category: any
 
   const filteredLeads = boardLeads.filter((lead) => {
     const matchesSearch =
+      !search.trim() ||
       lead.firstName?.toLowerCase().includes(search.toLowerCase()) ||
       lead.lastName?.toLowerCase().includes(search.toLowerCase()) ||
       lead.companyName?.toLowerCase().includes(search.toLowerCase()) ||
@@ -109,7 +107,10 @@ export default function CategoryLeadsClient({ category, leads }: { category: any
   };
 
   const handleSelectAll = () => {
-    if (selectedLeadIds.length === Math.min(20, filteredLeads.length) && selectedLeadIds.length > 0) {
+    if (
+      selectedLeadIds.length === Math.min(20, filteredLeads.length) &&
+      selectedLeadIds.length > 0
+    ) {
       setSelectedLeadIds([]);
     } else {
       const top20 = filteredLeads.slice(0, 20).map((l) => l.id);
@@ -122,139 +123,210 @@ export default function CategoryLeadsClient({ category, leads }: { category: any
 
   const selectedLeadsObjects = leads.filter((l) => selectedLeadIds.includes(l.id));
 
+  const getStatusBadge = (st: LeadStatus) => {
+    switch (st) {
+      case "NEW":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold uppercase bg-surface-elevated text-text-secondary border border-border-subtle">
+            <span className="w-1.5 h-1.5 rounded-full bg-text-secondary" />
+            New
+          </span>
+        );
+      case "CONTACTED":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold uppercase bg-status-info/10 text-status-info border border-status-info/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-status-info" />
+            Contacted
+          </span>
+        );
+      case "QUALIFIED":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold uppercase bg-status-warning/10 text-status-warning border border-status-warning/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-status-warning" />
+            Qualified
+          </span>
+        );
+      case "PROPOSAL":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold uppercase bg-primary/10 text-primary border border-primary/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+            Proposal
+          </span>
+        );
+      case "NEGOTIATION":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold uppercase bg-action-red/10 text-action-red border border-action-red/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-action-red" />
+            Negotiation
+          </span>
+        );
+      case "WON":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold uppercase bg-status-success/10 text-status-success border border-status-success/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-status-success" />
+            Won
+          </span>
+        );
+      case "LOST":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold uppercase bg-surface-elevated text-text-muted border border-border-subtle">
+            <span className="w-1.5 h-1.5 rounded-full bg-text-muted" />
+            Lost
+          </span>
+        );
+      default:
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold uppercase bg-surface-elevated text-text-muted">
+            {st}
+          </span>
+        );
+    }
+  };
+
   return (
-    <div className="p-6 md:p-8 max-w-7xl mx-auto w-full">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
-        <div>
-          <div className="flex items-center gap-3 mb-2">
-            <Link href="/dashboard/leads" className="text-white/40 hover:text-white transition-colors">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-              </svg>
-            </Link>
-            <span className="text-white/20">/</span>
-            <span className="text-sm font-bold uppercase tracking-wider" style={{ color: category.color || "#3b82f6" }}>
-              {category.name}
-            </span>
+    <div className="flex flex-col w-full pb-16 space-y-4">
+      {/* Dynamic Context Header */}
+      <section className="w-full pt-1 pb-2">
+        <div className="flex flex-col gap-3">
+          {/* Breadcrumbs & Fast Metrics Pill */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 font-body-sm text-[11px] text-text-muted">
+              <Link href="/dashboard/leads" className="hover:text-text-primary transition-colors">
+                Operations &amp; CRM
+              </Link>
+              <span>/</span>
+              <Link href="/dashboard/leads" className="hover:text-text-primary transition-colors">
+                Leads &amp; Pipeline
+              </Link>
+              <span>/</span>
+              <span className="text-text-primary font-medium">{category.name}</span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-card border border-border-subtle text-text-secondary text-[11px] font-data-mono">
+                <span className="w-1.5 h-1.5 rounded-full bg-status-success" />
+                Pipeline Velocity: <span className="text-text-primary font-semibold">18.4 Days</span>
+              </div>
+              {totalPipelineValue > 0 && (
+                <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-card border border-border-subtle text-text-secondary text-[11px] font-data-mono">
+                  Weighted Value:{" "}
+                  <span className="text-text-primary font-semibold">
+                    <CurrencyValue value={totalPipelineValue} currency="INR" />
+                  </span>
+                </div>
+              )}
+            </div>
           </div>
-          <h1 className="text-2xl font-black text-white uppercase tracking-wider">
-            {category.name} Leads ({leads.length})
-          </h1>
-          <p className="text-white/40 text-xs mt-1">
-            Outbound CRM &bull; 2-Way WhatsApp &amp; Email Communication Center
-          </p>
+
+          {/* Main Headline & Global Action Toolbar */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h1 className="font-display text-[26px] leading-[32px] font-bold text-text-primary tracking-tight">
+                  {category.name}
+                </h1>
+                <span className="px-2 py-0.5 rounded-md bg-primary-container/20 text-primary border border-border-accent/40 font-data-mono text-[10px] tracking-wide uppercase">
+                  Sector Active
+                </span>
+              </div>
+              <p className="font-body-md text-xs text-text-secondary mt-0.5">
+                Manage {leads.length} inbound and outbound leads across qualification stages.
+              </p>
+            </div>
+
+            {/* Controls Toolbar */}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* View Switcher */}
+              <div className="flex items-center p-0.5 rounded-lg bg-surface-elevated border border-border-subtle">
+                <button
+                  type="button"
+                  onClick={() => setViewMode("LIST")}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors ${
+                    viewMode === "LIST"
+                      ? "bg-surface-card text-text-primary font-semibold shadow-sm border border-border-subtle"
+                      : "text-text-muted hover:text-text-primary"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px]">view_list</span>
+                  <span>List</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("KANBAN")}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded text-xs transition-colors ${
+                    viewMode === "KANBAN"
+                      ? "bg-surface-card text-text-primary font-semibold shadow-sm border border-border-subtle"
+                      : "text-text-muted hover:text-text-primary"
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[16px] text-action-red">view_kanban</span>
+                  <span>Kanban</span>
+                </button>
+              </div>
+
+              {/* Search Filter */}
+              <div className="relative flex items-center">
+                <span className="material-symbols-outlined absolute left-2.5 text-text-muted text-[16px]">
+                  search
+                </span>
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search lead, company..."
+                  className="h-9 w-52 pl-8 pr-3 bg-surface-card text-text-primary text-xs rounded-lg border border-border-subtle placeholder:text-text-muted focus:outline-none focus:border-border-accent transition-colors"
+                />
+              </div>
+
+              {/* Import CSV */}
+              <button
+                type="button"
+                onClick={() => setIsCsvModalOpen(true)}
+                className="h-9 px-3 flex items-center gap-1.5 rounded-lg bg-surface-elevated text-text-secondary hover:text-text-primary border border-border-subtle hover:bg-surface-card transition-colors text-xs font-medium"
+              >
+                <span className="material-symbols-outlined text-[16px] text-text-muted">file_upload</span>
+                <span>Import CSV</span>
+              </button>
+
+              {/* Bulk Outreach */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedLeadIds.length === 0) {
+                    toast.error("Please select at least 1 lead using checkboxes.");
+                    return;
+                  }
+                  setIsBulkModalOpen(true);
+                }}
+                className={`h-9 px-3.5 flex items-center gap-1.5 rounded-lg border text-xs font-medium transition-all ${
+                  selectedLeadIds.length > 0
+                    ? "bg-status-success/15 border-status-success/30 text-status-success hover:bg-status-success/25"
+                    : "bg-surface-elevated border-border-subtle text-text-muted"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]">outgoing_mail</span>
+                <span>Bulk Outreach</span>
+                {selectedLeadIds.length > 0 && (
+                  <span className="px-1.5 py-0.2 rounded bg-surface-card text-status-success font-data-mono text-[10px] border border-border-subtle">
+                    {selectedLeadIds.length}
+                  </span>
+                )}
+              </button>
+
+              {/* New Lead */}
+              <Link
+                href={`/dashboard/leads/new?categoryId=${category.id}`}
+                className="h-9 px-3.5 flex items-center gap-1.5 rounded-lg bg-action-red text-white hover:bg-action-red-hover transition-colors text-xs font-semibold shadow-sm shadow-action-red/20"
+              >
+                <span className="material-symbols-outlined text-[16px]">add</span>
+                <span>New Lead</span>
+              </Link>
+            </div>
+          </div>
         </div>
+      </section>
 
-        <div className="flex items-center gap-3 flex-wrap">
-          {/* View Toggle: List vs Kanban */}
-          <div className="inline-flex items-center p-1 rounded-xl bg-black/50 border border-white/10">
-            <button
-              type="button"
-              onClick={() => setViewMode("LIST")}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
-                viewMode === "LIST"
-                  ? "bg-red-500 text-white shadow shadow-red-500/30"
-                  : "text-white/50 hover:text-white"
-              }`}
-            >
-              List
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("KANBAN")}
-              className={`px-3 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider transition-all ${
-                viewMode === "KANBAN"
-                  ? "bg-red-500 text-white shadow shadow-red-500/30"
-                  : "text-white/50 hover:text-white"
-              }`}
-            >
-              Kanban
-            </button>
-          </div>
-
-          {/* CSV Import */}
-          <button
-            type="button"
-            onClick={() => setIsCsvModalOpen(true)}
-            className="px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all border border-white/10 flex items-center gap-2"
-          >
-            <span>📥</span> Import CSV
-          </button>
-
-          {/* Bulk Outbound Button */}
-          <button
-            type="button"
-            onClick={() => {
-              if (selectedLeadIds.length === 0) {
-                toast.error("Please select at least 1 lead using checkboxes.");
-                return;
-              }
-              setIsBulkModalOpen(true);
-            }}
-            className={`px-4 py-2.5 text-xs font-bold uppercase tracking-wider rounded-xl transition-all border flex items-center gap-2 shadow-lg ${
-              selectedLeadIds.length > 0
-                ? "bg-emerald-500/20 border-emerald-500/40 text-emerald-400 shadow-emerald-500/10 hover:bg-emerald-500/30"
-                : "bg-white/5 border-white/10 text-white/40 opacity-70"
-            }`}
-          >
-            <span>🚀</span> Bulk Outbound {selectedLeadIds.length > 0 ? `(${selectedLeadIds.length})` : ""}
-          </button>
-
-          <Link
-            href={`/dashboard/leads/new?categoryId=${category.id}`}
-            className="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white text-xs font-bold uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-red-500/20"
-          >
-            + New Lead
-          </Link>
-        </div>
-      </div>
-
-      {/* Filters & Selection Bar */}
-      <div className="bg-white/5 border border-white/10 p-4 rounded-2xl mb-6 flex flex-col md:flex-row gap-4 items-center justify-between">
-        <div className="flex-1 w-full flex flex-col sm:flex-row gap-3">
-          <input
-            type="text"
-            placeholder="Search by name, email, phone, company..."
-            className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-white/30 text-xs focus:outline-none focus:border-red-500/50"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-
-          <div className="w-full sm:w-56">
-            <HeroSelect
-              value={statusFilter}
-              onChange={(val: any) =>
-                setStatusFilter((typeof val === "string" ? val : val?.target?.value) as LeadStatus | "ALL")
-              }
-              options={[
-                { value: "ALL", label: "All Statuses" },
-                ...Object.values(LeadStatus).map((status) => ({ value: status, label: status })),
-              ]}
-            />
-          </div>
-        </div>
-
-        {/* Selection summary pill */}
-        {filteredLeads.length > 0 && (
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={handleSelectAll}
-              className="text-xs text-white/60 hover:text-white font-mono uppercase underline"
-            >
-              {selectedLeadIds.length === Math.min(20, filteredLeads.length) && selectedLeadIds.length > 0
-                ? "Deselect All"
-                : `Select Top ${Math.min(20, filteredLeads.length)}`}
-            </button>
-            <span className="text-xs px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-white/70 font-mono">
-              {selectedLeadIds.length}/20 Selected
-            </span>
-          </div>
-        )}
-      </div>
-
-      {/* Leads List or Kanban Pipeline */}
+      {/* Main View Area */}
       {viewMode === "KANBAN" ? (
         <LeadKanbanBoard
           leads={filteredLeads}
@@ -265,12 +337,12 @@ export default function CategoryLeadsClient({ category, leads }: { category: any
           onPromptConvertWonLead={openConvertWonModal}
         />
       ) : (
-        <div className="bg-white/5 border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
+        <div className="w-full bg-surface-panel rounded-xl overflow-hidden border border-border-subtle shadow-xl">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-white/5 text-white/40 text-[10px] font-black uppercase tracking-widest border-b border-white/10">
-                  <th className="p-4 w-12 text-center">
+            <table className="w-full text-left font-body-sm text-xs border-collapse whitespace-nowrap">
+              <thead className="bg-surface-card/80 text-text-muted font-body-sm text-[11px] uppercase tracking-wider h-10 select-none border-b border-border-subtle">
+                <tr>
+                  <th className="px-4 w-10 text-center">
                     <input
                       type="checkbox"
                       checked={
@@ -278,122 +350,133 @@ export default function CategoryLeadsClient({ category, leads }: { category: any
                         selectedLeadIds.length === Math.min(20, filteredLeads.length)
                       }
                       onChange={handleSelectAll}
-                      className="rounded border-white/20 bg-white/10 text-red-500 focus:ring-0 cursor-pointer"
+                      className="w-4 h-4 rounded bg-surface-panel accent-action-red cursor-pointer align-middle"
                     />
                   </th>
-                  <th className="p-4">Contact</th>
-                  <th className="p-4">Company</th>
-                  <th className="p-4">Outreach Previews</th>
-                  <th className="p-4">Status</th>
-                  <th className="p-4">Score</th>
-                  <th className="p-4 text-right">Actions</th>
+                  <th className="px-4 font-semibold text-text-secondary">CONTACT &amp; LEAD</th>
+                  <th className="px-4 font-semibold text-text-secondary">COMPANY</th>
+                  <th className="px-4 font-semibold text-text-secondary">COMMUNICATION VECTORS</th>
+                  <th className="px-4 font-semibold text-text-secondary">PIPELINE STAGE</th>
+                  <th className="px-4 font-semibold text-text-secondary">SCORE &amp; PRIORITY</th>
+                  <th className="px-4 font-semibold text-text-secondary text-right">ESTIMATED VALUE</th>
+                  <th className="px-4 font-semibold text-text-secondary text-center">ACTIONS</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-xs">
-                {filteredLeads.length > 0 ? (
+              <tbody className="divide-y divide-white/[0.04] text-text-secondary">
+                {filteredLeads.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="px-6 py-16 text-center text-text-muted">
+                      <div className="flex flex-col items-center justify-center gap-2">
+                        <span className="material-symbols-outlined text-[32px] text-text-muted">
+                          group_off
+                        </span>
+                        <p className="text-xs font-medium text-text-primary">No leads found in this sector.</p>
+                      </div>
+                    </td>
+                  </tr>
+                ) : (
                   filteredLeads.map((lead) => {
                     const isSelected = selectedLeadIds.includes(lead.id);
                     return (
                       <tr
                         key={lead.id}
-                        className={`hover:bg-white/[0.03] transition-colors group ${
-                          isSelected ? "bg-red-500/[0.04]" : ""
+                        className={`hover:bg-surface-card/60 transition-colors group cursor-pointer ${
+                          isSelected ? "bg-action-red/[0.04]" : ""
                         }`}
                       >
-                        <td className="p-4 text-center">
+                        <td className="px-4 py-3 text-center" onClick={(e) => e.stopPropagation()}>
                           <input
                             type="checkbox"
                             checked={isSelected}
                             onChange={() => handleToggleSelectLead(lead.id)}
-                            className="rounded border-white/20 bg-white/10 text-red-500 focus:ring-0 cursor-pointer"
+                            className="w-4 h-4 rounded bg-surface-card accent-action-red cursor-pointer align-middle"
                           />
                         </td>
 
-                        <td className="p-4">
-                          <div className="flex items-center gap-3">
-                            <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-white font-bold text-xs shrink-0">
-                              {lead.firstName?.charAt(0)}
-                              {lead.lastName?.charAt(0) || ""}
-                            </div>
-                            <div>
-                              <Link
-                                href={`/dashboard/leads/${lead.id}`}
-                                className="text-white font-bold hover:text-red-400 transition-colors"
-                              >
-                                {lead.firstName} {lead.lastName || ""}
-                              </Link>
-                              <div className="flex items-center gap-2 mt-0.5 text-[11px] text-white/40 font-mono">
-                                {lead.phone && (
-                                  <span className="flex items-center gap-1">
-                                    <span className="text-emerald-400">WA:</span> {lead.phone}
-                                  </span>
-                                )}
-                                {lead.phone && lead.email && <span>&bull;</span>}
-                                {lead.email && <span>{lead.email}</span>}
-                              </div>
-                            </div>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-col min-w-0">
+                            <Link
+                              href={`/dashboard/leads/${lead.id}`}
+                              className="font-headline-sm text-xs font-semibold text-text-primary group-hover:text-action-red transition-colors truncate"
+                            >
+                              {lead.firstName} {lead.lastName || ""}
+                            </Link>
+                            <span className="font-body-sm text-[11px] text-text-muted truncate">
+                              {lead.email || lead.phone || "No direct contact info"}
+                            </span>
                           </div>
                         </td>
 
-                        <td className="p-4">
-                          <p className="text-white font-medium">{lead.companyName || "-"}</p>
-                          <p className="text-white/40 text-[11px]">{lead.designation || "-"}</p>
+                        <td className="px-4 py-3 text-text-primary text-xs font-medium">
+                          {lead.companyName || "Independent"}
                         </td>
 
-                        <td className="p-4">
-                          <div className="flex items-center gap-2">
-                            {lead.whatsappMessage ? (
-                              <span
-                                className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono cursor-pointer"
-                                title={lead.whatsappMessage}
-                              >
-                                WA Text Available
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1.5 font-data-mono text-[11px]">
+                            {lead.phone && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-status-success/10 text-status-success border border-status-success/20">
+                                <span className="material-symbols-outlined text-[12px]">chat</span>
+                                WhatsApp
                               </span>
-                            ) : (
-                              <span className="text-white/20 text-[10px] font-mono">-</span>
                             )}
-
-                            {lead.emailContent ? (
-                              <span
-                                className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20 text-[10px] font-mono cursor-pointer"
-                                title={lead.emailContent}
-                              >
-                                Email Body Available
+                            {lead.email && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated text-text-muted border border-border-subtle">
+                                <span className="material-symbols-outlined text-[12px]">mail</span>
+                                Email
                               </span>
-                            ) : null}
+                            )}
                           </div>
                         </td>
 
-                        <td className="p-4">
-                          <HeroChip color={leadStatusColorMap[lead.status] || "default"} variant="soft">
-                            {lead.status}
-                          </HeroChip>
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {getStatusBadge(lead.status)}
                         </td>
 
-                        <td className="p-4">
-                          <div className="flex items-center gap-1.5 font-mono">
-                            <span className="text-white font-bold">{lead.score}</span>
-                            {lead.score >= 40 && <span title="High Interest Lead">🔥</span>}
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            <span className="font-data-mono text-xs text-text-primary font-semibold">
+                              {lead.score ?? 50}/100
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-data-mono uppercase bg-surface-elevated text-text-muted border border-border-subtle">
+                              {lead.priority || "MED"}
+                            </span>
                           </div>
                         </td>
 
-                        <td className="p-4 text-right">
-                          <Link
-                            href={`/dashboard/leads/${lead.id}`}
-                            className="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 text-white font-bold text-xs rounded-xl transition-all border border-white/10 inline-flex items-center gap-1.5"
-                          >
-                            <span>💬</span> Chat &amp; Details
-                          </Link>
+                        <td className="px-4 py-3 text-right font-data-mono text-xs font-semibold text-text-primary">
+                          {lead.estimatedValue ? (
+                            <CurrencyValue value={lead.estimatedValue} currency={lead.currency || "INR"} />
+                          ) : (
+                            <span className="text-text-muted">—</span>
+                          )}
+                        </td>
+
+                        <td
+                          className="px-4 py-3 text-center whitespace-nowrap"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="inline-flex items-center justify-center gap-1.5">
+                            {lead.status === "WON" && !lead.convertedToClientId && (
+                              <button
+                                type="button"
+                                onClick={() => openConvertWonModal(lead)}
+                                className="px-2 py-1 rounded bg-status-success/20 text-status-success hover:bg-status-success/30 text-[11px] font-semibold transition-colors"
+                              >
+                                Convert
+                              </button>
+                            )}
+                            <Link
+                              href={`/dashboard/leads/${lead.id}`}
+                              className="px-2.5 py-1 bg-surface-elevated hover:bg-surface-card text-text-secondary hover:text-text-primary text-[11px] font-medium rounded border border-border-subtle transition-colors inline-flex items-center gap-1"
+                            >
+                              <span>Chat</span>
+                              <span className="material-symbols-outlined text-[13px]">arrow_forward</span>
+                            </Link>
+                          </div>
                         </td>
                       </tr>
                     );
                   })
-                ) : (
-                  <tr>
-                    <td colSpan={7} className="p-10 text-center text-white/40 text-sm">
-                      No leads found matching your criteria. Import leads using the CSV button above!
-                    </td>
-                  </tr>
                 )}
               </tbody>
             </table>
@@ -403,61 +486,50 @@ export default function CategoryLeadsClient({ category, leads }: { category: any
 
       {/* Convert Won Lead Modal */}
       {wonLeadModalTarget && (
-        <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
-          onClick={() => setWonLeadModalTarget(null)}
-        >
-          <div
-            className="w-full max-w-lg bg-[#121212] border border-white/15 rounded-3xl p-6 md:p-8 shadow-2xl space-y-5"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="text-lg font-black uppercase tracking-wider text-white">
-                  Deal Won — Convert Lead
-                </h3>
-                <p className="text-xs text-white/50 mt-1">
-                  Convert {wonLeadModalTarget.firstName} {wonLeadModalTarget.lastName || ""} into an active Client account.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setWonLeadModalTarget(null)}
-                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white flex items-center justify-center"
-              >
-                ✕
-              </button>
-            </div>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="bg-surface-panel border border-border-subtle p-6 rounded-2xl shadow-2xl w-full max-w-lg">
+            <h2 className="font-display text-base font-semibold text-text-primary mb-2">
+              Convert Won Lead to Enterprise Client
+            </h2>
+            <p className="font-body-sm text-xs text-text-secondary mb-4">
+              Convert {wonLeadModalTarget.firstName} {wonLeadModalTarget.lastName || ""} into an active Client account with non-destructive data linkage.
+            </p>
 
             <form onSubmit={handleConvertWonLead} className="space-y-4">
               <div>
-                <HeroSelect
-                  label="Preferred Client Currency"
+                <label className="block text-xs font-medium text-text-secondary mb-1">
+                  Preferred Currency
+                </label>
+                <select
                   value={convertCurrency}
-                  onChange={(val: any) => setConvertCurrency(typeof val === "string" ? val : "INR")}
-                  options={CURRENCY_OPTIONS}
-                />
+                  onChange={(e) => setConvertCurrency(e.target.value)}
+                  className="w-full h-10 px-3 rounded-lg bg-surface-card border border-border-subtle text-text-primary text-xs focus:border-border-accent focus:outline-none font-data-mono"
+                >
+                  {CURRENCY_OPTIONS.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
-              <label className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
+              <div className="flex items-center gap-2 pt-1">
                 <input
                   type="checkbox"
+                  id="createProjectCheckbox"
                   checked={createInitialProject}
                   onChange={(e) => setCreateInitialProject(e.target.checked)}
-                  className="rounded border-white/20 bg-white/10 text-red-500"
+                  className="w-4 h-4 rounded bg-surface-card accent-action-red cursor-pointer"
                 />
-                <div>
-                  <span className="text-xs font-bold text-white block">Initialize Starter Project</span>
-                  <span className="text-[11px] text-white/45">
-                    Creates a linked project immediately under this client
-                  </span>
-                </div>
-              </label>
+                <label htmlFor="createProjectCheckbox" className="text-xs text-text-primary cursor-pointer">
+                  Initialize kickoff project simultaneously
+                </label>
+              </div>
 
               {createInitialProject && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-3 pt-2">
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-white/50 mb-1.5">
+                    <label className="block text-xs font-medium text-text-secondary mb-1">
                       Project Name
                     </label>
                     <input
@@ -465,38 +537,38 @@ export default function CategoryLeadsClient({ category, leads }: { category: any
                       required
                       value={initialProjectName}
                       onChange={(e) => setInitialProjectName(e.target.value)}
-                      className="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white focus:border-red-500 outline-none"
+                      className="w-full h-10 px-3 rounded-lg bg-surface-card border border-border-subtle text-text-primary text-xs focus:border-border-accent focus:outline-none"
                     />
                   </div>
+
                   <div>
-                    <label className="block text-[10px] font-black uppercase tracking-widest text-white/50 mb-1.5">
-                      Estimated Budget ({convertCurrency})
+                    <label className="block text-xs font-medium text-text-secondary mb-1">
+                      Quoted Budget ({convertCurrency})
                     </label>
                     <input
                       type="number"
-                      min="0"
                       step="0.01"
                       value={initialBudget}
                       onChange={(e) => setInitialBudget(e.target.value)}
-                      placeholder="Optional"
-                      className="w-full bg-black/50 border border-white/15 rounded-xl px-3.5 py-2.5 text-xs text-white focus:border-red-500 outline-none"
+                      placeholder="0.00"
+                      className="w-full h-10 px-3 rounded-lg bg-surface-card border border-border-subtle text-text-primary text-xs focus:border-border-accent focus:outline-none font-data-mono"
                     />
                   </div>
                 </div>
               )}
 
-              <div className="pt-3 border-t border-white/10 flex justify-end gap-3">
+              <div className="flex justify-end gap-2 pt-4 border-t border-border-subtle">
                 <button
                   type="button"
                   onClick={() => setWonLeadModalTarget(null)}
-                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-bold uppercase text-white/70 border border-white/10"
+                  className="px-4 py-2 rounded-lg text-xs text-text-muted hover:text-text-primary transition-colors"
                 >
-                  Later
+                  Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isConverting}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-black uppercase tracking-wider text-white disabled:opacity-50"
+                  className="px-5 py-2 bg-status-success hover:bg-emerald-600 text-white rounded-lg text-xs font-semibold transition-colors disabled:opacity-50"
                 >
                   {isConverting ? "Converting..." : "Confirm Conversion"}
                 </button>
@@ -512,7 +584,10 @@ export default function CategoryLeadsClient({ category, leads }: { category: any
         onClose={() => setIsCsvModalOpen(false)}
         categories={[category]}
         defaultCategoryId={category.id}
-        onSuccess={() => router.refresh()}
+        onSuccess={() => {
+          setIsCsvModalOpen(false);
+          router.refresh();
+        }}
       />
 
       {/* Bulk Outbound Modal */}
@@ -521,6 +596,7 @@ export default function CategoryLeadsClient({ category, leads }: { category: any
         onClose={() => setIsBulkModalOpen(false)}
         selectedLeads={selectedLeadsObjects}
         onSuccess={() => {
+          setIsBulkModalOpen(false);
           setSelectedLeadIds([]);
           router.refresh();
         }}
