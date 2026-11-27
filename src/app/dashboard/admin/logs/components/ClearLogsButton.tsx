@@ -41,9 +41,9 @@ export default function ClearLogsButton({ logType = "AUDIT" }: ExportLogsButtonP
     <button
       onClick={handleExport}
       disabled={exporting}
-      className="px-5 py-2.5 bg-white/5 hover:bg-white/10 text-white/80 hover:text-white border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] transition-all disabled:opacity-50"
+      className="h-9 px-3.5 rounded-lg bg-surface-card hover:bg-surface-elevated border border-border-subtle text-text-secondary hover:text-white text-xs font-semibold transition-all flex items-center gap-2 shadow-sm disabled:opacity-50"
     >
-      {exporting ? "Exporting..." : `Export ${logType === "SECURITY" ? "Security" : "Audit"} CSV`}
+      <span>{exporting ? "Exporting..." : `Export ${logType === "SECURITY" ? "Security" : "Audit"} CSV`}</span>
     </button>
   );
 }
