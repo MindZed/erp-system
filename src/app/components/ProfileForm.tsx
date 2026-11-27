@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useActionState, useState, useEffect } from "react";
+import { useActionState, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { UserRole } from "@prisma/client";
@@ -43,12 +43,18 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
   const [showCurrentPass, setShowCurrentPass] = useState(false);
   const [showNewPass, setShowNewPass] = useState(false);
 
+  const passFormRef = useRef<HTMLFormElement>(null);
+  const lastHandledPassMsg = useRef<string | null>(null);
+  const lastHandledProfileMsg = useRef<string | null>(null);
+
   useEffect(() => {
-    if (passState.message) {
+    if (passState.message && passState.message !== lastHandledPassMsg.current) {
+      lastHandledPassMsg.current = passState.message;
       if (passState.isSuccess) {
         toast.success(passState.message);
+        passFormRef.current?.reset();
         updateSession({ mustChangePassword: false }).catch(() => {});
-        router.refresh();
+        router.replace("/dashboard/profile");
       } else {
         toast.error(passState.message);
       }
@@ -56,7 +62,8 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
   }, [passState, router, updateSession]);
 
   useEffect(() => {
-    if (profileState.message) {
+    if (profileState.message && profileState.message !== lastHandledProfileMsg.current) {
+      lastHandledProfileMsg.current = profileState.message;
       if (profileState.isSuccess) {
         toast.success(profileState.message);
         router.refresh();
@@ -83,7 +90,13 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
           </p>
         </div>
 
-        <form action={profileAction} className="space-y-4">
+        <form
+          action={profileAction}
+          onSubmit={() => {
+            lastHandledProfileMsg.current = null;
+          }}
+          className="space-y-4"
+        >
           <input type="hidden" name="userId" value={user.id} />
 
           <div>
@@ -184,7 +197,14 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
           )}
         </div>
 
-        <form action={passAction} className="space-y-4">
+        <form
+          ref={passFormRef}
+          action={passAction}
+          onSubmit={() => {
+            lastHandledPassMsg.current = null;
+          }}
+          className="space-y-4"
+        >
           <div>
             <label className={labelClasses}>Current Password</label>
             <div className="relative">
