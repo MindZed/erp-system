@@ -12,12 +12,14 @@ function DashboardShellContent({
   children,
   userRole,
   userName,
+  userEmail,
   userId,
   mustChangePassword,
 }: {
   children: React.ReactNode;
   userRole: UserRole;
   userName: string;
+  userEmail?: string;
   userId: string;
   mustChangePassword: boolean;
 }) {
@@ -35,7 +37,7 @@ function DashboardShellContent({
         }`}
       >
         {/* 56px Sticky Top Utility Header */}
-        <Header userName={userName} userRole={userRole} userId={userId} />
+        <Header userName={userName} userEmail={userEmail} userRole={userRole} userId={userId} />
 
         {/* Content View Container */}
         <main className="flex-1 pt-14 bg-[#060010] min-h-screen">
@@ -52,6 +54,7 @@ export default function DashboardShell(props: {
   children: React.ReactNode;
   userRole: UserRole;
   userName: string;
+  userEmail?: string;
   userId: string;
   mustChangePassword: boolean;
 }) {

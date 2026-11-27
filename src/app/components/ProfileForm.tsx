@@ -57,7 +57,10 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
         // If this was the mandatory first-time password rotation, terminate session and re-login
         if (user.mustChangePassword || (passState as any).wasFirstLogin) {
           setTimeout(async () => {
-            await signOut({ callbackUrl: "/login?passwordChanged=1" });
+            if (typeof window !== "undefined") {
+              sessionStorage.setItem("mindzed_pwd_changed", "1");
+            }
+            await signOut({ callbackUrl: "/login" });
           }, 1400);
         } else {
           updateSession({ mustChangePassword: false }).catch(() => {});

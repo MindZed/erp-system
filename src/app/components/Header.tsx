@@ -17,9 +17,10 @@ interface HeaderProps {
   userId: string;
   userName: string;
   userRole: UserRole;
+  userEmail?: string;
 }
 
-export default function Header({ userId, userName, userRole }: HeaderProps) {
+export default function Header({ userId, userName, userRole, userEmail }: HeaderProps) {
   const { isCollapsed, toggleCollapse } = useSidebar();
   const pathname = usePathname();
   const router = useRouter();
@@ -302,8 +303,11 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
                     {userRole}
                   </span>
                 </div>
-                <span className="text-[10px] text-text-muted truncate leading-tight mt-0.5">
-                  {userRole.toLowerCase()}@mindzed.tech
+                <span
+                  className="text-[10px] text-text-muted truncate leading-tight mt-0.5 max-w-[140px]"
+                  title={userEmail || undefined}
+                >
+                  {userEmail || `${userRole.toLowerCase()}@mindzed.tech`}
                 </span>
               </div>
               <span className="material-symbols-outlined text-text-muted text-[16px]">

@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useSession, signIn, signOut } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -12,7 +12,28 @@ function LoginPageContent() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const passwordChanged = searchParams.get("passwordChanged") === "1";
+  const [passwordChanged, setPasswordChanged] = useState(false);
+
+  useEffect(() => {
+    // Check if password was just changed (via sessionStorage or query param)
+    const hasSessionFlag =
+      typeof window !== "undefined" &&
+      sessionStorage.getItem("mindzed_pwd_changed") === "1";
+    const hasQueryParam = searchParams.get("passwordChanged") === "1";
+
+    if (hasSessionFlag || hasQueryParam) {
+      setPasswordChanged(true);
+      if (typeof window !== "undefined") {
+        sessionStorage.removeItem("mindzed_pwd_changed");
+        // Hide passwordChanged parameter from browser URL bar immediately
+        if (window.location.search.includes("passwordChanged")) {
+          const cleanUrl = window.location.pathname;
+          window.history.replaceState({}, document.title, cleanUrl);
+        }
+      }
+    }
+  }, [searchParams]);
+
   const [error, setError] = useState<string | null>(() =>
     searchParams.get("error") === "deactivated"
       ? "Your account has been deactivated. Please contact your administrator."

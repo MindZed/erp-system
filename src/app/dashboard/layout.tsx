@@ -40,6 +40,7 @@ export default async function DashboardLayout({
   }
 
   const userName = dbUser?.name || session.user.name || session.user.email || "";
+  const userEmail = dbUser?.email || session.user.email || "";
   const userRole = (dbUser?.role || (session.user as any).role || UserRole.ADMIN) as UserRole;
   const mustChangePassword = dbUser?.mustChangePassword ?? false;
 
@@ -47,6 +48,7 @@ export default async function DashboardLayout({
   return (
     <DashboardShell
       userName={userName}
+      userEmail={userEmail}
       userRole={userRole}
       userId={session.user.id}
       mustChangePassword={mustChangePassword}
