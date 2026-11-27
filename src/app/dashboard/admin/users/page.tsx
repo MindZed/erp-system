@@ -1,10 +1,6 @@
 // src/app/dashboard/admin/users/page.tsx
 
 import prisma from "@/lib/prisma";
-import Link from "next/link";
-import ClientNotificationBar from "@/app/components/ClientNotificationBar";
-import MindzedTableControls from "@/app/components/MindzedTableControls";
-import { BasilAdd } from "@/app/components/Svgs/svgs";
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
 import UserTableClient from "./components/UserTableClient";
@@ -23,22 +19,20 @@ interface UsersListPageProps {
 export default async function UsersListPage({ searchParams }: UsersListPageProps) {
   const session = await auth();
   const currentUserId = session?.user?.id;
-  const { status, name, message, action, search, role } = await searchParams;
+  const { search, role } = await searchParams;
 
-  // 1. Fetch filtered users from database based on URL params
+  // 1. Fetch filtered users from database
   const users = await prisma.user.findMany({
     where: {
       AND: [
-        // Role Filter (matching the string from URL to the Enum)
         role ? { role: role as UserRole } : {},
-        // Search Filter (checking Name or Email)
         search
           ? {
-            OR: [
-              { name: { contains: search, mode: 'insensitive' } },
-              { email: { contains: search, mode: 'insensitive' } },
-            ],
-          }
+              OR: [
+                { name: { contains: search, mode: "insensitive" } },
+                { email: { contains: search, mode: "insensitive" } },
+              ],
+            }
           : {},
       ],
     },
@@ -50,6 +44,8 @@ export default async function UsersListPage({ searchParams }: UsersListPageProps
       role: true,
       isActive: true,
       mustChangePassword: true,
+      department: true,
+      designation: true,
       createdAt: true,
     },
   });
@@ -66,54 +62,135 @@ export default async function UsersListPage({ searchParams }: UsersListPageProps
     return roleA !== roleB ? roleA - roleB : a.createdAt.getTime() - b.createdAt.getTime();
   });
 
+  // Calculate high-craft KPI metrics
+  const totalPersonnel = users.length;
+  const activePersonnel = users.filter((u) => u.isActive !== false).length;
+  const offboardedStaff = users.filter((u) => u.isActive === false).length;
+  const pendingFirstLogin = users.filter((u) => u.mustChangePassword).length;
+  const activePercentage = totalPersonnel > 0 ? ((activePersonnel / totalPersonnel) * 100).toFixed(1) : "100.0";
+
   return (
-    <div className="p-4 md:p-8 min-h-screen text-white bg-[#0a0a0a] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#1a1a1a] via-[#0a0a0a] to-black selection:bg-red-500/30">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-6">
+    <div className="w-full px-6 py-6 bg-[#060010] min-h-[calc(100vh-56px)] space-y-6 max-w-[1600px] mx-auto">
+      {/* PAGE HEADER */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <h1 className="inline-flex gap-3 text-5xl md:text-6xl font-black uppercase tracking-tighter items-center">
-            User <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">Action</span>
-            <span className="text-2xl text-white/30 ml-2 font-bold tracking-widest">({users.length})</span>
+          <div className="flex items-center gap-2 mb-1.5">
+            <span className="px-2 py-0.5 rounded bg-surface-card border border-border-subtle font-mono text-[10px] text-text-muted tracking-wider uppercase">
+              ID: MZ-ADMIN-MOD-04
+            </span>
+            <span className="w-1.5 h-1.5 rounded-full bg-status-success"></span>
+            <span className="font-mono text-[11px] text-status-success">AUTH_POLICY_V4 ACTIVE</span>
+          </div>
+          {/* Clash Display Title + Crimson Accent Line */}
+          <h1 className="font-display text-[32px] font-bold text-white tracking-tight leading-tight">
+            Staff Directory
           </h1>
-          <p className="text-white/40 text-[10px] md:text-xs font-black uppercase tracking-[0.3em] mt-2">
-            System Access & Hierarchy Control
+          <div className="w-10 h-[3px] bg-action-red rounded-full mt-2"></div>
+          <p className="text-[14px] text-text-secondary mt-2 max-w-2xl">
+            Manage internal enterprise staff credentials, role authorizations, and departmental assignments across operating clusters.
           </p>
         </div>
-        <Link
-          href="/dashboard/admin/users/new"
-          className="bg-gradient-to-r from-red-600 to-rose-600 text-xs text-white py-3 px-6 rounded-xl hover:from-red-500 hover:to-rose-500 transition-all flex items-center justify-center gap-2 font-black uppercase tracking-[0.2em] shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_30px_rgba(239,68,68,0.6)] hover:-translate-y-1"
-        >
-          <BasilAdd className="h-6 w-6" /> New Member
-        </Link>
       </div>
 
-      <div className="mb-8">
-        <MindzedTableControls
-          placeholder="Search identity directory..."
-          filterKey="role"
-          showReset={true}
-          options={[
-            { label: "Admin", value: "ADMIN", colorClass: "text-red-400 bg-red-500/10 border-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.2)]" },
-            { label: "Manager", value: "MANAGER", colorClass: "text-blue-400 bg-blue-500/10 border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.2)]" },
-            { label: "Employee", value: "EMPLOYEE", colorClass: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.2)]" },
-          ]}
-        />
+      {/* UNIFIED 4-METRIC HORIZONTAL CONTAINER (#141220, 1px border, hairline dividers) */}
+      <div className="bg-surface-card border border-border-subtle rounded-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-border-subtle overflow-hidden">
+        {/* Metric 1: Total Personnel */}
+        <div className="p-5 flex flex-col justify-between hover:bg-surface-elevated/40 transition-colors">
+          <div className="flex items-center justify-between text-text-muted mb-3">
+            <span className="text-[11px] uppercase tracking-wider font-semibold text-text-muted">
+              Total Personnel
+            </span>
+            <div className="w-7 h-7 rounded-lg bg-surface-panel border border-border-subtle flex items-center justify-center text-text-secondary">
+              <span className="text-sm font-bold">#</span>
+            </div>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="font-mono text-[30px] font-bold text-white tabular-nums">
+              {totalPersonnel}
+            </span>
+            <span className="text-[12px] text-text-secondary">Members</span>
+          </div>
+          <div className="mt-2 flex items-center gap-1.5 text-text-muted text-[12px]">
+            <span className="w-1.5 h-1.5 rounded-full bg-text-muted"></span>
+            <span>All provisioned accounts</span>
+          </div>
+        </div>
+
+        {/* Metric 2: Active Personnel */}
+        <div className="p-5 flex flex-col justify-between hover:bg-surface-elevated/40 transition-colors">
+          <div className="flex items-center justify-between text-text-muted mb-3">
+            <span className="text-[11px] uppercase tracking-wider font-semibold text-text-muted">
+              Active Personnel
+            </span>
+            <div className="w-7 h-7 rounded-lg bg-surface-panel border border-border-subtle flex items-center justify-center text-status-success">
+              <span className="w-2 h-2 rounded-full bg-status-success"></span>
+            </div>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="font-mono text-[30px] font-bold text-white tabular-nums">
+              {activePersonnel}
+            </span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-status-success/10 text-status-success border border-status-success/20">
+              {activePercentage}% ACTIVE
+            </span>
+          </div>
+          <div className="mt-2 flex items-center gap-1.5 text-text-muted text-[12px]">
+            <span className="w-1.5 h-1.5 rounded-full bg-status-success"></span>
+            <span>Full platform access</span>
+          </div>
+        </div>
+
+        {/* Metric 3: Offboarded Staff */}
+        <div className="p-5 flex flex-col justify-between hover:bg-surface-elevated/40 transition-colors">
+          <div className="flex items-center justify-between text-text-muted mb-3">
+            <span className="text-[11px] uppercase tracking-wider font-semibold text-text-muted">
+              Offboarded Staff
+            </span>
+            <div className="w-7 h-7 rounded-lg bg-surface-panel border border-border-subtle flex items-center justify-center text-status-warning">
+              <span className="w-2 h-2 rounded-full bg-status-warning"></span>
+            </div>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="font-mono text-[30px] font-bold text-white tabular-nums">
+              {offboardedStaff}
+            </span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-status-warning/10 text-status-warning border border-status-warning/20">
+              ARCHIVED
+            </span>
+          </div>
+          <div className="mt-2 flex items-center gap-1.5 text-text-muted text-[12px]">
+            <span className="w-1.5 h-1.5 rounded-full bg-status-warning"></span>
+            <span>Non-destructive offboard</span>
+          </div>
+        </div>
+
+        {/* Metric 4: Pending First-Login */}
+        <div className="p-5 flex flex-col justify-between hover:bg-surface-elevated/40 transition-colors">
+          <div className="flex items-center justify-between text-text-muted mb-3">
+            <span className="text-[11px] uppercase tracking-wider font-semibold text-text-muted">
+              Pending First-Login
+            </span>
+            <div className="w-7 h-7 rounded-lg bg-surface-panel border border-border-subtle flex items-center justify-center text-status-info">
+              <span className="w-2 h-2 rounded-full bg-status-info"></span>
+            </div>
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="font-mono text-[30px] font-bold text-white tabular-nums">
+              {pendingFirstLogin}
+            </span>
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-status-info/10 text-status-info border border-status-info/20">
+              AWAITING RESET
+            </span>
+          </div>
+          <div className="mt-2 flex items-center gap-1.5 text-text-muted text-[12px] truncate">
+            <span className="w-1.5 h-1.5 rounded-full bg-status-info"></span>
+            <span className="truncate">Mandatory password reset required</span>
+          </div>
+        </div>
       </div>
 
-      <ClientNotificationBar status={status} name={name} message={message} action={action} />
-
-      <div className="bg-[#131313]/80 backdrop-blur-xl shadow-2xl overflow-hidden rounded-[2rem] border border-white/5 transition-all duration-300 hover:border-white/10">
-        <table className="min-w-full divide-y divide-white/5">
-          <thead className="bg-black/40 text-white/40 uppercase tracking-[0.2em] text-[10px] font-black border-b border-white/10">
-            <tr>
-              <th className="px-6 py-5 text-left">Internal Identity</th>
-              <th className="px-6 py-5 text-left">Role</th>
-              <th className="px-6 py-5 text-left">Joined On</th>
-              <th className="px-6 py-5 text-center">Actions</th>
-            </tr>
-          </thead>
-          <UserTableClient users={sortedUsers} currentUserId={currentUserId} />
-        </table>
-      </div>
+      {/* High-Density Staff Table & Drawer Container */}
+      <UserTableClient users={sortedUsers} currentUserId={currentUserId} />
     </div>
   );
 }
