@@ -82,11 +82,15 @@ export async function fetchDashboardData() {
   }
 
   const userId = session.user.id;
-  const userRole = (session.user as any).role as UserRole;
+  const userRole = ((session.user as any).role || UserRole.EMPLOYEE) as UserRole;
+  const userName = session.user.name || "Operator";
 
-  if (userRole !== UserRole.ADMIN && userRole !== UserRole.MANAGER) {
+  // ==========================================
+  // 1. EMPLOYEE & INTERN ROLE VIEW (Personal Workstation)
+  // ==========================================
+  if (userRole === UserRole.EMPLOYEE) {
     return getCachedValue(`dashboard:emp:${userId}`, 15_000, async () => {
-      const [myTasks, myProjectsCount] = await Promise.all([
+      const [myTasks, myProjects] = await Promise.all([
         prisma.task.findMany({
           where: {
             isArchived: false,
@@ -96,50 +100,168 @@ export async function fetchDashboardData() {
             id: true,
             name: true,
             status: true,
+            startDate: true,
             endDate: true,
-            project: { select: { id: true, name: true, progress: true } },
+            projectId: true,
+            project: {
+              select: {
+                id: true,
+                name: true,
+                progress: true,
+                manager: { select: { id: true, name: true } },
+              },
+            },
           },
-          orderBy: { endDate: "asc" },
-          take: 10,
+          orderBy: [{ status: "asc" }, { endDate: "asc" }],
+          take: 20,
         }),
-        prisma.project.count({
+        prisma.project.findMany({
           where: {
             isArchived: false,
             tasks: { some: { isArchived: false, members: { some: { userId } } } },
           },
+          select: {
+            id: true,
+            name: true,
+            progress: true,
+            status: true,
+            startDate: true,
+            endDate: true,
+            manager: { select: { id: true, name: true } },
+            tasks: {
+              where: { isArchived: false },
+              select: {
+                id: true,
+                name: true,
+                status: true,
+                members: { select: { user: { select: { id: true, name: true } } } },
+              },
+            },
+          },
+          orderBy: { endDate: "asc" },
+          take: 6,
         }),
       ]);
 
       const completedCount = myTasks.filter((t) => t.status === TaskStatus.COMPLETED).length;
-      const activeCount = myTasks.length - completedCount;
+      const openCount = myTasks.length - completedCount;
+      const personalVelocity = myTasks.length > 0 ? Math.round((completedCount / myTasks.length) * 100) : 0;
+
+      // Extract task ids for comment stream
+      const taskIds = myTasks.map((t) => t.id);
+      const recentComments = taskIds.length > 0
+        ? await prisma.comment.findMany({
+            where: { taskId: { in: taskIds } },
+            select: {
+              id: true,
+              content: true,
+              createdAt: true,
+              author: { select: { id: true, name: true } },
+              task: { select: { id: true, name: true, projectId: true } },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 5,
+          })
+        : [];
+
+      // Format Employee Task Queue
+      const myTaskQueue = myTasks.map((t) => {
+        const timeInfo = t.endDate
+          ? calculateTimeStatus(t.endDate, t.status === TaskStatus.COMPLETED ? 100 : 0)
+          : { status: "No deadline", isOverdue: false };
+        return {
+          id: t.id,
+          name: t.name,
+          projectId: t.projectId,
+          projectName: t.project?.name || "Project",
+          status: t.status,
+          endDate: t.endDate,
+          dateFormatted: formatDDMMYYYY(t.endDate),
+          timeStatus: timeInfo.status,
+          isOverdue: timeInfo.isOverdue,
+          managerName: t.project?.manager?.name || "Assigned Lead",
+        };
+      });
+
+      // Featured Assigned Project
+      const featured = myProjects.length > 0 ? {
+        id: myProjects[0].id,
+        name: myProjects[0].name,
+        progress: myProjects[0].progress,
+        startDate: myProjects[0].startDate,
+        endDate: myProjects[0].endDate,
+        totalTasks: myProjects[0].tasks.length,
+        doneTasks: myProjects[0].tasks.filter((t) => t.status === TaskStatus.COMPLETED).length,
+        managerName: myProjects[0].manager?.name || "Assigned Lead",
+        timeStatus: myProjects[0].endDate
+          ? calculateTimeStatus(myProjects[0].endDate, myProjects[0].progress).status
+          : "N/A",
+        teamMembers: Array.from(
+          new Set(
+            myProjects[0].tasks
+              .flatMap((t) => t.members.map((m) => m.user?.name))
+              .filter(Boolean) as string[]
+          )
+        ),
+      } : null;
+
+      // Format assigned projects list
+      const formattedMyProjects = myProjects.map((p) => {
+        const myTasksInProject = myTasks.filter((t) => t.projectId === p.id);
+        const myClosedInProject = myTasksInProject.filter((t) => t.status === TaskStatus.COMPLETED).length;
+        return {
+          id: p.id,
+          name: p.name,
+          progress: p.progress,
+          endDate: p.endDate,
+          managerName: p.manager?.name || "Lead",
+          myTasksCount: myTasksInProject.length,
+          myClosedTasksCount: myClosedInProject,
+          timeStatus: p.endDate ? calculateTimeStatus(p.endDate, p.progress).status : "N/A",
+        };
+      });
 
       return {
+        role: "EMPLOYEE",
         isEmployeeView: true,
+        userName,
+        telemetry: {
+          assignedProjectsCount: myProjects.length,
+          openTasksCount: openCount,
+          completedTasksCount: completedCount,
+          personalVelocity,
+        },
+        featuredProject: featured,
+        myTaskQueue,
+        myProjects: formattedMyProjects,
+        recentComments: recentComments.map((c) => ({
+          id: c.id,
+          content: c.content,
+          createdAt: formatDDMMYYYY(c.createdAt),
+          authorName: c.author?.name || "Colleague",
+          taskName: c.task?.name || "Task",
+          projectId: c.task?.projectId || "",
+        })),
+        operationalMetrics: {
+          taskCompletionRate: personalVelocity,
+          collectionRate: 0,
+          activeTasksCount: openCount,
+          completedTasksCount: completedCount,
+          totalLeads: 0,
+          taskDistribution: [
+            { label: "Pending", count: myTasks.filter((t) => t.status === TaskStatus.PENDING).length },
+            { label: "In Prog", count: myTasks.filter((t) => t.status === TaskStatus.IN_PROGRESS).length },
+            { label: "On Hold", count: myTasks.filter((t) => t.status === TaskStatus.ON_HOLD).length },
+            { label: "Done", count: completedCount },
+          ],
+          leadPipeline: [],
+        },
+        // Legacy safe defaults (strict zero leakage)
         client: { active: 0, onHold: 0, total: 0 },
-        project: { active: myProjectsCount, onHold: 0, archived: 0, total: myProjectsCount },
+        project: { active: myProjects.length, onHold: 0, archived: 0, total: myProjects.length },
         talent: { totalMembers: 1, managersCount: 0, activeOperators: 1, membersList: [] },
-        projectOverviewList: myTasks.map((t) => ({
-          id: t.project.id,
-          name: `${t.project.name} — ${t.name}`,
-          progress: t.status === TaskStatus.COMPLETED ? 100 : t.status === TaskStatus.IN_PROGRESS ? 50 : 10,
-          endDate: t.endDate,
-          managerName: "Assigned Task",
-          timeStatus: t.endDate
-            ? calculateTimeStatus(t.endDate, t.status === TaskStatus.COMPLETED ? 100 : 0).status
-            : "N/A",
-          taskBreakdown: [],
-        })),
-        milestones: myTasks.map((t) => ({
-          id: t.id,
-          date: formatDDMMYYYY(t.endDate),
-          title: `${t.project.name} — ${t.name}`,
-          assignee: "You",
-          status: t.status,
-          statusClass: t.status === TaskStatus.COMPLETED
-            ? "bg-status-success/10 text-status-success border-status-success/20"
-            : "bg-status-info/10 text-status-info border-status-info/20",
-          dotClass: t.status === TaskStatus.COMPLETED ? "bg-status-success" : "bg-primary-container",
-        })),
+        projectOverviewList: [],
+        milestones: [],
         renewals: [],
         teamMembers: [],
         outreachToday: { sent: 0, limit: 20 },
@@ -152,19 +274,206 @@ export async function fetchDashboardData() {
           monthlyBurnInr: 0,
           usdExpenses: 0,
         },
+      };
+    });
+  }
+
+  // ==========================================
+  // 2. MANAGER ROLE VIEW (Project Delivery Cockpit)
+  // ==========================================
+  if (userRole === UserRole.MANAGER) {
+    return getCachedValue(`dashboard:mgr:${userId}`, 15_000, async () => {
+      const managedProjects = await prisma.project.findMany({
+        where: {
+          isArchived: false,
+          managerId: userId,
+        },
+        select: {
+          id: true,
+          name: true,
+          progress: true,
+          status: true,
+          startDate: true,
+          endDate: true,
+          clientId: true,
+          client: { select: { id: true, name: true } },
+          tasks: {
+            where: { isArchived: false },
+            select: {
+              id: true,
+              name: true,
+              status: true,
+              endDate: true,
+              members: { select: { user: { select: { id: true, name: true } } } },
+            },
+            orderBy: { endDate: "asc" },
+          },
+        },
+        orderBy: { endDate: "asc" },
+        take: 8,
+      });
+
+      const clientIds = new Set(managedProjects.map((p) => p.clientId).filter(Boolean));
+      const activeManagedProjects = managedProjects.filter(
+        (p) => p.status !== "COMPLETED" && p.status !== "CANCELLED"
+      );
+
+      const allTasks = managedProjects.flatMap((p) => p.tasks);
+      const totalTasksCount = allTasks.length;
+      const completedTasksCount = allTasks.filter((t) => t.status === TaskStatus.COMPLETED).length;
+      const inProgTasksCount = allTasks.filter((t) => t.status === TaskStatus.IN_PROGRESS).length;
+      const pendingTasksCount = allTasks.filter((t) => t.status === TaskStatus.PENDING).length;
+      const holdTasksCount = allTasks.filter((t) => t.status === TaskStatus.ON_HOLD).length;
+      const openTasksCount = totalTasksCount - completedTasksCount;
+      const teamVelocity = totalTasksCount > 0 ? Math.round((completedTasksCount / totalTasksCount) * 100) : 0;
+
+      // Calculate team workload distribution
+      const memberWorkloadMap = new Map<string, { id: string; name: string; openTasks: number; completedTasks: number }>();
+      allTasks.forEach((t) => {
+        t.members.forEach((m) => {
+          if (m.user?.id) {
+            const existing = memberWorkloadMap.get(m.user.id) || {
+              id: m.user.id,
+              name: m.user.name || "Operator",
+              openTasks: 0,
+              completedTasks: 0,
+            };
+            if (t.status === TaskStatus.COMPLETED) {
+              existing.completedTasks++;
+            } else {
+              existing.openTasks++;
+            }
+            memberWorkloadMap.set(m.user.id, existing);
+          }
+        });
+      });
+      const teamWorkload = Array.from(memberWorkloadMap.values());
+      const teamMembersList = teamWorkload.map((m) => m.name);
+
+      // Featured managed project
+      const featured = managedProjects.length > 0 ? {
+        id: managedProjects[0].id,
+        name: managedProjects[0].name,
+        progress: managedProjects[0].progress,
+        startDate: managedProjects[0].startDate,
+        endDate: managedProjects[0].endDate,
+        totalTasks: managedProjects[0].tasks.length,
+        doneTasks: managedProjects[0].tasks.filter((t) => t.status === TaskStatus.COMPLETED).length,
+        clientName: managedProjects[0].client?.name || "Direct Client",
+        managerName: userName,
+        timeStatus: managedProjects[0].endDate
+          ? calculateTimeStatus(managedProjects[0].endDate, managedProjects[0].progress).status
+          : "N/A",
+        teamMembers: Array.from(
+          new Set(
+            managedProjects[0].tasks
+              .flatMap((t) => t.members.map((m) => m.user?.name))
+              .filter(Boolean) as string[]
+          )
+        ),
+      } : null;
+
+      // Upcoming milestones across managed projects
+      const managerMilestones = allTasks
+        .filter((t) => t.status !== TaskStatus.COMPLETED && t.endDate)
+        .sort((a, b) => new Date(a.endDate!).getTime() - new Date(b.endDate!).getTime())
+        .slice(0, 5)
+        .map((t) => {
+          const assignee = t.members[0]?.user?.name || "Unassigned";
+          return {
+            id: t.id,
+            date: formatDDMMYYYY(t.endDate),
+            title: t.name,
+            assignee,
+            status: t.status === TaskStatus.IN_PROGRESS
+              ? "IN PROGRESS"
+              : t.status === TaskStatus.ON_HOLD
+              ? "ON HOLD"
+              : "QUEUED",
+            statusClass: t.status === TaskStatus.IN_PROGRESS
+              ? "bg-status-info/10 text-status-info border-status-info/20"
+              : t.status === TaskStatus.ON_HOLD
+              ? "bg-status-warning/10 text-status-warning border-status-warning/20"
+              : "bg-surface-elevated text-text-muted border-border-subtle",
+            dotClass: t.status === TaskStatus.IN_PROGRESS
+              ? "bg-primary-container"
+              : t.status === TaskStatus.ON_HOLD
+              ? "bg-status-warning"
+              : "bg-text-muted",
+          };
+        });
+
+      // Formatted managed projects queue
+      const formattedManagedProjects = managedProjects.map((p) => {
+        const total = p.tasks.length;
+        const done = p.tasks.filter((t) => t.status === TaskStatus.COMPLETED).length;
+        return {
+          id: p.id,
+          name: p.name,
+          progress: p.progress,
+          startDate: p.startDate,
+          endDate: p.endDate,
+          clientName: p.client?.name || "Direct Client",
+          totalTasks: total,
+          doneTasks: done,
+          timeStatus: p.endDate ? calculateTimeStatus(p.endDate, p.progress).status : "N/A",
+        };
+      });
+
+      return {
+        role: "MANAGER",
+        isEmployeeView: false,
+        userName,
+        telemetry: {
+          managedClientsCount: clientIds.size,
+          managedProjectsCount: activeManagedProjects.length,
+          teamVelocity,
+          activeTeamSize: teamMembersList.length,
+        },
+        featuredProject: featured,
+        milestones: managerMilestones,
+        teamWorkload,
+        managedProjectsList: formattedManagedProjects,
         operationalMetrics: {
-          taskCompletionRate: myTasks.length > 0 ? Math.round((completedCount / myTasks.length) * 100) : 0,
+          taskCompletionRate: teamVelocity,
           collectionRate: 0,
-          activeTasksCount: activeCount,
-          completedTasksCount: completedCount,
+          activeTasksCount: openTasksCount,
+          completedTasksCount: completedTasksCount,
           totalLeads: 0,
           taskDistribution: [
-            { label: "Pending", count: myTasks.filter((t) => t.status === TaskStatus.PENDING).length },
-            { label: "In Prog", count: myTasks.filter((t) => t.status === TaskStatus.IN_PROGRESS).length },
-            { label: "On Hold", count: myTasks.filter((t) => t.status === TaskStatus.ON_HOLD).length },
-            { label: "Done", count: completedCount },
+            { label: "Pending", count: pendingTasksCount },
+            { label: "In Prog", count: inProgTasksCount },
+            { label: "On Hold", count: holdTasksCount },
+            { label: "Done", count: completedTasksCount },
           ],
           leadPipeline: [],
+        },
+        // Safe fallbacks (Strictly NO revenue/expenses/burn or sales leads leakage)
+        client: { active: clientIds.size, onHold: 0, total: clientIds.size },
+        project: {
+          active: activeManagedProjects.length,
+          onHold: 0,
+          archived: 0,
+          total: managedProjects.length,
+        },
+        talent: {
+          totalMembers: teamMembersList.length,
+          managersCount: 1,
+          activeOperators: teamMembersList.length,
+          membersList: teamMembersList,
+        },
+        projectOverviewList: [],
+        renewals: [],
+        teamMembers: teamMembersList,
+        outreachToday: { sent: 0, limit: 20 },
+        totalPipelineVolume: 0,
+        billingData: {
+          totalRevenue: 0,
+          outstanding: 0,
+          overdue: 0,
+          collectedThisMonth: 0,
+          monthlyBurnInr: 0,
+          usdExpenses: 0,
         },
       };
     });
@@ -507,7 +816,9 @@ export async function fetchDashboardData() {
           : 0;
 
       return {
+        role: "ADMIN",
         isEmployeeView: false,
+        userName,
         client: { active: cStats.active, onHold: cStats.on_hold, total: cStats.total },
         project: {
           active: pStats.active,
@@ -564,7 +875,9 @@ export async function fetchDashboardData() {
       console.warn("Database error during dashboard data fetch:", dbErr);
       // Clean, honest zeroed fallback (strictly ZERO mock data)
       return {
+        role: "ADMIN",
         isEmployeeView: false,
+        userName,
         client: { active: 0, onHold: 0, total: 0 },
         project: { active: 0, onHold: 0, archived: 0, total: 0 },
         talent: { totalMembers: 0, managersCount: 0, activeOperators: 0, membersList: [] },
