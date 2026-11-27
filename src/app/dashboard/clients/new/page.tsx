@@ -6,6 +6,7 @@ import { ClientStatus } from "@prisma/client";
 import Link from "next/link";
 import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
 import HeroSelect from "@/app/components/ui/HeroSelect";
+import { CURRENCY_OPTIONS } from "@/lib/currency";
 
 const initialState = {
   message: "",
@@ -110,7 +111,7 @@ export default function NewClientPage() {
           </div>
 
           {/* Status Field */}
-          <div className="md:col-span-2">
+          <div>
             <HeroSelect
               id="status"
               name="status"
@@ -121,6 +122,18 @@ export default function NewClientPage() {
                 value: status,
                 label: status,
               }))}
+            />
+          </div>
+
+          {/* Preferred Billing Currency */}
+          <div>
+            <HeroSelect
+              id="preferredCurrency"
+              name="preferredCurrency"
+              label="Billing Currency"
+              isRequired
+              defaultValue="INR"
+              options={CURRENCY_OPTIONS}
             />
           </div>
         </div>

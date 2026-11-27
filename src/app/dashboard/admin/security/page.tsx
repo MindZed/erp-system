@@ -1,6 +1,6 @@
 // src/app/dashboard/admin/security/page.tsx
 
-import { getSecurityTrails } from "@/actions/admin/audit.actions";
+import { getSecurityTrails, getSecurityTrailsCount } from "@/actions/admin/audit.actions";
 import Link from "next/link";
 import SecuritySearchFilter from "./components/SecuritySearchFilter";
 import SyncButton from "./components/SyncButton";
@@ -11,8 +11,14 @@ export default async function SecurityTrailsPage(props: any) {
   const currentType = searchParams?.type || "ALL";
   const currentAction = searchParams?.action || "ALL";
   const currentSearch = searchParams?.query || "";
+  const currentPage = Math.max(1, parseInt(searchParams?.page || "1", 10) || 1);
+  const pageSize = 50;
 
-  const logs = await getSecurityTrails(currentType, currentAction, currentSearch);
+  const [logs, totalCount] = await Promise.all([
+    getSecurityTrails(currentType, currentAction, currentSearch, currentPage, pageSize),
+    getSecurityTrailsCount(currentType, currentAction, currentSearch),
+  ]);
+  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   const tabs = [
     { label: "Full Perimeter", value: "ALL" },
@@ -98,6 +104,32 @@ export default async function SecurityTrailsPage(props: any) {
           </tbody>
         </table>
       </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between mt-6 px-4">
+          <p className="text-[10px] font-black uppercase tracking-widest text-white/40">
+            Page {currentPage} of {totalPages} ({totalCount} Security Events)
+          </p>
+          <div className="flex items-center gap-3">
+            {currentPage > 1 && (
+              <Link
+                href={`/dashboard/admin/security?type=${currentType}&action=${currentAction}&query=${currentSearch}&page=${currentPage - 1}`}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-white"
+              >
+                Previous
+              </Link>
+            )}
+            {currentPage < totalPages && (
+              <Link
+                href={`/dashboard/admin/security?type=${currentType}&action=${currentAction}&query=${currentSearch}&page=${currentPage + 1}`}
+                className="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-white"
+              >
+                Next
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

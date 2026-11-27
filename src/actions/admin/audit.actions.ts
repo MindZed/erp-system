@@ -6,8 +6,6 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
-import { recordAudit } from "@/lib/audit";
 
 const checkAdminAuth = async () => {
   const session = await auth();
@@ -21,7 +19,13 @@ const checkAdminAuth = async () => {
   return { id: user.id!, role: role as UserRole };
 };
 
-export async function getAuditLogs(category?: string, actionType?: string, search?: string) {
+export async function getAuditLogs(
+  category?: string,
+  actionType?: string,
+  search?: string,
+  page: number = 1,
+  pageSize: number = 50
+) {
   await checkAdminAuth();
   try {
     const where: any = {
@@ -30,7 +34,7 @@ export async function getAuditLogs(category?: string, actionType?: string, searc
         { action: { startsWith: "SECURITY_" } },
         { action: { startsWith: "PASSWORD_" } },
         { action: "SECURITY_LOGS_CLEARED" },
-      ]
+      ],
     };
     if (category && category !== "ALL") where.action = { ...where.action, startsWith: category };
     if (actionType && actionType !== "ALL") {
@@ -38,18 +42,23 @@ export async function getAuditLogs(category?: string, actionType?: string, searc
       else where.action = { ...where.action, endsWith: actionType };
     }
     if (search) {
-      where.AND = [{
-        OR: [
-          { details: { contains: search, mode: "insensitive" } },
-          { user: { name: { contains: search, mode: "insensitive" } } },
-        ],
-      }];
+      where.AND = [
+        {
+          OR: [
+            { details: { contains: search, mode: "insensitive" } },
+            { user: { name: { contains: search, mode: "insensitive" } } },
+          ],
+        },
+      ];
     }
+
+    const skip = Math.max(0, (page - 1) * pageSize);
     return await prisma.auditLog.findMany({
       where,
       include: { user: { select: { name: true, email: true } } },
       orderBy: { timestamp: "desc" },
-      take: 200, 
+      skip,
+      take: pageSize,
     });
   } catch (error) {
     console.error("FETCH_AUDIT_LOGS_ERROR:", error);
@@ -57,34 +66,68 @@ export async function getAuditLogs(category?: string, actionType?: string, searc
   }
 }
 
-export async function getSecurityTrails(type: string = "ALL", action: string = "ALL", query: string = "") {
+export async function getAuditLogsCount(category?: string, actionType?: string, search?: string) {
   await checkAdminAuth();
   try {
-    // 1. Always restrict to security-related actions
+    const where: any = {
+      NOT: [
+        { action: { startsWith: "AUTH_" } },
+        { action: { startsWith: "SECURITY_" } },
+        { action: { startsWith: "PASSWORD_" } },
+        { action: "SECURITY_LOGS_CLEARED" },
+      ],
+    };
+    if (category && category !== "ALL") where.action = { ...where.action, startsWith: category };
+    if (actionType && actionType !== "ALL") {
+      if (category && category !== "ALL") where.action = category + actionType;
+      else where.action = { ...where.action, endsWith: actionType };
+    }
+    if (search) {
+      where.AND = [
+        {
+          OR: [
+            { details: { contains: search, mode: "insensitive" } },
+            { user: { name: { contains: search, mode: "insensitive" } } },
+          ],
+        },
+      ];
+    }
+    return await prisma.auditLog.count({ where });
+  } catch {
+    return 0;
+  }
+}
+
+export async function getSecurityTrails(
+  type: string = "ALL",
+  action: string = "ALL",
+  query: string = "",
+  page: number = 1,
+  pageSize: number = 50
+) {
+  await checkAdminAuth();
+  try {
     const baseSecurityFilter = {
       OR: [
         { action: { startsWith: "AUTH_" } },
         { action: { startsWith: "SECURITY_" } },
         { action: { startsWith: "PASSWORD_" } },
         { action: "SYSTEM_LOGS_CLEARED" },
-        { action: "SECURITY_LOGS_CLEARED" }
-      ]
+        { action: "SECURITY_LOGS_CLEARED" },
+      ],
     };
 
     const where: any = { AND: [baseSecurityFilter] };
 
-    // 2. Add Tab Filter
     if (type !== "ALL") {
       where.AND.push({ action: { startsWith: type } });
     }
 
-    // 3. Add Dropdown Action Filter
     if (action !== "ALL") {
-       if (type !== "ALL") where.AND.push({ action: type + action });
-       else where.AND.push({ action: { contains: action } });
+      if (type !== "ALL") where.AND.push({ action: type + action });
+      else where.AND.push({ action: { contains: action } });
     }
 
-    // 4. Add Search Query
     if (query) {
       where.AND.push({
         OR: [
@@ -95,11 +138,13 @@ export async function getSecurityTrails(type: string = "ALL", action: string = "
       });
     }
 
+    const skip = Math.max(0, (page - 1) * pageSize);
     return await prisma.auditLog.findMany({
       where,
       include: { user: { select: { name: true, email: true } } },
       orderBy: { timestamp: "desc" },
-      take: 200,
+      skip,
+      take: pageSize,
     });
   } catch (error) {
     console.error("FETCH_SECURITY_TRAILS_ERROR:", error);
@@ -107,38 +152,75 @@ export async function getSecurityTrails(type: string = "ALL", action: string = "
   }
 }
 
-export async function clearAllAuditLogs(logType: "AUDIT" | "SECURITY" | "ALL" = "ALL") {
+export async function getSecurityTrailsCount(type: string = "ALL", action: string = "ALL", query: string = "") {
+  await checkAdminAuth();
   try {
-    const currentAdmin = await checkAdminAuth();
-    
-    let deleteWhere: any = {};
-    const securityPrefixes = [
+    const baseSecurityFilter = {
+      OR: [
+        { action: { startsWith: "AUTH_" } },
+        { action: { startsWith: "SECURITY_" } },
+        { action: { startsWith: "PASSWORD_" } },
+        { action: "SYSTEM_LOGS_CLEARED" },
+        { action: "SECURITY_LOGS_CLEARED" },
+      ],
+    };
+    const where: any = { AND: [baseSecurityFilter] };
+    if (type !== "ALL") where.AND.push({ action: { startsWith: type } });
+    if (action !== "ALL") {
+      if (type !== "ALL") where.AND.push({ action: type + action });
+      else where.AND.push({ action: { contains: action } });
+    }
+    if (query) {
+      where.AND.push({
+        OR: [
+          { details: { contains: query, mode: "insensitive" } },
+          { user: { name: { contains: query, mode: "insensitive" } } },
+          { user: { email: { contains: query, mode: "insensitive" } } },
+        ],
+      });
+    }
+    return await prisma.auditLog.count({ where });
+  } catch {
+    return 0;
+  }
+}
+
+export async function exportAuditLogsCsv(logType: "AUDIT" | "SECURITY" = "AUDIT"): Promise<string> {
+  await checkAdminAuth();
+  const securityFilter = {
+    OR: [
       { action: { startsWith: "AUTH_" } },
       { action: { startsWith: "SECURITY_" } },
       { action: { startsWith: "PASSWORD_" } },
-      { action: "SECURITY_LOGS_CLEARED" }
-    ];
+      { action: "SYSTEM_LOGS_CLEARED" },
+      { action: "SECURITY_LOGS_CLEARED" },
+    ],
+  };
 
-    if (logType === "SECURITY") {
-      deleteWhere = { OR: securityPrefixes };
-    } else if (logType === "AUDIT") {
-      deleteWhere = { NOT: { OR: securityPrefixes } };
-    }
+  const logs = await prisma.auditLog.findMany({
+    where: logType === "SECURITY" ? securityFilter : { NOT: securityFilter },
+    include: { user: { select: { name: true, email: true } } },
+    orderBy: { timestamp: "desc" },
+    take: 2000,
+  });
 
-    await prisma.auditLog.deleteMany({ where: deleteWhere });
-    
-    const actionName = logType === "SECURITY" ? "SECURITY_LOGS_CLEARED" : "SYSTEM_LOGS_CLEARED";
-    const detailsText = logType === "SECURITY" 
-      ? "The administrator permanently cleared all security logs."
-      : "The administrator permanently cleared all system audit logs.";
+  const escapeCsv = (val: string | null | undefined) => {
+    const str = (val ?? "").replace(/"/g, '""');
+    return `"${str}"`;
+  };
 
-    await recordAudit(currentAdmin.id, currentAdmin.role, actionName, "SYSTEM", detailsText);
-    
-    revalidatePath("/dashboard/admin/logs");
-    revalidatePath("/dashboard/admin/security");
-    return { success: true };
-  } catch (error) {
-    if (error instanceof Error && error.message.includes("NEXT_REDIRECT")) throw error;
-    return { success: false };
-  }
+  const header = ["Timestamp", "Actor", "Email", "Role", "Action", "TargetId", "Details"].join(",");
+  const rows = logs.map((l) =>
+    [
+      escapeCsv(new Date(l.timestamp).toISOString()),
+      escapeCsv(l.user?.name || l.userNameAtTime || "SYSTEM"),
+      escapeCsv(l.user?.email || ""),
+      escapeCsv(l.userRole),
+      escapeCsv(l.action),
+      escapeCsv(l.targetId),
+      escapeCsv(l.details),
+    ].join(",")
+  );
+
+  return [header, ...rows].join("\n");
 }

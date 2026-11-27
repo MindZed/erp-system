@@ -13,6 +13,8 @@ interface UserData {
   name: string | null;
   email: string | null;
   role: UserRole;
+  department?: string | null;
+  designation?: string | null;
 }
 
 interface ActionState {
@@ -80,6 +82,31 @@ export default function EditUserForm({ initialUser }: EditUserFormProps) {
             disabled
             className={`${inputClasses} opacity-50 cursor-not-allowed border-dashed border-white/20`}
           />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="department" className={labelClasses}>Department</label>
+            <input
+              type="text"
+              id="department"
+              name="department"
+              defaultValue={initialUser.department || ""}
+              placeholder="e.g. Engineering"
+              className={inputClasses}
+            />
+          </div>
+          <div>
+            <label htmlFor="designation" className={labelClasses}>Designation</label>
+            <input
+              type="text"
+              id="designation"
+              name="designation"
+              defaultValue={initialUser.designation || ""}
+              placeholder="e.g. Senior Developer"
+              className={inputClasses}
+            />
+          </div>
         </div>
       </div>
 

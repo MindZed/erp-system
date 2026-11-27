@@ -8,6 +8,7 @@ import { BasilAdd, MdiDeleteOutline } from "@/app/components/Svgs/svgs";
 import { InvoiceStatus } from "@prisma/client";
 import HeroSelect from "@/app/components/ui/HeroSelect";
 import HeroDatePicker from "@/app/components/ui/HeroDatePicker";
+import { CURRENCY_OPTIONS, formatCurrency, getCurrencySymbol } from "@/lib/currency";
 
 interface EditInvoiceClientProps {
   invoice: any;
@@ -37,10 +38,14 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
     })) || []
   );
 
+  const [currency, setCurrency] = useState<string>(invoice.currency || "INR");
   const [discountAmount, setDiscountAmount] = useState<number>(invoice.discountAmount || 0);
-  const [gstEnabled, setGstEnabled] = useState<boolean>(invoice.gstEnabled || false);
-  const [cgstRate, setCgstRate] = useState<number>(invoice.cgstRate || 9);
-  const [sgstRate, setSgstRate] = useState<number>(invoice.sgstRate || 9);
+  const [taxType, setTaxType] = useState<"NONE" | "CGST_SGST" | "IGST">(
+    invoice.gstEnabled ? (invoice.taxType === "IGST" ? "IGST" : "CGST_SGST") : "NONE"
+  );
+  const [cgstRate, setCgstRate] = useState<number>(invoice.cgstRate ?? 9);
+  const [sgstRate, setSgstRate] = useState<number>(invoice.sgstRate ?? 9);
+  const [igstRate, setIgstRate] = useState<number>(invoice.igstRate ?? 18);
   const [status, setStatus] = useState<InvoiceStatus>(invoice.status || InvoiceStatus.DRAFT);
   const [dueDate, setDueDate] = useState<string>(
     invoice.dueDate ? new Date(invoice.dueDate).toISOString().split("T")[0] : ""
@@ -48,6 +53,8 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
   const [notes, setNotes] = useState<string>(invoice.notes || "");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const symbol = getCurrencySymbol(currency);
 
   const handleTaskToggle = (id: string) => {
     setSelectedTaskIds((prev) =>
@@ -74,7 +81,6 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
     );
   };
 
-  // Calculate Totals
   const tasksSubtotal = availableTasks
     .filter((t) => selectedTaskIds.includes(t.id))
     .reduce((sum, t) => sum + (t.price || 0), 0);
@@ -87,9 +93,10 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
   const subtotal = tasksSubtotal + customItemsSubtotal;
   const taxableAmount = Math.max(0, subtotal - discountAmount);
 
-  const cgstAmount = gstEnabled ? (taxableAmount * cgstRate) / 100 : 0;
-  const sgstAmount = gstEnabled ? (taxableAmount * sgstRate) / 100 : 0;
-  const totalAmount = taxableAmount + cgstAmount + sgstAmount;
+  const cgstAmount = taxType === "CGST_SGST" ? (taxableAmount * cgstRate) / 100 : 0;
+  const sgstAmount = taxType === "CGST_SGST" ? (taxableAmount * sgstRate) / 100 : 0;
+  const igstAmount = taxType === "IGST" ? (taxableAmount * igstRate) / 100 : 0;
+  const totalAmount = taxableAmount + cgstAmount + sgstAmount + igstAmount;
   const balanceDue = totalAmount - (invoice.amountPaid || 0);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -100,7 +107,6 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
       return;
     }
 
-    // Validate custom items
     for (const item of customLineItems) {
       if (!item.description.trim()) {
         toast.error("Custom line items must have a description.");
@@ -123,10 +129,13 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
           quantity,
           unitPrice,
         })),
+        currency,
         discountAmount,
-        gstEnabled,
+        taxType,
+        gstEnabled: taxType !== "NONE",
         cgstRate,
         sgstRate,
+        igstRate,
         dueDate: dueDate || undefined,
         notes,
         status,
@@ -138,7 +147,7 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
       } else {
         toast.error(res.message);
       }
-    } catch (e) {
+    } catch {
       toast.error("An unexpected error occurred.");
     } finally {
       setIsSubmitting(false);
@@ -171,16 +180,26 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
           </p>
         </div>
 
-        <div className="w-48">
-          <HeroSelect
-            label="Invoice Status"
-            value={status}
-            onChange={(val: any) => setStatus((typeof val === "string" ? val : val?.target?.value) as InvoiceStatus)}
-            options={Object.values(InvoiceStatus).map((st) => ({
-              value: st,
-              label: st,
-            }))}
-          />
+        <div className="flex gap-4">
+          <div className="w-36">
+            <HeroSelect
+              label="Currency"
+              value={currency}
+              onChange={(val: any) => setCurrency(typeof val === "string" ? val : val?.target?.value)}
+              options={CURRENCY_OPTIONS}
+            />
+          </div>
+          <div className="w-44">
+            <HeroSelect
+              label="Invoice Status"
+              value={status}
+              onChange={(val: any) => setStatus((typeof val === "string" ? val : val?.target?.value) as InvoiceStatus)}
+              options={Object.values(InvoiceStatus).map((st) => ({
+                value: st,
+                label: st,
+              }))}
+            />
+          </div>
         </div>
       </div>
 
@@ -218,32 +237,18 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
                         }`}
                       >
                         {isSelected && (
-                          <svg
-                            className="w-3 h-3"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={3}
-                              d="M5 13l4 4L19 7"
-                            />
+                          <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                           </svg>
                         )}
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-white uppercase tracking-wider">
-                          {task.name}
-                        </p>
-                        <p className="text-[9px] text-white/40 font-mono">
-                          {task.status}
-                        </p>
+                        <p className="text-sm font-bold text-white uppercase tracking-wider">{task.name}</p>
+                        <p className="text-[9px] text-white/40 font-mono">{task.status}</p>
                       </div>
                     </div>
                     <span className="font-mono text-emerald-400 font-bold">
-                      ₹{task.price?.toLocaleString()}
+                      {formatCurrency(task.price, currency)}
                     </span>
                   </div>
                 );
@@ -279,54 +284,34 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
                   className="grid grid-cols-12 gap-4 items-center bg-black/40 p-4 rounded-xl border border-white/5"
                 >
                   <div className="col-span-12 md:col-span-5">
-                    <label className="block text-[9px] text-white/40 uppercase tracking-widest mb-1">
-                      Description
-                    </label>
+                    <label className="block text-[9px] text-white/40 uppercase tracking-widest mb-1">Description</label>
                     <input
                       required
                       value={item.description}
-                      onChange={(e) =>
-                        updateCustomLineItem(item.id, "description", e.target.value)
-                      }
+                      onChange={(e) => updateCustomLineItem(item.id, "description", e.target.value)}
                       className="w-full bg-transparent border-b border-white/10 py-2 text-sm text-white focus:border-red-500 outline-none transition-all"
                       placeholder="e.g. 1 Year Hosting"
                     />
                   </div>
                   <div className="col-span-6 md:col-span-3">
-                    <label className="block text-[9px] text-white/40 uppercase tracking-widest mb-1">
-                      Qty
-                    </label>
+                    <label className="block text-[9px] text-white/40 uppercase tracking-widest mb-1">Qty</label>
                     <input
                       type="number"
                       step="1"
                       required
                       value={item.quantity}
-                      onChange={(e) =>
-                        updateCustomLineItem(
-                          item.id,
-                          "quantity",
-                          parseFloat(e.target.value) || 0
-                        )
-                      }
+                      onChange={(e) => updateCustomLineItem(item.id, "quantity", parseFloat(e.target.value) || 0)}
                       className="w-full bg-transparent border-b border-white/10 py-2 text-sm text-white focus:border-red-500 outline-none transition-all"
                     />
                   </div>
                   <div className="col-span-5 md:col-span-3">
-                    <label className="block text-[9px] text-white/40 uppercase tracking-widest mb-1">
-                      Unit Price (₹)
-                    </label>
+                    <label className="block text-[9px] text-white/40 uppercase tracking-widest mb-1">Unit Price ({symbol})</label>
                     <input
                       type="number"
                       step="0.01"
                       required
                       value={item.unitPrice}
-                      onChange={(e) =>
-                        updateCustomLineItem(
-                          item.id,
-                          "unitPrice",
-                          parseFloat(e.target.value) || 0
-                        )
-                      }
+                      onChange={(e) => updateCustomLineItem(item.id, "unitPrice", parseFloat(e.target.value) || 0)}
                       className="w-full bg-transparent border-b border-white/10 py-2 text-sm text-white focus:border-red-500 outline-none transition-all"
                     />
                   </div>
@@ -350,12 +335,12 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
       <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div>
           <h3 className="text-sm font-black uppercase tracking-[0.2em] text-red-400 mb-6 border-b border-white/10 pb-2 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]">
-            3. Tax & Discounts
+            3. Tax &amp; Discounts
           </h3>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 bg-black/40 p-6 rounded-2xl border border-white/5 mb-6">
             <div>
-              <label className={labelClasses}>Flat Discount (₹)</label>
+              <label className={labelClasses}>Flat Discount ({symbol})</label>
               <input
                 type="number"
                 step="0.01"
@@ -364,53 +349,38 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
                 className={inputClasses}
                 placeholder="0.00"
               />
-              <p className="text-[9px] text-white/40 mt-2 uppercase tracking-widest">
-                Applied before GST
-              </p>
+              <p className="text-[9px] text-white/40 mt-2 uppercase tracking-widest">Applied before Tax</p>
             </div>
 
-            <div>
-              <div className="flex items-center gap-4 mb-4 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setGstEnabled(!gstEnabled)}
-                  className={`w-12 h-6 rounded-full transition-colors relative ${
-                    gstEnabled ? "bg-red-500" : "bg-white/20"
-                  }`}
-                >
-                  <div
-                    className={`w-4 h-4 bg-white rounded-full absolute top-1 transition-transform ${
-                      gstEnabled ? "left-7" : "left-1"
-                    }`}
-                  />
-                </button>
-                <span className="text-xs font-bold text-white uppercase tracking-widest">
-                  Apply GST
-                </span>
-              </div>
+            <div className="space-y-4">
+              <HeroSelect
+                label="Tax Structure"
+                value={taxType}
+                onChange={(val: any) => setTaxType((typeof val === "string" ? val : val?.target?.value) as any)}
+                options={[
+                  { value: "NONE", label: "No Tax (Export / Exempt)" },
+                  { value: "CGST_SGST", label: "Intra-State GST (CGST + SGST)" },
+                  { value: "IGST", label: "Inter-State GST (IGST)" },
+                ]}
+              />
 
-              {gstEnabled && (
+              {taxType === "CGST_SGST" && (
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className={labelClasses}>CGST (%)</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={cgstRate}
-                      onChange={(e) => setCgstRate(parseFloat(e.target.value) || 0)}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl py-2 px-3 text-sm text-white font-bold outline-none"
-                    />
+                    <input type="number" step="0.1" value={cgstRate} onChange={(e) => setCgstRate(parseFloat(e.target.value) || 0)} className="w-full bg-black/40 border border-white/10 rounded-xl py-2 px-3 text-sm text-white font-bold outline-none" />
                   </div>
                   <div>
                     <label className={labelClasses}>SGST (%)</label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={sgstRate}
-                      onChange={(e) => setSgstRate(parseFloat(e.target.value) || 0)}
-                      className="w-full bg-black/40 border border-white/10 rounded-xl py-2 px-3 text-sm text-white font-bold outline-none"
-                    />
+                    <input type="number" step="0.1" value={sgstRate} onChange={(e) => setSgstRate(parseFloat(e.target.value) || 0)} className="w-full bg-black/40 border border-white/10 rounded-xl py-2 px-3 text-sm text-white font-bold outline-none" />
                   </div>
+                </div>
+              )}
+
+              {taxType === "IGST" && (
+                <div>
+                  <label className={labelClasses}>IGST (%)</label>
+                  <input type="number" step="0.1" value={igstRate} onChange={(e) => setIgstRate(parseFloat(e.target.value) || 0)} className="w-full bg-black/40 border border-white/10 rounded-xl py-2 px-3 text-sm text-white font-bold outline-none" />
                 </div>
               )}
             </div>
@@ -448,42 +418,49 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
           <div className="space-y-4 font-mono text-sm">
             <div className="flex justify-between text-white/60">
               <span>Subtotal ({selectedTaskIds.length + customLineItems.length} items)</span>
-              <span>₹{subtotal.toLocaleString()}</span>
+              <span>{formatCurrency(subtotal, currency)}</span>
             </div>
 
             {discountAmount > 0 && (
               <div className="flex justify-between text-emerald-400 font-bold">
                 <span>Discount</span>
-                <span>-₹{discountAmount.toLocaleString()}</span>
+                <span>-{formatCurrency(discountAmount, currency)}</span>
               </div>
             )}
 
-            {gstEnabled && (
+            {taxType === "CGST_SGST" && (
               <>
                 <div className="flex justify-between text-white/60">
                   <span>CGST ({cgstRate}%)</span>
-                  <span>₹{cgstAmount.toLocaleString()}</span>
+                  <span>{formatCurrency(cgstAmount, currency)}</span>
                 </div>
                 <div className="flex justify-between text-white/60">
                   <span>SGST ({sgstRate}%)</span>
-                  <span>₹{sgstAmount.toLocaleString()}</span>
+                  <span>{formatCurrency(sgstAmount, currency)}</span>
                 </div>
               </>
+            )}
+
+            {taxType === "IGST" && (
+              <div className="flex justify-between text-white/60">
+                <span>IGST ({igstRate}%)</span>
+                <span>{formatCurrency(igstAmount, currency)}</span>
+              </div>
             )}
 
             <div className="h-px bg-white/10 w-full my-4" />
 
             <div className="flex justify-between text-2xl font-bold text-white">
               <span className="font-sans uppercase tracking-widest text-lg pt-1">
-                Total Amount
+                Total Amount ({currency})
               </span>
-              <span className="text-emerald-400">₹{totalAmount.toLocaleString()}</span>
+              <span className="text-emerald-400">{formatCurrency(totalAmount, currency)}</span>
             </div>
 
             {invoice.amountPaid > 0 && (
               <div className="flex justify-between text-white/60 pt-2 border-t border-white/5">
                 <span>Amount Already Paid</span>
-                <span className="text-emerald-400">-₹{invoice.amountPaid.toLocaleString()}</span>
+                <span className="text-emerald-400">-{formatCurrency(invoice.amountPaid, currency)}</span>
               </div>
             )}
 
@@ -491,7 +468,7 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
               <span className="font-sans uppercase tracking-widest text-sm pt-1">
                 Balance Due
               </span>
-              <span>₹{balanceDue.toLocaleString()}</span>
+              <span>{formatCurrency(balanceDue, currency)}</span>
             </div>
           </div>
 

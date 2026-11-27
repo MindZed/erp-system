@@ -10,6 +10,8 @@ const WAState = (globalThis as any).WAState || {
   isConnected: false,
   userPhoneNumber: null,
   isInitializing: false,
+  reconnectAttempts: 0,
+  lastConnectedAt: null as string | null,
 };
 
 (globalThis as any).WAState = WAState;
@@ -54,23 +56,26 @@ export async function initWhatsApp() {
         const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
         console.log("[WA] Connection closed due to", lastDisconnect?.error, ", statusCode:", statusCode, ", reconnecting:", shouldReconnect);
         
-        // Destroy old socket
         WAState.sock = null;
         WAState.currentQrCode = null;
         
-        if (shouldReconnect) {
-          // Delay reconnect by 3s to let TCP sockets finish closing and avoid spamming
+        if (shouldReconnect && (WAState.reconnectAttempts || 0) < 10) {
+          WAState.reconnectAttempts = (WAState.reconnectAttempts || 0) + 1;
+          const backoffMs = Math.min(3000 * Math.pow(2, WAState.reconnectAttempts - 1), 60000);
+          console.log(`[WA] Scheduling reconnect attempt #${WAState.reconnectAttempts} in ${backoffMs}ms...`);
           setTimeout(() => {
             initWhatsApp().catch((err) => {
               console.error("[WA] Error during automatic reconnect:", err);
             });
-          }, 3000);
+          }, backoffMs);
         } else {
-          console.log("[WA] Logged out. Needs new QR scan.");
+          console.log("[WA] Logged out or max retries reached. Needs manual restart / QR scan.");
         }
       } else if (connection === "open") {
         WAState.isConnected = true;
         WAState.currentQrCode = null;
+        WAState.reconnectAttempts = 0;
+        WAState.lastConnectedAt = new Date().toISOString();
         WAState.userPhoneNumber = sock?.user?.id?.split(":")[0] || null;
         console.log("[WA] Connected successfully as", WAState.userPhoneNumber);
       }
@@ -138,7 +143,9 @@ export function getConnectionStatus() {
   return {
     connected: WAState.isConnected,
     qrCode: WAState.currentQrCode,
-    phoneNumber: WAState.userPhoneNumber
+    phoneNumber: WAState.userPhoneNumber,
+    reconnectAttempts: WAState.reconnectAttempts ?? 0,
+    lastConnectedAt: WAState.lastConnectedAt ?? null,
   };
 }
 

@@ -5,6 +5,7 @@
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { pusherServer } from "@/lib/pusher";
+import { getCachedValue, invalidateNotificationCache } from "@/lib/perf-cache";
 
 /**
  * FETCH UNREAD NOTIFICATIONS FOR CURRENT USER
@@ -14,14 +15,17 @@ export async function getUnreadNotifications() {
     const session = await auth();
     if (!session?.user?.id) return { success: false, data: [] };
 
-    const notifications = await prisma.notification.findMany({
-      where: { 
-        userId: session.user.id,
-        isRead: false 
-      },
-      orderBy: { createdAt: "desc" },
-      take: 20 // Limit to 20 most recent unread
-    });
+    const userId = session.user.id;
+    const notifications = await getCachedValue(`notif:unread:${userId}`, 15_000, () =>
+      prisma.notification.findMany({
+        where: {
+          userId,
+          isRead: false,
+        },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      })
+    );
 
     return { success: true, data: notifications };
   } catch (error) {
@@ -39,13 +43,14 @@ export async function markNotificationAsRead(notificationId: string) {
     if (!session?.user?.id) return { success: false };
 
     await prisma.notification.update({
-      where: { 
+      where: {
         id: notificationId,
-        userId: session.user.id // Security check
+        userId: session.user.id,
       },
-      data: { isRead: true }
+      data: { isRead: true },
     });
 
+    invalidateNotificationCache(session.user.id);
     return { success: true };
   } catch (error) {
     console.error("MARK_READ_ERROR", error);
@@ -62,13 +67,14 @@ export async function markAllNotificationsAsRead() {
     if (!session?.user?.id) return { success: false };
 
     await prisma.notification.updateMany({
-      where: { 
+      where: {
         userId: session.user.id,
-        isRead: false
+        isRead: false,
       },
-      data: { isRead: true }
+      data: { isRead: true },
     });
 
+    invalidateNotificationCache(session.user.id);
     return { success: true };
   } catch (error) {
     console.error("MARK_ALL_READ_ERROR", error);
@@ -81,9 +87,9 @@ export async function markAllNotificationsAsRead() {
  * (To be called from other server actions, not directly by UI)
  */
 export async function createNotification(
-  userId: string, 
-  title: string, 
-  message: string, 
+  userId: string,
+  title: string,
+  message: string,
   link?: string
 ) {
   try {
@@ -92,14 +98,16 @@ export async function createNotification(
         userId,
         title,
         message,
-        link
-      }
+        link,
+      },
     });
+
+    invalidateNotificationCache(userId);
 
     // 🔥 TRIGGER REAL-TIME EVENT FOR THIS SPECIFIC USER
     await pusherServer.trigger(
-      `user-${userId}-notifications`, 
-      'new-notification', 
+      `user-${userId}-notifications`,
+      "new-notification",
       notification
     );
 

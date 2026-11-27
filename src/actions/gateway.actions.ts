@@ -4,6 +4,8 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { UserRole, ApiKeyOwnerType, EndpointStatus } from "@prisma/client";
 import { generateClientApiKey, hashApiKey } from "@/lib/generate-api-key";
+import { encryptSecret, decryptSecret, maskSecret } from "@/lib/crypto";
+import { recordAudit } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
 
 // --- HELPERS ---
@@ -12,6 +14,7 @@ async function requireAdmin() {
   if (!session?.user || (session.user as any).role !== UserRole.ADMIN) {
     throw new Error("Unauthorized: Admin access required.");
   }
+  return { userId: session.user.id!, role: (session.user as any).role as UserRole };
 }
 
 // =========================================
@@ -24,19 +27,21 @@ export async function getModelPricing() {
 }
 
 export async function upsertModelPricing(name: string, costPer1kTokens: number, costPer1kRequests: number) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const res = await prisma.modelPricing.upsert({
     where: { name },
     update: { costPer1kTokens, costPer1kRequests },
     create: { name, costPer1kTokens, costPer1kRequests }
   });
+  await recordAudit(admin.userId, admin.role, "GATEWAY_PRICING_UPDATE", res.id, `Updated pricing for model "${name}"`);
   revalidatePath("/dashboard/admin/gateway/pricing");
   return res;
 }
 
 export async function deleteModelPricing(id: string) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const res = await prisma.modelPricing.delete({ where: { id } });
+  await recordAudit(admin.userId, admin.role, "GATEWAY_PRICING_DELETE", id, `Deleted model pricing "${res.name}"`);
   revalidatePath("/dashboard/admin/gateway/pricing");
   return res;
 }
@@ -47,9 +52,24 @@ export async function deleteModelPricing(id: string) {
 
 export async function getModalEndpoints() {
   await requireAdmin();
-  return prisma.modalEndpoint.findMany({
+  const endpoints = await prisma.modalEndpoint.findMany({
     orderBy: { priority: "asc" },
   });
+  return endpoints.map((e) => ({
+    ...e,
+    masterKey: maskSecret(e.masterKey),
+  }));
+}
+
+export async function getDecryptedActiveEndpoints() {
+  const endpoints = await prisma.modalEndpoint.findMany({
+    where: { status: EndpointStatus.ACTIVE },
+    orderBy: { priority: "asc" },
+  });
+  return endpoints.map((e) => ({
+    ...e,
+    masterKey: decryptSecret(e.masterKey),
+  }));
 }
 
 export async function createModalEndpoint(data: {
@@ -58,28 +78,35 @@ export async function createModalEndpoint(data: {
   masterKey: string;
   priority?: number;
 }) {
-  await requireAdmin();
-  return prisma.modalEndpoint.create({
+  const admin = await requireAdmin();
+  const encryptedKey = encryptSecret(data.masterKey.trim());
+  const endpoint = await prisma.modalEndpoint.create({
     data: {
-      name: data.name,
-      baseUrl: data.baseUrl,
-      masterKey: data.masterKey,
+      name: data.name.trim(),
+      baseUrl: data.baseUrl.trim(),
+      masterKey: encryptedKey,
       priority: data.priority || 1,
     },
   });
+  await recordAudit(admin.userId, admin.role, "GATEWAY_ENDPOINT_CREATE", endpoint.id, `Deployed Modal endpoint "${endpoint.name}"`);
+  return { ...endpoint, masterKey: maskSecret(endpoint.masterKey) };
 }
 
 export async function updateModalEndpointStatus(id: string, status: EndpointStatus) {
-  await requireAdmin();
-  return prisma.modalEndpoint.update({
+  const admin = await requireAdmin();
+  const updated = await prisma.modalEndpoint.update({
     where: { id },
     data: { status },
   });
+  await recordAudit(admin.userId, admin.role, "GATEWAY_ENDPOINT_STATUS", id, `Updated endpoint "${updated.name}" status to ${status}`);
+  return { ...updated, masterKey: maskSecret(updated.masterKey) };
 }
 
 export async function deleteModalEndpoint(id: string) {
-  await requireAdmin();
-  return prisma.modalEndpoint.delete({ where: { id } });
+  const admin = await requireAdmin();
+  const deleted = await prisma.modalEndpoint.delete({ where: { id } });
+  await recordAudit(admin.userId, admin.role, "GATEWAY_ENDPOINT_DELETE", id, `Deleted endpoint "${deleted.name}"`);
+  return deleted;
 }
 
 // =========================================
@@ -101,11 +128,11 @@ export async function createClientApiKey(data: {
   ownerName?: string;
   rateLimitRpm: number;
 }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const apiKey = generateClientApiKey();
   const keyHash = hashApiKey(apiKey);
   const keyPrefix = apiKey.substring(0, 12);
-  
+
   const createdKey = await prisma.clientApiKey.create({
     data: {
       name: data.name,
@@ -117,22 +144,26 @@ export async function createClientApiKey(data: {
       rateLimitRpm: data.rateLimitRpm,
     },
   });
-  
-  // Return the raw key ONCE so the UI can display it
+
+  await recordAudit(admin.userId, admin.role, "GATEWAY_KEY_CREATE", createdKey.id, `Provisioned API key "${data.name}" (${keyPrefix}...)`);
   return { ...createdKey, rawKey: apiKey };
 }
 
 export async function toggleClientApiKey(id: string, isActive: boolean) {
-  await requireAdmin();
-  return prisma.clientApiKey.update({
+  const admin = await requireAdmin();
+  const updated = await prisma.clientApiKey.update({
     where: { id },
     data: { isActive },
   });
+  await recordAudit(admin.userId, admin.role, "GATEWAY_KEY_TOGGLE", id, `${isActive ? "Enabled" : "Revoked"} API key "${updated.name}"`);
+  return updated;
 }
 
 export async function deleteClientApiKey(id: string) {
-  await requireAdmin();
-  return prisma.clientApiKey.delete({ where: { id } });
+  const admin = await requireAdmin();
+  const deleted = await prisma.clientApiKey.delete({ where: { id } });
+  await recordAudit(admin.userId, admin.role, "GATEWAY_KEY_DELETE", id, `Deleted API key "${deleted.name}"`);
+  return deleted;
 }
 
 // =========================================
@@ -141,9 +172,9 @@ export async function deleteClientApiKey(id: string) {
 
 export async function getGatewayDashboardStats(page: number = 1, pageSize: number = 20) {
   await requireAdmin();
-  
+
   const skip = (page - 1) * pageSize;
-  
+
   const [totalKeys, activeKeys, totalEndpoints, activeEndpoints, totalLogs, usageLogs, totalCostAggr] = await Promise.all([
     prisma.clientApiKey.count(),
     prisma.clientApiKey.count({ where: { isActive: true } }),
@@ -198,11 +229,11 @@ export async function getGatewayUsageLogs(limit = 100) {
 // =========================================
 
 export async function topUpClientWallet(clientId: string, amount: number) {
-  await requireAdmin();
-  
+  const admin = await requireAdmin();
+
   if (amount <= 0) throw new Error("Amount must be positive.");
 
-  return prisma.client.update({
+  const updated = await prisma.client.update({
     where: { id: clientId },
     data: {
       walletBalance: {
@@ -210,4 +241,6 @@ export async function topUpClientWallet(clientId: string, amount: number) {
       }
     }
   });
+  await recordAudit(admin.userId, admin.role, "GATEWAY_WALLET_TOPUP", clientId, `Added ${amount} to client wallet for "${updated.name}"`);
+  return updated;
 }

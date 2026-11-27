@@ -10,6 +10,7 @@ import TaskRowClient from "./components/TaskRowClient";
 import ProjectGanttChart from "./components/ProjectGanttChart";
 import BillingOverviewPanel from "./components/BillingOverviewPanel";
 import ExternalDependenciesPanel from "./components/ExternalDependenciesPanel";
+import { formatCurrency } from "@/lib/currency";
 
 export default async function ProjectDetailPage(props: any) {
   const { projectId } = await props.params;
@@ -64,10 +65,12 @@ export default async function ProjectDetailPage(props: any) {
       deleteReason: true,
       deletedAt: true,
       budgetAmount: true,
+      currency: true,
       manager: { select: { id: true, name: true } },
       client: { select: { id: true, name: true } },
       createdBy: { select: { id: true, name: true } },
       tasks: {
+        where: { isArchived: false },
         orderBy: { createdAt: "asc" },
         select: {
           id: true,
@@ -83,6 +86,7 @@ export default async function ProjectDetailPage(props: any) {
           members: { select: { user: { select: { id: true, name: true } } } },
           createdBy: { select: { id: true, name: true } },
           subtasks: {
+            where: { isArchived: false },
             orderBy: { createdAt: "asc" },
             select: {
               id: true, name: true, description: true, status: true, endDate: true, updatedAt: true,
@@ -93,7 +97,9 @@ export default async function ProjectDetailPage(props: any) {
         },
       },
       invoices: true,
-      externalDependencies: true,
+      externalDependencies: {
+        where: { isArchived: false },
+      },
     },
   });
 
@@ -209,14 +215,14 @@ export default async function ProjectDetailPage(props: any) {
           </div>
           {isManagerOrAdmin && (
             <div className="flex-1 py-4 px-6 hover:bg-white/5 transition-colors flex flex-col justify-center">
-              <span className="text-[10px] text-emerald-400 font-black uppercase tracking-widest mb-1">Financials (₹)</span>
+              <span className="text-[10px] text-emerald-400 font-black uppercase tracking-widest mb-1">Financials ({project.currency || "INR"})</span>
               <div className="flex justify-between items-center text-xs font-bold text-white mb-1">
                 <span>Quoted:</span>
-                <span className="font-mono">₹{totalQuoted.toLocaleString()}</span>
+                <span className="font-mono">{formatCurrency(totalQuoted, project.currency || "INR")}</span>
               </div>
               <div className="flex justify-between items-center text-xs font-bold text-white/70">
                 <span>Unbilled:</span>
-                <span className="font-mono">₹{totalUnbilled.toLocaleString()}</span>
+                <span className="font-mono">{formatCurrency(totalUnbilled, project.currency || "INR")}</span>
               </div>
             </div>
           )}
@@ -256,6 +262,7 @@ export default async function ProjectDetailPage(props: any) {
             invoices={project.invoices}
             totalQuoted={totalQuoted}
             totalUnbilled={totalUnbilled}
+            currency={project.currency || "INR"}
           />
           <ExternalDependenciesPanel
             projectId={project.id}
@@ -321,7 +328,7 @@ export default async function ProjectDetailPage(props: any) {
                 <th className="px-6 py-5 text-left">Task Designation</th>
                 <th className="px-6 py-5 text-left">Operators</th>
                 <th className="px-6 py-5 text-left">Condition</th>
-                {isManagerOrAdmin && <th className="px-6 py-5 text-left">Billing (₹)</th>}
+                {isManagerOrAdmin && <th className="px-6 py-5 text-left">Billing ({project.currency || "INR"})</th>}
                 <th className="px-6 py-5 text-left">Author</th>
                 <th className="px-6 py-5 text-left">Last Sync</th>
                 <th className="px-6 py-5 text-center">Execute</th>
@@ -342,6 +349,7 @@ export default async function ProjectDetailPage(props: any) {
                   userRole={userRole}
                   isManagerOrAdmin={isManagerOrAdmin && !project.isArchived}
                   taskStatusStyles={taskStatusStyles}
+                  currency={project.currency || "INR"}
                 />
               ))}
             </tbody>

@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
 import { AkarIconsEdit } from "@/app/components/Svgs/svgs";
 import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
+import { formatCurrency } from "@/lib/currency";
 
 const taskStatusColorMap: Record<string, HeroChipColor> = {
   PENDING: "default",
@@ -37,6 +38,7 @@ export default function TaskRowClient({
   userRole,
   isManagerOrAdmin,
   taskStatusStyles,
+  currency = "INR",
 }: {
   task: any;
   projectId: string;
@@ -44,6 +46,7 @@ export default function TaskRowClient({
   userRole: string;
   isManagerOrAdmin: boolean;
   taskStatusStyles: Record<string, string>;
+  currency?: string;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -115,7 +118,7 @@ export default function TaskRowClient({
           <td className="px-6 py-5 text-[10px] font-black text-white/80 tracking-widest uppercase">
             {task.price ? (
               <div className="flex flex-col gap-1">
-                <span className="font-mono text-emerald-400">₹{task.price.toLocaleString()}</span>
+                <span className="font-mono text-emerald-400">{formatCurrency(task.price, currency)}</span>
                 {task.invoiceId ? (
                   <span className="text-[8px] bg-blue-500/20 text-blue-400 border border-blue-500/30 px-1.5 py-0.5 rounded w-fit">
                     BILLED

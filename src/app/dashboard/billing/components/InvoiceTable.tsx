@@ -2,11 +2,13 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { InvoiceStatus } from "@prisma/client";
 import { deleteInvoice } from "@/actions/billing/invoice.actions";
 import toast from "react-hot-toast";
 import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
 import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
+import { formatCurrency } from "@/lib/currency";
 
 const invoiceStatusColorMap: Record<InvoiceStatus, HeroChipColor> = {
   DRAFT: "default",
@@ -22,24 +24,26 @@ interface InvoiceTableProps {
 }
 
 export default function InvoiceTable({ invoices }: InvoiceTableProps) {
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<{ id: string; invoiceNumber: string } | null>(null);
+  const router = useRouter();
+  const [voidingId, setVoidingId] = useState<string | null>(null);
+  const [voidTarget, setVoidTarget] = useState<{ id: string; invoiceNumber: string } | null>(null);
 
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget) return;
-    setDeletingId(deleteTarget.id);
+  const handleConfirmVoid = async () => {
+    if (!voidTarget) return;
+    setVoidingId(voidTarget.id);
     try {
-      const res = await deleteInvoice(deleteTarget.id);
+      const res = await deleteInvoice(voidTarget.id, "Voided from Billing Registry");
       if (res.success) {
         toast.success(res.message);
+        router.refresh();
       } else {
         toast.error(res.message);
       }
-    } catch (e) {
-      toast.error("Failed to delete invoice.");
+    } catch {
+      toast.error("Failed to void invoice.");
     } finally {
-      setDeletingId(null);
-      setDeleteTarget(null);
+      setVoidingId(null);
+      setVoidTarget(null);
     }
   };
 
@@ -59,7 +63,7 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
                 <th className="px-6 py-5 text-left">Project</th>
                 <th className="px-6 py-5 text-left">Date / Due</th>
                 <th className="px-6 py-5 text-left">Status</th>
-                <th className="px-6 py-5 text-right">Amount (₹)</th>
+                <th className="px-6 py-5 text-right">Total Amount</th>
                 <th className="px-6 py-5 text-center">Actions</th>
               </tr>
             </thead>
@@ -71,6 +75,11 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
                   </td>
                   <td className="px-6 py-5 text-xs font-bold text-white/80">
                     {inv.client?.name || "Unknown"}
+                    {inv.client?.isArchived && (
+                      <span className="ml-2 text-[9px] text-white/40 border border-white/10 px-1.5 py-0.5 rounded uppercase">
+                        Archived
+                      </span>
+                    )}
                   </td>
                   <td className="px-6 py-5 text-xs font-bold text-white/80 max-w-[200px] truncate">
                     {inv.project?.name || "Unknown"}
@@ -96,7 +105,8 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
                     </HeroChip>
                   </td>
                   <td className="px-6 py-5 text-right font-mono text-sm font-bold text-white">
-                    ₹{inv.totalAmount.toLocaleString()}
+                    <span className="text-[9px] text-white/40 mr-2 font-sans">{inv.currency || "INR"}</span>
+                    {formatCurrency(inv.totalAmount, inv.currency || "INR")}
                   </td>
                   <td className="px-6 py-5 text-center">
                     <div className="flex items-center justify-center gap-2">
@@ -107,22 +117,26 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
                       >
                         View
                       </Link>
-                      <Link
-                        href={`/dashboard/billing/${inv.id}/edit`}
-                        title="Edit Invoice"
-                        className="px-3 py-1.5 bg-blue-500/10 border border-blue-500/20 text-[9px] font-black uppercase tracking-widest text-blue-400 rounded-lg hover:text-white hover:bg-blue-500 hover:border-blue-500 transition-all"
-                      >
-                        Edit
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget({ id: inv.id, invoiceNumber: inv.invoiceNumber })}
-                        disabled={deletingId === inv.id}
-                        title="Delete Invoice"
-                        className="px-3 py-1.5 bg-red-500/10 border border-red-500/20 text-[9px] font-black uppercase tracking-widest text-red-400 rounded-lg hover:text-white hover:bg-red-500 hover:border-red-500 transition-all disabled:opacity-50"
-                      >
-                        {deletingId === inv.id ? "..." : "Delete"}
-                      </button>
+                      {inv.status !== InvoiceStatus.CANCELLED && (
+                        <>
+                          <Link
+                            href={`/dashboard/billing/${inv.id}/edit`}
+                            title="Edit Invoice"
+                            className="px-3 py-1.5 bg-blue-500/10 border border-blue-500/20 text-[9px] font-black uppercase tracking-widest text-blue-400 rounded-lg hover:text-white hover:bg-blue-500 hover:border-blue-500 transition-all"
+                          >
+                            Edit
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => setVoidTarget({ id: inv.id, invoiceNumber: inv.invoiceNumber })}
+                            disabled={voidingId === inv.id}
+                            title="Void Invoice"
+                            className="px-3 py-1.5 bg-red-500/10 border border-red-500/20 text-[9px] font-black uppercase tracking-widest text-red-400 rounded-lg hover:text-white hover:bg-red-500 hover:border-red-500 transition-all disabled:opacity-50"
+                          >
+                            {voidingId === inv.id ? "..." : "Void"}
+                          </button>
+                        </>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -132,18 +146,16 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
         </div>
       )}
 
-      {/* Luxury Confirmation Modal */}
       <HeroConfirmModal
-        isOpen={!!deleteTarget}
-        onClose={() => setDeleteTarget(null)}
-        onConfirm={handleConfirmDelete}
-        title="Delete Invoice"
-        description={`Are you sure you want to delete invoice ${deleteTarget?.invoiceNumber}? Any associated tasks will be unbilled, and this action cannot be undone.`}
-        confirmText="Delete Invoice"
+        isOpen={!!voidTarget}
+        onClose={() => setVoidTarget(null)}
+        onConfirm={handleConfirmVoid}
+        title="Void Invoice"
+        description={`Void invoice ${voidTarget?.invoiceNumber}? It will be marked CANCELLED (sequential record preserved for audit compliance) and linked tasks will return to unbilled status.`}
+        confirmText="Void Invoice"
         isDanger={true}
-        isLoading={!!deletingId}
+        isLoading={!!voidingId}
       />
     </div>
   );
 }
-

@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { InvoiceStatus } from "@prisma/client";
+import { formatCurrency } from "@/lib/currency";
 
 interface ClientBillingTabProps {
   invoices: any[];
@@ -12,10 +13,11 @@ export default function ClientBillingTab({ invoices }: ClientBillingTabProps) {
   let outstandingBalance = 0;
   let totalBilled = 0;
 
-  invoices.forEach(inv => {
-    totalBilled += inv.totalAmount;
+  invoices.forEach((inv) => {
+    const baseVal = inv.baseTotalAmount ?? inv.totalAmount ?? 0;
+    totalBilled += baseVal;
     if (inv.status === InvoiceStatus.SENT || inv.status === InvoiceStatus.OVERDUE) {
-      outstandingBalance += inv.totalAmount;
+      outstandingBalance += baseVal;
     }
   });
 
@@ -24,13 +26,13 @@ export default function ClientBillingTab({ invoices }: ClientBillingTabProps) {
       {/* Metrics */}
       <div className="grid grid-cols-2 gap-6">
         <div className="bg-zGrey-1 border border-zGrey-2 p-6 rounded-2xl shadow-xl flex flex-col justify-center">
-          <span className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest block mb-1">Lifetime Value</span>
-          <p className="text-2xl font-black text-white font-mono tracking-tighter">₹{totalBilled.toLocaleString()}</p>
+          <span className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest block mb-1">Lifetime Value (INR Base)</span>
+          <p className="text-2xl font-black text-white font-mono tracking-tighter">{formatCurrency(totalBilled, "INR")}</p>
         </div>
         <div className="bg-zGrey-1 border border-zGrey-2 p-6 rounded-2xl shadow-xl flex flex-col justify-center relative overflow-hidden">
-          <span className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest block mb-1">Outstanding Balance</span>
+          <span className="text-[12px] text-zGrey-3 font-black uppercase tracking-widest block mb-1">Outstanding Balance (INR Base)</span>
           <p className={`text-2xl font-black font-mono tracking-tighter ${outstandingBalance > 0 ? 'text-red-500' : 'text-emerald-500'}`}>
-            ₹{outstandingBalance.toLocaleString()}
+            {formatCurrency(outstandingBalance, "INR")}
           </p>
         </div>
       </div>
@@ -64,7 +66,9 @@ export default function ClientBillingTab({ invoices }: ClientBillingTabProps) {
                   </span>
                 </div>
                 <div className="flex items-center gap-6">
-                  <span className="text-sm font-mono font-bold text-white">₹{inv.totalAmount.toLocaleString()}</span>
+                  <span className="text-sm font-mono font-bold text-white">
+                    {formatCurrency(inv.totalAmount, inv.currency || "INR")}
+                  </span>
                   <Link href={`/dashboard/billing/${inv.id}`} className="text-[10px] bg-zGrey-1 border border-zGrey-2 px-3 py-1.5 rounded-lg font-black uppercase tracking-widest text-zGrey-3 hover:text-white hover:border-white/30 transition-all">
                     View
                   </Link>

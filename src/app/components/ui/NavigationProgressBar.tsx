@@ -28,50 +28,32 @@ function RouteChangeListener({ onComplete }: { onComplete: () => void }) {
   return null;
 }
 
+function ProgressBarIndicator({ isLoading }: { isLoading: boolean }) {
+  if (!isLoading) return null;
+
+  return (
+    <div className="fixed top-0 left-0 right-0 z-[999999] pointer-events-none h-[2px] overflow-hidden bg-transparent">
+      <div className="h-full w-full origin-left bg-[#ef4444] shadow-[0_1px_8px_rgba(239,68,68,0.7)] animate-[pulse_0.9s_ease-in-out_infinite]" />
+    </div>
+  );
+}
+
 export function NavigationProgressBarProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [visible, setVisible] = useState(false);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
   const safetyTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const stopLoading = useCallback(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
     if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-
-    setProgress(100);
     setIsLoading(false);
-
-    setTimeout(() => {
-      setVisible(false);
-      setProgress(0);
-    }, 250);
   }, []);
 
   const startLoading = useCallback(() => {
-    if (timerRef.current) clearInterval(timerRef.current);
     if (safetyTimeoutRef.current) clearTimeout(safetyTimeoutRef.current);
-
     setIsLoading(true);
-    setVisible(true);
-    setProgress(25);
-
-    // Increment progress smoothly in clean intervals
-    timerRef.current = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 85) {
-          if (timerRef.current) clearInterval(timerRef.current);
-          return 85;
-        }
-        return prev + Math.floor(Math.random() * 12) + 6;
-      });
-    }, 150);
-
-    // Safety timeout: auto cancel after 8s in case navigation is aborted
     safetyTimeoutRef.current = setTimeout(() => {
-      stopLoading();
+      setIsLoading(false);
     }, 8000);
-  }, [stopLoading]);
+  }, []);
 
   // Intercept all internal link clicks for instant feedback
   useEffect(() => {
@@ -91,7 +73,6 @@ export function NavigationProgressBarProvider({ children }: { children: React.Re
         return;
       }
 
-      // Ignore modified clicks (new tab, etc.)
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) {
         return;
       }
@@ -105,13 +86,12 @@ export function NavigationProgressBarProvider({ children }: { children: React.Re
           targetUrl.pathname === currentUrl.pathname &&
           targetUrl.search === currentUrl.search
         ) {
-          // Same page click, ignore
           return;
         }
 
         startLoading();
-      } catch (err) {
-        // Fallback
+      } catch {
+        // Ignore malformed href
       }
     };
 
@@ -133,24 +113,7 @@ export function NavigationProgressBarProvider({ children }: { children: React.Re
       <Suspense fallback={null}>
         <RouteChangeListener onComplete={stopLoading} />
       </Suspense>
-
-      {/* Ultra-minimal solid red progress line (No gradients, no clunky floating pills) */}
-      {visible && (
-        <div className="fixed top-0 left-0 right-0 z-[999999] pointer-events-none h-[2px]">
-          <div
-            className="h-full bg-[#ef4444] shadow-[0_1px_8px_rgba(239,68,68,0.7)] transition-all ease-out"
-            style={{
-              width: `${progress}%`,
-              opacity: progress === 100 ? 0 : 1,
-              transition:
-                progress === 100
-                  ? "width 150ms ease-out, opacity 250ms ease-out 100ms"
-                  : "width 250ms ease-out",
-            }}
-          />
-        </div>
-      )}
-
+      <ProgressBarIndicator isLoading={isLoading} />
       {children}
     </NavigationLoadingContext.Provider>
   );

@@ -33,6 +33,8 @@ export default async function EditProjectPage(props: any) {
           statusReason: true,
           priority: true,
           progress: true,
+          budgetAmount: true,
+          currency: true,
         },
       }),
       getProjectFormInitData(),

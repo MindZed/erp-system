@@ -1,22 +1,12 @@
 "use client";
 
 import React from "react";
-import { motion } from "framer-motion";
 import Link from "next/link";
 import { ProjectStatus, Priority } from "@prisma/client";
 import { AkarIconsEdit, RiBuilding2Fill } from "@/app/components/Svgs/svgs";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
 import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
-
-const tableVariants = {
-    hidden: { opacity: 0 },
-    show: { opacity: 1, transition: { staggerChildren: 0.1 } }
-};
-
-const rowVariants = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 30 } }
-};
+import { formatCurrency } from "@/lib/currency";
 
 const statusColorMap: Record<ProjectStatus, HeroChipColor> = {
     PENDING: "default",
@@ -48,20 +38,14 @@ export default function ProjectTableClient({ projects, isManagerOrAdmin }: { pro
     }
 
     return (
-        <motion.tbody 
-            variants={tableVariants}
-            initial="hidden"
-            animate="show"
-            className="divide-y divide-white/5"
-        >
+        <tbody className="divide-y divide-white/5">
             {projects.map((project) => {
                 const totalQuoted = project.budgetAmount || (project.tasks || []).reduce((sum: number, t: any) => sum + (t.price || 0), 0);
                 const totalBilled = (project.tasks || []).filter((t: any) => t.invoiceId).reduce((sum: number, t: any) => sum + (t.price || 0), 0);
                 
                 return (
-                <motion.tr 
+                <tr 
                     key={project.id} 
-                    variants={rowVariants}
                     className="hover:bg-white/5 transition-colors group relative"
                 >
                     <td className="px-6 py-5 whitespace-nowrap">
@@ -113,10 +97,10 @@ export default function ProjectTableClient({ projects, isManagerOrAdmin }: { pro
                         <td className="px-6 py-5 whitespace-nowrap text-right">
                             <div className="flex flex-col items-end">
                                 <span className="text-[10px] font-black uppercase text-emerald-400 tracking-widest">
-                                    ₹{totalQuoted.toLocaleString()}
+                                    {formatCurrency(totalQuoted, project.currency || "INR")}
                                 </span>
                                 <span className="text-[9px] font-black uppercase text-white/40 tracking-widest mt-1">
-                                    Billed: ₹{totalBilled.toLocaleString()}
+                                    Billed: {formatCurrency(totalBilled, project.currency || "INR")}
                                 </span>
                             </div>
                         </td>
@@ -138,9 +122,9 @@ export default function ProjectTableClient({ projects, isManagerOrAdmin }: { pro
                             )}
                         </div>
                     </td>
-                </motion.tr>
+                </tr>
             );
         })}
-        </motion.tbody>
+        </tbody>
     );
 }

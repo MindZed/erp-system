@@ -32,6 +32,9 @@ export default async function ProfilePage() {
             cvUrl: true,
             skills: true,
             joinedAt: true,
+            mustChangePassword: true,
+            department: true,
+            designation: true,
         },
     });
 

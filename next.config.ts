@@ -14,6 +14,13 @@ const nextConfig: NextConfig = {
   output: "standalone", // CRITICAL: This is required for Docker deployments
   serverExternalPackages: ["@whiskeysockets/baileys", "ws", "qrcode"],
   experimental: {
+    optimizePackageImports: [
+      "@heroui/react",
+      "framer-motion",
+      "echarts",
+      "@hello-pangea/dnd",
+      "react-hot-toast",
+    ],
     serverActions: {
       bodySizeLimit: "20mb",
     },

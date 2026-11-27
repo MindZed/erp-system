@@ -141,7 +141,7 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
         </div>
       )}
 
-      <nav className="flex items-center justify-between py-2.5 px-3 sm:py-3.5 sm:px-6 bg-black/40 backdrop-blur-xl border-b border-white/5 text-white/40 shadow-sm sticky top-0 z-50 print:hidden">
+      <nav className="flex items-center justify-between py-2.5 px-3 sm:py-3.5 sm:px-6 bg-black/75 backdrop-blur-md border-b border-white/5 text-white/40 shadow-sm sticky top-0 z-50 print:hidden">
         {/* LEFT - BRANDING & SIDEBAR */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           <div>
@@ -196,6 +196,18 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
 
         {/* RIGHT - NOTIFICATIONS & USER PROFILE */}
         <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
+            className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-red-500/40 text-white/55 hover:text-white text-[11px] font-mono transition-all cursor-pointer"
+            title="Quick Command Palette (Ctrl+K)"
+          >
+            <span>Jump</span>
+            <kbd className="px-1.5 py-0.5 rounded bg-black/50 border border-white/15 text-[9px] text-white/60">
+              Ctrl+K
+            </kbd>
+          </button>
+
           {/* ✅ REAL-TIME NOTIFICATION BELL */}
           <div className="relative" ref={notifRef}>
             <button
@@ -321,7 +333,7 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
 
               <Link
                 key="security-protocol"
-                href="/dashboard/profile"
+                href="/dashboard/profile#update-password"
                 className={dropdownItemClasses}
               >
                 <RiBuilding2Fill className="h-6 w-6 text-white opacity-40 shrink-0 group-hover:text-red-500 group-hover:opacity-100 transition-all" />

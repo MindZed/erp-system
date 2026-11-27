@@ -21,9 +21,7 @@ interface BusinessContext {
 export async function generateReconGeminiDiagnostic(
   context: BusinessContext
 ): Promise<ReconAiDiagnostic> {
-  const apiKey =
-    process.env.GEMINI_API_KEY ||
-    "AQ.Ab8RN6Lr1ymXHXI4uxu_uFh8QncBx73hXZG_E4qjVeD5aaDJwQ";
+  const apiKey = process.env.GEMINI_API_KEY;
 
   const prompt = `You are a Senior Operational and Financial Benchmark Auditor at MindZed Technologies.
 Analyze this food & beverage / retail establishment's ground audit survey data:

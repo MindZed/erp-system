@@ -26,8 +26,15 @@ model User {
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
-  // Permissions
-  role UserRole @default(EMPLOYEE)
+  // Permissions & Lifecycle
+  role               UserRole  @default(EMPLOYEE)
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(false)
+  deactivatedAt      DateTime?
+  deactivatedBy      String?
+  deactivateReason   String?
+  department         String?
+  designation        String?
 
   // --- START: New Profile Fields ---
   bio           String?   @db.Text
@@ -112,11 +119,20 @@ model Client {
   invoices     Invoice[]
 
   // --- API Gateway Relations ---
-  walletBalance Float          @default(0)
-  apiKeys       ClientApiKey[]
+  walletBalance     Float          @default(0)
+  apiKeys           ClientApiKey[]
+
+  // Multi-Currency & Non-Destructive Archival
+  preferredCurrency String         @default("INR")
+  isArchived        Boolean        @default(false)
+  archivedAt        DateTime?
+  archivedBy        String?
+  archiveReason     String?
 
   // Lead Management Relation
   convertedFromLead Lead?
+
+  @@index([isArchived])
 }
 
 enum ClientStatus {
@@ -143,7 +159,8 @@ model Project {
   priority     Priority      @default(MEDIUM)
 
   // Billing & Financials
-  budgetAmount Float?        // Overall project estimate/quote (INR)
+  budgetAmount Float?        // Overall project estimate/quote
+  currency     String        @default("INR")
 
 
   // ✅ fields for Archiving & Deletion logic
@@ -176,6 +193,7 @@ model Project {
   updatedAt DateTime @updatedAt
 
   @@index([createdById]) // Index for createdBy to facilitate lookups
+  @@index([isArchived, status])
   @@map("Project")
 }
 
@@ -205,13 +223,19 @@ model Task {
   status       TaskStatus @default(PENDING)
   statusReason String?    @map("status_reason")
 
+  // Archival (Zero Hard Delete)
+  isArchived    Boolean   @default(false)
+  archivedAt    DateTime?
+  archivedBy    String?
+  archiveReason String?
+
   // Dates
   startDate DateTime? @map("start_date") @db.Date
   endDate   DateTime? @map("end_date") @db.Date
 
   // Relations
   projectId String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Restrict)
 
   members TaskMember[]
 
@@ -220,7 +244,7 @@ model Task {
   createdBy   User?   @relation("CreatedTasks", fields: [createdById], references: [id])
 
   // Billing
-  price       Float?   // Billable amount for this task (INR)
+  price       Float?   // Billable amount for this task
   invoiceId   String?  // If billed, which invoice it's on
   invoice     Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
 
@@ -232,6 +256,8 @@ model Task {
   timeEntries TimeEntry[]
 
   @@index([createdById])
+  @@index([projectId, isArchived])
+  @@index([isArchived, status])
   @@map("Task")
 }
 
@@ -248,8 +274,8 @@ model TaskMember {
   taskId String
   userId String
 
-  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@unique([taskId, userId]) // Prevents duplicates
   @@index([taskId])
@@ -265,9 +291,15 @@ model Subtask {
   status       TaskStatus @default(PENDING)
   statusReason String?
 
+  // Archival
+  isArchived    Boolean   @default(false)
+  archivedAt    DateTime?
+  archivedBy    String?
+  archiveReason String?
+
   // Relations
   taskId String @map("task_id")
-  task   Task   @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task   Task   @relation(fields: [taskId], references: [id], onDelete: Restrict)
 
   // Tracking fields
   createdById String @map("created_by_id")
@@ -289,6 +321,7 @@ model Subtask {
   @@index([createdById])
   @@index([assignedToId])
   @@index([taskId])
+  @@index([isArchived])
   @@map("Subtask")
 }
 
@@ -309,6 +342,8 @@ model AuditLog {
   @@map("AuditLog")
   @@index([userId])
   @@index([targetId])
+  @@index([timestamp])
+  @@index([action, timestamp])
 }
 
 // ✅ Comments Used for Queries!
@@ -321,15 +356,15 @@ model Comment {
 
   // The operator who wrote the comment
   authorId  String
-  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Restrict)
 
   // The task this comment belongs to
   taskId    String
-  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Restrict)
 
   // Optional: If the comment is specifically tied to a subtask
   subtaskId String?
-  subtask   Subtask? @relation(fields: [subtaskId], references: [id], onDelete: Cascade)
+  subtask   Subtask? @relation(fields: [subtaskId], references: [id], onDelete: Restrict)
 }
 
 // ==========================================
@@ -414,19 +449,19 @@ model Notification {
   
   createdAt DateTime @default(now())
 
-  @@index([userId])
-  @@index([isRead])
+  @@index([userId, isRead, createdAt])
   @@map("Notification")
 }
 
 model PasswordResetToken {
   id        String   @id @default(cuid())
   email     String
-  token     String   @unique // This will be the 6-digit OTP
+  tokenHash String   @unique
+  attempts  Int      @default(0)
   expires   DateTime
   createdAt DateTime @default(now())
 
-  @@unique([email, token])
+  @@index([email])
 }
 
 // ==========================================
@@ -448,7 +483,7 @@ model ModalEndpoint {
   id          String   @id @default(cuid())
   name        String                         // e.g., "Modal Account 1"
   baseUrl     String                         // e.g., "https://your-app--openmodal-serve.modal.run/v1"
-  masterKey   String                         // Your root Modal API key
+  masterKey   String                         // Encrypted root Modal API key
   status      EndpointStatus @default(ACTIVE)
   priority    Int      @default(1)           // Lower = higher priority
 
@@ -480,7 +515,7 @@ model ClientApiKey {
   // Ownership
   ownerType      ApiKeyOwnerType @default(CLIENT)
   clientId       String?                     // Optional: only for CLIENT type
-  client         Client?  @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  client         Client?  @relation(fields: [clientId], references: [id], onDelete: Restrict)
   ownerName      String?                     // For INTERNAL or CUSTOM types
 
   // Controls
@@ -552,7 +587,7 @@ model WhatsAppDemoType {
   greetingMessage   String?  @db.Text         // First message sent on new conversation
   faqPairs          String?  @db.Text         // JSON array of {q, a} pairs
   modelName         String?                   // Which AI model to use (from ModelPricing)
-  apiKey            String?  @db.Text         // The Gateway API Key to use for this demo
+  apiKey            String?  @db.Text         // Encrypted Gateway API Key to use for this demo
   isActive          Boolean  @default(false)  // Only ONE can be active at a time
   
   createdAt         DateTime @default(now())
@@ -570,8 +605,15 @@ model WhatsAppWhitelist {
 }
 
 // ==========================================
-// BILLING & TIME TRACKING LAYER
+// BILLING & EXPENSE LEDGER LAYER
 // ==========================================
+
+model InvoiceSequence {
+  year       Int @id
+  lastNumber Int @default(0)
+
+  @@map("InvoiceSequence")
+}
 
 model Invoice {
   id            String        @id @default(cuid())
@@ -579,28 +621,39 @@ model Invoice {
   
   // Parties
   clientId      String
-  client        Client        @relation(fields: [clientId], references: [id])
+  client        Client        @relation(fields: [clientId], references: [id], onDelete: Restrict)
   
   projectId     String
-  project       Project       @relation(fields: [projectId], references: [id])
+  project       Project       @relation(fields: [projectId], references: [id], onDelete: Restrict)
   
+  // Multi-Currency & FX Snapshot
+  currency           String   @default("INR")
+  exchangeRateToBase Float    @default(1)
+  baseTotalAmount    Float?
+
   // Financial
-  subtotal      Float         @default(0)   // Sum of task prices
+  subtotal      Float         @default(0)   // Sum of task prices + custom items
   
-  // GST (optional)
+  // Taxes (CGST+SGST, IGST, or NONE for export/USD)
+  taxType       String        @default("CGST_SGST")
   gstEnabled    Boolean       @default(false)
-  cgstRate      Float         @default(9)    // CGST % (half of total GST)
-  sgstRate      Float         @default(9)    // SGST % (half of total GST)
+  cgstRate      Float         @default(9)
+  sgstRate      Float         @default(9)
+  igstRate      Float         @default(0)
   cgstAmount    Float         @default(0)
   sgstAmount    Float         @default(0)
+  igstAmount    Float         @default(0)
   
-  discountAmount Float        @default(0)    // Flat discount applied
-  amountPaid    Float         @default(0)    // Track partial payments
+  discountAmount Float        @default(0)
+  amountPaid    Float         @default(0)
   
-  totalAmount   Float         @default(0)    // subtotal - discount + cgst + sgst
+  totalAmount   Float         @default(0)
   
-  // Status
-  status        InvoiceStatus @default(DRAFT)
+  // Status & Non-Destructive Voiding
+  status         InvoiceStatus @default(DRAFT)
+  cancelledAt    DateTime?
+  cancelledBy    String?
+  cancelReason   String?
   
   // Dates
   issueDate     DateTime      @default(now()) @db.Date
@@ -610,13 +663,10 @@ model Invoice {
   // Notes
   notes         String?       @db.Text
   
-  // Linked tasks (the billable items)
+  // Relations
   tasks         Task[]
-  
-  // Custom line items (for extras not tied to tasks)
   lineItems     InvoiceLineItem[]
-  
-  // Time entries (for reference, if time tracking is used)
+  payments      InvoicePayment[]
   timeEntries   TimeEntry[]
   
   createdAt     DateTime      @default(now())
@@ -624,8 +674,24 @@ model Invoice {
   
   @@index([clientId])
   @@index([projectId])
-  @@index([status])
+  @@index([status, createdAt])
   @@map("Invoice")
+}
+
+model InvoicePayment {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  amount      Float
+  paymentDate DateTime @default(now())
+  method      String   @default("BANK_TRANSFER")
+  reference   String?
+  notes       String?
+  recordedBy  String?
+  createdAt   DateTime @default(now())
+
+  @@index([invoiceId])
+  @@map("InvoicePayment")
 }
 
 model InvoiceLineItem {
@@ -655,10 +721,10 @@ model TimeEntry {
   id          String   @id @default(cuid())
   
   userId      String
-  user        User     @relation(fields: [userId], references: [id])
+  user        User     @relation(fields: [userId], references: [id], onDelete: Restrict)
   
   projectId   String
-  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Restrict)
   
   taskId      String?
   task        Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
@@ -668,12 +734,11 @@ model TimeEntry {
   
   description String?
   date        DateTime @db.Date
-  hours       Float                    // Decimal hours (e.g., 2.5)
+  hours       Float
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   
-  // Optional invoice linkage (for reporting)
   invoiceId   String?
   invoice     Invoice? @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
   
@@ -684,7 +749,7 @@ model TimeEntry {
 }
 
 // ==========================================
-// BILLING SETTINGS & PROJECT DEPENDENCIES
+// BILLING SETTINGS, DEPENDENCIES & EXPENSES
 // ==========================================
 
 model AgencySettings {
@@ -693,7 +758,10 @@ model AgencySettings {
   address            String?  @db.Text
   taxId              String?
   bankDetails        String?  @db.Text
+  intlBankDetails    String?  @db.Text
   termsAndConditions String?  @db.Text
+  defaultCurrency    String   @default("INR")
+  fxRates            String?  @db.Text
 
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
@@ -702,24 +770,75 @@ model AgencySettings {
 }
 
 model ExternalDependency {
-  id              String    @id @default(cuid())
-  projectId       String
-  project         Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id                 String    @id @default(cuid())
+  projectId          String
+  project            Project   @relation(fields: [projectId], references: [id], onDelete: Restrict)
   
-  name            String    // e.g., "DigitalOcean Droplet", "GoDaddy Domain"
-  provider        String?   // e.g., "DigitalOcean", "GoDaddy"
-  cost            Float     @default(0)
+  name               String    // e.g., "DigitalOcean Droplet", "GoDaddy Domain"
+  provider           String?   // e.g., "DigitalOcean", "GoDaddy"
+  cost               Float     @default(0)
+  currency           String    @default("INR")
+  exchangeRateToBase Float     @default(1)
+  baseCost           Float?
+  billingCycle       String    @default("ONE_TIME")
   
-  purchaseDate    DateTime? @db.Date
-  nextRenewalDate DateTime? @db.Date
+  purchaseDate       DateTime? @db.Date
+  nextRenewalDate    DateTime? @db.Date
   
-  notes           String?   @db.Text
+  notes              String?   @db.Text
+  isArchived         Boolean   @default(false)
+  archivedAt         DateTime?
   
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
   
   @@index([projectId])
+  @@index([isArchived])
   @@map("ExternalDependency")
+}
+
+enum ExpenseCategory {
+  INFRASTRUCTURE
+  SAAS_SUBSCRIPTION
+  DOMAIN_HOSTING
+  VPN_SECURITY
+  AI_COMPUTE
+  MARKETING
+  CONTRACTOR
+  OFFICE_ADMIN
+  OTHER
+}
+
+enum BillingCycle {
+  ONE_TIME
+  MONTHLY
+  QUARTERLY
+  YEARLY
+}
+
+model CompanyExpense {
+  id                 String          @id @default(cuid())
+  title              String
+  vendor             String?
+  category           ExpenseCategory @default(SAAS_SUBSCRIPTION)
+  amount             Float
+  currency           String          @default("USD")
+  exchangeRateToBase Float           @default(84.5)
+  baseAmount         Float
+  billingCycle       BillingCycle    @default(MONTHLY)
+  expenseDate        DateTime        @default(now()) @db.Date
+  nextRenewalDate    DateTime?       @db.Date
+  notes              String?         @db.Text
+  isArchived         Boolean         @default(false)
+  archivedAt         DateTime?
+  createdById        String?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([category])
+  @@index([nextRenewalDate])
+  @@index([isArchived])
+  @@map("CompanyExpense")
 }
 
 // ==========================================
@@ -1132,7 +1251,11 @@ model FieldRecon {
   
   // Field Agent Assignment
   conductedById        String
-  conductedBy          User           @relation("ConductedRecons", fields: [conductedById], references: [id])
+  conductedBy          User           @relation("ConductedRecons", fields: [conductedById], references: [id], onDelete: Restrict)
+
+  // Non-destructive archival
+  isArchived           Boolean        @default(false)
+  archivedAt           DateTime?
   
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
@@ -1141,6 +1264,7 @@ model FieldRecon {
   @@index([cluster])
   @@index([industry])
   @@index([status])
+  @@index([isArchived])
   @@index([createdAt])
   @@map("FieldRecon")
 }

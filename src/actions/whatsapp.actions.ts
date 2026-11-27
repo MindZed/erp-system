@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+import { encryptSecret, maskSecret } from "@/lib/crypto";
 
 async function requireAdmin() {
   const session = await auth();
@@ -16,28 +17,46 @@ async function requireAdmin() {
 
 export async function getWhatsAppDemoTypes() {
   await requireAdmin();
-  return prisma.whatsAppDemoType.findMany({
+  const demos = await prisma.whatsAppDemoType.findMany({
     orderBy: { createdAt: "desc" },
   });
+  return demos.map((d) => ({
+    ...d,
+    apiKey: d.apiKey ? maskSecret(d.apiKey) : null,
+  }));
 }
 
 export async function createDemoType(data: { name: string; systemPrompt: string; businessData?: string; greetingMessage?: string; faqPairs?: string; modelName?: string; apiKey?: string }) {
   await requireAdmin();
+  const encryptedApiKey = data.apiKey ? encryptSecret(data.apiKey.trim()) : undefined;
   const res = await prisma.whatsAppDemoType.create({
-    data
+    data: {
+      ...data,
+      apiKey: encryptedApiKey,
+    },
   });
   revalidatePath("/dashboard/admin/whatsapp/demos");
-  return res;
+  return { ...res, apiKey: res.apiKey ? maskSecret(res.apiKey) : null };
 }
 
 export async function updateDemoType(id: string, data: any) {
   await requireAdmin();
+  const updatePayload = { ...data };
+  // Preserve existing encrypted key if UI submitted masked placeholder
+  if (typeof updatePayload.apiKey === "string") {
+    const trimmed = updatePayload.apiKey.trim();
+    if (!trimmed || trimmed.includes("••••")) {
+      delete updatePayload.apiKey;
+    } else {
+      updatePayload.apiKey = encryptSecret(trimmed);
+    }
+  }
   const res = await prisma.whatsAppDemoType.update({
     where: { id },
-    data
+    data: updatePayload,
   });
   revalidatePath("/dashboard/admin/whatsapp/demos");
-  return res;
+  return { ...res, apiKey: res.apiKey ? maskSecret(res.apiKey) : null };
 }
 
 export async function deleteDemoType(id: string) {
@@ -84,7 +103,6 @@ export async function addToWhitelist(phoneNumber: string, label: string) {
       await waState.sock.sendMessage(`${phoneNumber}@s.whatsapp.net`, { 
         text: "✅ *Success!*\nYour number has been whitelisted for the AI Demo Gateway. You can now chat with the active AI persona." 
       });
-      console.log(`[WA-AI] Sent whitelist confirmation to ${phoneNumber}`);
     }
   } catch (e) {
     console.error("[WA-AI] Failed to send whitelist confirmation:", e);

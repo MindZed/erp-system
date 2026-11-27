@@ -3,7 +3,6 @@
 import React from "react";
 import { motion } from "framer-motion";
 import Link from "next/link";
-import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
 import RestoreProjectButton from "@/app/components/crud/RestoreProjectButton";
 
 const tableVariants = {
@@ -64,7 +63,7 @@ export default function ArchiveTableClient({ projects, isAdmin, currentUserId }:
                             {project.deleteReason || "No reason provided"}
                         </td>
                         <td className="px-6 py-5 whitespace-nowrap text-center">
-                            <div className="flex justify-center items-center gap-3 opacity-50 group-hover:opacity-100 transition-opacity">
+                            <div className="flex justify-center items-center gap-3 opacity-60 group-hover:opacity-100 transition-opacity">
                                 {canRestore ? (
                                     <div className="scale-110">
                                         <RestoreProjectButton projectId={project.id} />
@@ -72,20 +71,9 @@ export default function ArchiveTableClient({ projects, isAdmin, currentUserId }:
                                 ) : (
                                     <span className="text-[9px] font-black uppercase text-red-500/50 bg-red-500/10 px-2 py-1 rounded">Access Denied</span>
                                 )}
-                                {isAdmin && (
-                                    <>
-                                        <span className="text-white/20">|</span>
-                                        <div className="scale-110">
-                                            <DeleteTargetButton
-                                                targetId={project.id}
-                                                target="project"
-                                                targetName={project.name}
-                                                isPermanent={true}
-                                                className="p-2 bg-black/40 border border-white/10 rounded-xl hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 transition-all text-white"
-                                            />
-                                        </div>
-                                    </>
-                                )}
+                                <span className="text-[9px] font-black uppercase tracking-widest text-white/30 bg-white/5 border border-white/10 px-2.5 py-1 rounded-md">
+                                    Protected Record
+                                </span>
                             </div>
                         </td>
                     </motion.tr>

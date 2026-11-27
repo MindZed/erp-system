@@ -21,10 +21,12 @@ export default async function NewInvoicePage() {
     select: {
       id: true,
       name: true,
+      currency: true,
       client: {
         select: {
           id: true,
           name: true,
+          preferredCurrency: true,
         }
       }
     },

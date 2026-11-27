@@ -174,7 +174,7 @@ export default function DemosClient({ initialDemos, models }: { initialDemos: an
 
               <div>
                 <label className="block text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-2">API Gateway Key (Required for AI Responses)</label>
-                <input name="apiKey" type="password" required defaultValue={editingDemo?.apiKey} placeholder={editingDemo?.apiKey ? "••••••••••••••••" : "sk-..."} className="w-full bg-black/50 border border-white/10 px-4 py-3 rounded-xl text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all text-white font-mono" />
+                <input name="apiKey" type="password" required={!editingDemo} defaultValue={editingDemo?.apiKey || ""} placeholder={editingDemo?.apiKey ? "Leave untouched to keep existing key" : "mz-sk-..."} className="w-full bg-black/50 border border-white/10 px-4 py-3 rounded-xl text-sm focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all text-white font-mono" />
               </div>
 
               <div className="flex gap-4 pt-4 border-t border-white/5">

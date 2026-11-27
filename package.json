@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build && tsc --project tsconfig.server.json",
-    "postinstall": "prisma generate && prisma db push --accept-data-loss",
+    "postinstall": "prisma generate",
+    "db:push": "prisma db push",
     "start": "node dist/server.js",
     "lint": "eslint"
   },
@@ -40,7 +41,8 @@
     "react-hot-toast": "^2.6.0",
     "resend": "^6.9.1",
     "uploadthing": "^7.7.4",
-    "use-debounce": "^10.1.0"
+    "use-debounce": "^10.1.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

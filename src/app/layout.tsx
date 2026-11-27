@@ -7,6 +7,7 @@ import localFont from "next/font/local";
 import { Sora } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { NavigationProgressBarProvider } from "./components/ui/NavigationProgressBar";
+import ScrollbarManager from "./components/ui/ScrollbarManager";
 
 const clashDisplay = localFont({
   src: "../fonts/ClashDisplay-Variable.ttf",
@@ -38,6 +39,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark" data-theme="dark">
       <body className={`${clashDisplay.className} ${sora.variable} ${clashDisplay.variable}`}>
+        <ScrollbarManager />
         <AuthProvider>
           <NavigationProgressBarProvider>
             <div className="min-h-screen">{children}</div>

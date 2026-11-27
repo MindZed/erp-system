@@ -1,17 +1,17 @@
-import { getModelPricing, deleteModelPricing, getModalEndpoints } from "@/actions/gateway.actions";
+import { getModelPricing, deleteModelPricing, getDecryptedActiveEndpoints } from "@/actions/gateway.actions";
 import PricingFormClient from "./components/PricingFormClient";
 import DeleteFormClient from "../components/DeleteFormClient";
 
 export default async function PricingPage() {
   const [pricingTiers, endpoints] = await Promise.all([
     getModelPricing(),
-    getModalEndpoints()
+    getDecryptedActiveEndpoints()
   ]);
 
   // Auto-discover models from all active endpoints
   const discoveredModels = new Set<string>();
   
-  await Promise.all(endpoints.filter(e => e.status === "ACTIVE").map(async (endpoint) => {
+  await Promise.all(endpoints.map(async (endpoint) => {
     try {
       const url = `${endpoint.baseUrl.replace(/\/$/, "")}/models`;
       const res = await fetch(url, {

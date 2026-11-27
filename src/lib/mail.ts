@@ -42,54 +42,67 @@ export const sendPasswordResetEmail = async (email: string, token: string) => {
 // ==========================================
 // NEW: ONBOARDING EMAIL FOR NEW USERS
 // ==========================================
-export const sendOnboardingEmail = async (email: string, name: string, tempPassword: string) => {
-  // Ensure to update this URL to your actual production domain when deployed
-  const loginUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://infinity.mindzed.tech/login';
+export const sendOnboardingEmail = async (
+  email: string,
+  name: string,
+  tempPassword: string,
+  roleLabel: string = "Team Member"
+) => {
+  const baseAppUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "https://infinity.mindzed.tech").replace(/\/$/, "");
+  const loginUrl = `${baseAppUrl}/login`;
 
   try {
     const { data, error } = await resend.emails.send({
-      from: 'MindZed Systems <security@mindzed.tech>', 
+      from: 'MindZed Systems <security@mindzed.tech>',
       to: email,
-      subject: 'WELCOME TO MINDZED: System Access Granted',
+      subject: 'WELCOME TO MINDZED ERP: Your Account Credentials',
       html: `
-        <div style="font-family: 'Inter', sans-serif; background-color: #18181b; color: #ffffff; padding: 40px; border: 1px solid #27272a; border-radius: 16px; max-width: 550px; margin: auto;">
+        <div style="font-family: 'Inter', sans-serif; background-color: #141416; color: #ffffff; padding: 40px; border: 1px solid #27272a; border-radius: 16px; max-width: 560px; margin: auto;">
           
-          <h1 style="color: #ed1c24; font-size: 22px; font-weight: 900; text-transform: uppercase; margin-bottom: 24px; text-align: center; letter-spacing: 1px;">
-            System Access Granted
+          <h1 style="color: #ed1c24; font-size: 22px; font-weight: 900; text-transform: uppercase; margin-bottom: 16px; text-align: center; letter-spacing: 1.5px;">
+            Welcome to MindZed ERP
           </h1>
           
           <p style="font-size: 15px; line-height: 1.6; color: #e4e4e7;">
-            Welcome to MindZed Infinity, Operator <strong>${name}</strong>.
+            Hello <strong>${name}</strong>,
           </p>
           
-          <p style="font-size: 15px; line-height: 1.6; color: #e4e4e7; margin-bottom: 30px;">
-            Your terminal access has been provisioned. Below is your temporary clearance key. Please copy this key to securely access the system.
+          <p style="font-size: 14px; line-height: 1.6; color: #d4d4d8; margin-bottom: 24px;">
+            Your official <strong>MindZed ERP</strong> account has been provisioned by Administration/HR with the role of <strong>${roleLabel}</strong>. Use the login credentials below to sign in for the first time:
           </p>
           
-          <div style="margin: 0 auto 30px auto; padding: 20px; background: #000000; border: 1px dashed #ed1c24; border-radius: 8px; text-align: center; max-width: 300px;">
-            <p style="font-size: 10px; color: #a1a1aa; text-transform: uppercase; margin: 0 0 8px 0; font-weight: bold; letter-spacing: 1px;">Temporary Key</p>
-            <span style="font-size: 24px; font-weight: 700; letter-spacing: 3px; color: #ffffff; font-family: monospace; user-select: all;">${tempPassword}</span>
+          <div style="margin: 0 auto 28px auto; padding: 20px; background: #09090b; border: 1px dashed #ed1c24; border-radius: 10px; text-align: left;">
+            <p style="font-size: 11px; color: #a1a1aa; text-transform: uppercase; margin: 0 0 4px 0; font-weight: bold; letter-spacing: 1px;">Login Username (Email)</p>
+            <p style="font-size: 15px; font-weight: 700; color: #ffffff; font-family: monospace; margin: 0 0 16px 0;">${email}</p>
+
+            <p style="font-size: 11px; color: #a1a1aa; text-transform: uppercase; margin: 0 0 4px 0; font-weight: bold; letter-spacing: 1px;">Temporary Password</p>
+            <p style="font-size: 20px; font-weight: 800; letter-spacing: 2px; color: #ffffff; font-family: monospace; margin: 0; user-select: all;">${tempPassword}</p>
           </div>
 
-          <div style="text-align: center; margin-bottom: 40px;">
+          <div style="text-align: center; margin-bottom: 32px;">
             <a href="${loginUrl}" style="display: inline-block; padding: 14px 32px; background-color: #ed1c24; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 1.5px; border-radius: 8px;">
-              Access Command Center
+              Sign In to MindZed ERP
             </a>
           </div>
 
-          <div style="background-color: #27272a; padding: 24px; border-radius: 8px; border-left: 4px solid #ed1c24;">
-            <h3 style="margin: 0 0 12px 0; font-size: 13px; color: #ffffff; text-transform: uppercase; letter-spacing: 1px;">Mandatory Security Protocol</h3>
-            <ol style="margin: 0; padding-left: 16px; font-size: 13px; color: #a1a1aa; line-height: 1.6;">
-              <li style="margin-bottom: 8px;">Log in using the temporary key provided above.</li>
-              <li style="margin-bottom: 8px;">Navigate to the <strong>Security Protocol</strong> sector via the top-right user menu.</li>
-              <li style="margin-bottom: 8px;">Scroll down to the <strong>Credential Modification Interface</strong>.</li>
-              <li>Enter your temporary key as the "Current Secret Key", then establish a permanent, secure password.</li>
+          <div style="background-color: #27272a; padding: 20px 24px; border-radius: 10px; border-left: 4px solid #ed1c24; margin-bottom: 20px;">
+            <h3 style="margin: 0 0 10px 0; font-size: 13px; color: #ffffff; text-transform: uppercase; letter-spacing: 1px;">Mandatory First-Login Security Steps</h3>
+            <ol style="margin: 0; padding-left: 18px; font-size: 13px; color: #d4d4d8; line-height: 1.7;">
+              <li style="margin-bottom: 6px;">Sign in at <a href="${loginUrl}" style="color: #f87171;">${loginUrl}</a> using your email and temporary password.</li>
+              <li style="margin-bottom: 6px;">You will be prompted to navigate to <strong>Update Password</strong> (accessible via the top-right user menu).</li>
+              <li>Enter your temporary password under <strong>Current Secret Key</strong> and immediately set a strong personal password.</li>
             </ol>
           </div>
+
+          <div style="background-color: rgba(239, 68, 68, 0.12); padding: 14px 18px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.35);">
+            <p style="margin: 0; font-size: 12px; color: #fca5a5; line-height: 1.5;">
+              <strong>Security Warning:</strong> Never share your password, login credentials, or OTPs with anyone—including coworkers or individuals claiming to be IT support. MindZed Administrators will never ask for your password.
+            </p>
+          </div>
           
-          <div style="margin-top: 40px; border-top: 1px solid #27272a; padding-top: 20px; text-align: center;">
-            <p style="color: #ed1c24; font-size: 10px; font-weight: bold; letter-spacing: 2px; margin: 0;">MINDZED COMMAND CENTER &copy; ${new Date().getFullYear()}</p>
-            <p style="color: #71717a; font-size: 10px; margin-top: 8px;">This is an automated system transmission. Do not reply.</p>
+          <div style="margin-top: 32px; border-top: 1px solid #27272a; padding-top: 20px; text-align: center;">
+            <p style="color: #ed1c24; font-size: 10px; font-weight: bold; letter-spacing: 2px; margin: 0;">MINDZED ERP &copy; ${new Date().getFullYear()}</p>
+            <p style="color: #71717a; font-size: 10px; margin-top: 8px;">This is an automated system transmission. Please do not reply.</p>
           </div>
 
         </div>

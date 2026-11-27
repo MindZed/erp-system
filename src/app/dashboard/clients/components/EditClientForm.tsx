@@ -4,14 +4,16 @@ import { useActionState } from "react";
 import { ClientStatus } from "@prisma/client";
 import { updateClient } from "@/actions/client/client.actions";
 import HeroSelect from "@/app/components/ui/HeroSelect";
+import { CURRENCY_OPTIONS } from "@/lib/currency";
 
 interface ClientData {
   id: string;
-  name: string;        
-  companyName: string | null; 
+  name: string;
+  companyName: string | null;
   phone: string | null;
   contactEmail: string | null;
   status: ClientStatus;
+  preferredCurrency?: string;
 }
 
 const initialState = {
@@ -30,7 +32,6 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
       action={formAction}
       className="space-y-6 max-w-2xl w-full mx-auto bg-[#131313]/80 backdrop-blur-xl p-8 rounded-[2rem] border border-white/5 shadow-2xl transition-all duration-300 hover:border-white/10"
     >
-      {/* Hidden Field for Client ID */}
       <input type="hidden" name="id" value={initialClient.id} />
 
       <div>
@@ -38,11 +39,10 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
           Quick <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">Edit</span>
         </h2>
         <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.3em] mb-6">
-          Updating Lead Metadata
+          Updating Client Metadata & Billing Preferences
         </p>
       </div>
 
-      {/* Display Success/Error Message */}
       {state.message && (
         <p
           className={`p-4 rounded-xl text-xs font-black uppercase tracking-widest border ${
@@ -56,7 +56,6 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Person Name Field */}
         <div className="md:col-span-2">
           <label htmlFor="name" className="inline-flex gap-1 text-[10px] text-white/40 font-black uppercase tracking-widest mb-2 block">
             Contact <span>Person</span> <span>Name</span>
@@ -71,7 +70,6 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
           />
         </div>
 
-        {/* Company Name Field */}
         <div className="md:col-span-2">
           <label htmlFor="companyName" className="inline-flex gap-1 text-[10px] text-white/40 font-black uppercase tracking-widest mb-2 block">
             Associated <span>Company</span>
@@ -86,7 +84,6 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
           />
         </div>
 
-        {/* Contact email Field */}
         <div>
           <label htmlFor="email" className="inline-flex gap-1 text-[10px] text-white/40 font-black uppercase tracking-widest mb-2 block">
             Direct <span>Email</span>
@@ -95,13 +92,11 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
             type="email"
             id="email"
             name="email"
-            required
             defaultValue={initialClient.contactEmail || ""}
             className="w-full bg-black/40 backdrop-blur-md border border-white/10 rounded-2xl p-4 text-sm text-white focus:border-red-500 outline-none transition-all placeholder:text-white/20 hover:border-white/20 focus:bg-white/5 focus:shadow-[0_0_15px_rgba(239,68,68,0.2)] font-bold"
           />
         </div>
 
-        {/* phone Field */}
         <div>
           <label htmlFor="phone" className="inline-flex gap-1 text-[10px] text-white/40 font-black uppercase tracking-widest mb-2 block">
             Phone <span>No.</span>
@@ -115,8 +110,7 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
           />
         </div>
 
-        {/* status Dropdown */}
-        <div className="md:col-span-2">
+        <div>
           <HeroSelect
             id="status"
             name="status"
@@ -127,6 +121,17 @@ export default function EditClientForm({ initialClient }: EditClientFormProps) {
               value: status,
               label: status,
             }))}
+          />
+        </div>
+
+        <div>
+          <HeroSelect
+            id="preferredCurrency"
+            name="preferredCurrency"
+            label="Billing Currency"
+            isRequired
+            defaultValue={initialClient.preferredCurrency || "INR"}
+            options={CURRENCY_OPTIONS}
           />
         </div>
       </div>

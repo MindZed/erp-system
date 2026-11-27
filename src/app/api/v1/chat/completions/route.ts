@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { checkRateLimit } from "@/lib/rate-limiter";
 import { ApiKeyOwnerType, EndpointStatus } from "@prisma/client";
 import { hashApiKey } from "@/lib/generate-api-key";
+import { decryptSecret } from "@/lib/crypto";
 
 export async function POST(req: NextRequest) {
   try {
@@ -106,7 +107,7 @@ export async function POST(req: NextRequest) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${selectedEndpoint.masterKey}`,
+        "Authorization": `Bearer ${decryptSecret(selectedEndpoint.masterKey)}`,
       },
       body: JSON.stringify(body),
     });

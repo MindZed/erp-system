@@ -24,6 +24,8 @@ export default async function EditUserPage(props: any) {
       name: true,
       email: true,
       role: true,
+      department: true,
+      designation: true,
     }
   });
 

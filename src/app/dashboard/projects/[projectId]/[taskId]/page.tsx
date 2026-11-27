@@ -75,6 +75,7 @@ export default async function TaskDetailPage({ params, searchParams }: any) {
       },
 
       subtasks: {
+        where: { isArchived: false },
         orderBy: { createdAt: "asc" },
         select: {
           id: true,

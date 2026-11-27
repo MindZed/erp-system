@@ -64,6 +64,43 @@ const normalizeBulkTaskName = (value: string): string => {
     .replace(/^\s*\d+\s*[.)]\s+/, "");
 };
 
+const parseFlexibleDate = (raw: string): Date | null => {
+  const trimmed = raw.trim();
+  const dmyMatch = trimmed.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmyMatch) {
+    const day = parseInt(dmyMatch[1]!, 10);
+    const month = parseInt(dmyMatch[2]!, 10);
+    const year = parseInt(dmyMatch[3]!, 10);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    if (
+      dt.getUTCFullYear() === year &&
+      dt.getUTCMonth() === month - 1 &&
+      dt.getUTCDate() === day
+    ) {
+      return dt;
+    }
+    return null;
+  }
+  const ymdMatch = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (ymdMatch) {
+    const year = parseInt(ymdMatch[1]!, 10);
+    const month = parseInt(ymdMatch[2]!, 10);
+    const day = parseInt(ymdMatch[3]!, 10);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const dt = new Date(Date.UTC(year, month - 1, day));
+    if (
+      dt.getUTCFullYear() === year &&
+      dt.getUTCMonth() === month - 1 &&
+      dt.getUTCDate() === day
+    ) {
+      return dt;
+    }
+    return null;
+  }
+  return null;
+};
+
 const parseBulkTasks = (raw: string): { tasks: BulkParsedTask[]; error: string | null } => {
   const lines = raw
     .split(/\r?\n/)
@@ -86,14 +123,14 @@ const parseBulkTasks = (raw: string): { tasks: BulkParsedTask[]; error: string |
     const startRaw = parts.length >= 3 ? parts[1] : null;
     const endRaw = parts.length >= 3 ? parts[2] : parts.length === 2 ? parts[1] : null;
 
-    const startDate = startRaw ? new Date(startRaw) : null;
-    const endDate = endRaw ? new Date(endRaw) : null;
+    const startDate = startRaw ? parseFlexibleDate(startRaw) : null;
+    const endDate = endRaw ? parseFlexibleDate(endRaw) : null;
 
-    if (startRaw && (Number.isNaN(startDate!.getTime()) || startRaw.length < 8)) {
-      return { tasks: [], error: `Error: Line ${lineNumber} has an invalid start date.` };
+    if (startRaw && !startDate) {
+      return { tasks: [], error: `Error: Line ${lineNumber} has an invalid start date. Use DD-MM-YYYY.` };
     }
-    if (endRaw && (Number.isNaN(endDate!.getTime()) || endRaw.length < 8)) {
-      return { tasks: [], error: `Error: Line ${lineNumber} has an invalid end date.` };
+    if (endRaw && !endDate) {
+      return { tasks: [], error: `Error: Line ${lineNumber} has an invalid end date. Use DD-MM-YYYY.` };
     }
     if (startDate && endDate && endDate < startDate) {
       return { tasks: [], error: `Error: Line ${lineNumber} end date cannot be earlier than start date.` };
@@ -151,12 +188,12 @@ export async function getProjectFormInitData() {
 
   const [clients, managers] = await Promise.all([
     prisma.client.findMany({
-      where: { status: "ACTIVE" },
-      select: { id: true, name: true },
+      where: { status: "ACTIVE", isArchived: false },
+      select: { id: true, name: true, preferredCurrency: true },
       orderBy: { name: "asc" },
     }),
     prisma.user.findMany({
-      where: { role: "MANAGER" },
+      where: { role: "MANAGER", isActive: true },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
@@ -190,6 +227,7 @@ export async function createProject(
     const priority = formData.get("priority") as Priority;
     const budgetAmountRaw = formData.get("budgetAmount") as string;
     const budgetAmount = budgetAmountRaw ? parseFloat(budgetAmountRaw) : null;
+    const currencyRaw = (formData.get("currency") as string) || "";
 
     if (!name || !clientId || !priority) {
       return { message: "Error: Project Name, Client, and Priority are required." };
@@ -203,14 +241,16 @@ export async function createProject(
       return { message: "Error: A Project Manager is required." };
     }
 
-    const manager = await prisma.user.findUnique({
-      where: { id: managerId },
-      select: { role: true },
-    });
+    const [manager, client] = await Promise.all([
+      prisma.user.findUnique({ where: { id: managerId }, select: { role: true, isActive: true } }),
+      prisma.client.findUnique({ where: { id: clientId }, select: { preferredCurrency: true } }),
+    ]);
 
-    if (!manager || manager.role !== UserRole.MANAGER) {
-      return { message: "Error: Only MANAGER users can be assigned." };
+    if (!manager || manager.role !== UserRole.MANAGER || !manager.isActive) {
+      return { message: "Error: Only active MANAGER users can be assigned." };
     }
+
+    const currency = currencyRaw || client?.preferredCurrency || "INR";
 
     const project = await prisma.$transaction(async (tx) => {
       const p = await tx.project.create({
@@ -227,6 +267,7 @@ export async function createProject(
           status: ProjectStatus.PENDING,
           statusReason: null,
           budgetAmount,
+          currency,
         },
       });
       await tx.auditLog.create({
@@ -234,14 +275,13 @@ export async function createProject(
           userId: currentUserId,
           userRole: currentUserRole,
           action: "PROJECT_CREATE",
-          targetId: "NEW", 
-          details: `Created new project: "${name}" for Client ID: ${clientId}`,
+          targetId: p.id,
+          details: `Created project "${name}" for Client ID: ${clientId} (${currency})`,
         },
       });
       return p;
     });
 
-    // ✅ TRIGGER NOTIFICATION FOR MANAGER (if created by Admin)
     if (managerId !== currentUserId) {
       await createNotification(
         managerId,
@@ -281,6 +321,7 @@ export async function updateProject(
     const progress = parseInt(formData.get("progress") as string);
     const budgetAmountRaw = formData.get("budgetAmount") as string;
     const budgetAmount = budgetAmountRaw ? parseFloat(budgetAmountRaw) : null;
+    const currency = (formData.get("currency") as string) || "INR";
 
     if (!name || !clientId || !managerId || !status || !priority) {
       return { message: "Error: Missing required fields for update." };
@@ -301,6 +342,7 @@ export async function updateProject(
       const pendingTasks = await prisma.task.count({
         where: {
           projectId: projectId,
+          isArchived: false,
           status: { not: TaskStatus.COMPLETED }
         }
       });
@@ -327,6 +369,7 @@ export async function updateProject(
           statusReason: statusReason.trim() || null,
           progress: isNaN(progress) ? 0 : Math.max(0, Math.min(100, progress)),
           budgetAmount,
+          currency,
         },
       }),
       prisma.auditLog.create({
@@ -357,6 +400,13 @@ export async function deleteProject(
   try {
     const { id: currentUserId, role: currentUserRole } = await checkAuth();
 
+    if (isPermanent) {
+      return {
+        success: false,
+        message: "Zero Hard-Delete Policy: Projects cannot be permanently deleted to protect billing & audit records.",
+      };
+    }
+
     const project = await prisma.project.findUnique({
       where: { id: projectId },
       select: { name: true, isArchived: true, status: true },
@@ -366,32 +416,6 @@ export async function deleteProject(
 
     if (project.status === ProjectStatus.COMPLETED && currentUserRole !== UserRole.ADMIN) {
       return { success: false, message: "Error: Completed projects can only be archived by an Admin." };
-    }
-
-    if (isPermanent) {
-      if (currentUserRole !== UserRole.ADMIN) {
-        return { success: false, message: "Error: Only Admins can permanently delete records." };
-      }
-      if (!project.isArchived) {
-        return { success: false, message: "Error: Project must be archived before permanent deletion." };
-      }
-
-      await prisma.$transaction([
-        prisma.auditLog.create({
-          data: {
-            userId: currentUserId,
-            userRole: currentUserRole,
-            action: "PROJECT_PERMANENT_DELETE",
-            targetId: projectId,
-            details: `PERMANENT WIPE: Project "${project.name}" removed from database. Reason: ${reason}`,
-          },
-        }),
-        prisma.project.delete({ where: { id: projectId } }),
-      ]);
-
-      revalidatePath("/dashboard/projects");
-      revalidatePath("/dashboard/projects/archive");
-      return { success: true, message: `Project "${project.name}" permanently deleted.` };
     }
 
     await prisma.$transaction([
@@ -417,7 +441,6 @@ export async function deleteProject(
 
     revalidatePath("/dashboard/projects");
     return { success: true, message: `Project "${project.name}" archived successfully.` };
-
   } catch (error) {
     console.error("DELETE_PROJECT_ERROR", error);
     return { success: false, message: "Error: An unexpected error occurred." };
@@ -527,6 +550,7 @@ export async function getTaskFormInitData(projectId: string) {
 
   const assignableUsers = await prisma.user.findMany({
     where: {
+      isActive: true,
       OR: [
         { role: UserRole.EMPLOYEE },
         { id: project.managerId },
@@ -593,12 +617,12 @@ export async function createTask(
 
     if (assignedUserIds.length > 0) {
       const allowedUsers = await prisma.user.findMany({
-        where: { OR: [{ role: UserRole.EMPLOYEE }, { id: project.managerId }] },
+        where: { isActive: true, OR: [{ role: UserRole.EMPLOYEE }, { id: project.managerId }] },
         select: { id: true },
       });
       const allowedIds = new Set(allowedUsers.map((u) => u.id));
       for (const uid of assignedUserIds) {
-        if (!allowedIds.has(uid)) return { message: "Error: Invalid assignee selected." };
+        if (!allowedIds.has(uid)) return { message: "Error: Invalid or inactive assignee selected." };
       }
     }
 
@@ -739,26 +763,46 @@ export async function deleteTask(
     const role = (session?.user as any)?.role as UserRole;
 
     if (!session?.user || (role !== UserRole.ADMIN && role !== UserRole.MANAGER)) {
-      return { success: false, message: "Error: Only Admin or Manager can delete tasks." };
+      return { success: false, message: "Error: Only Admin or Manager can archive tasks." };
     }
 
     const task = await prisma.task.findUnique({
       where: { id: taskId },
-      select: { name: true },
+      select: { name: true, isArchived: true },
     });
 
-    await prisma.task.delete({ where: { id: taskId } });
+    if (!task) return { success: false, message: "Error: Task not found." };
+
+    await prisma.$transaction([
+      prisma.task.update({
+        where: { id: taskId },
+        data: {
+          isArchived: true,
+          archivedAt: new Date(),
+          archivedBy: session.user.id,
+          archiveReason: "Archived by Management",
+        },
+      }),
+      prisma.auditLog.create({
+        data: {
+          userId: session.user.id,
+          userRole: role,
+          action: "TASK_ARCHIVE",
+          targetId: taskId,
+          details: `ARCHIVED (Zero Hard Delete): Task "${task.name}" moved to archive.`,
+        },
+      }),
+    ]);
 
     revalidatePath(`/dashboard/projects/${projectId}`);
 
     return {
       success: true,
-      message: `Task "${task?.name}" deleted successfully.`,
+      message: `Task "${task.name}" archived successfully.`,
     };
-
   } catch (error) {
-    console.error("DELETE_TASK_ERROR", error);
-    return { success: false, message: "Error deleting task." };
+    console.error("ARCHIVE_TASK_ERROR", error);
+    return { success: false, message: "Error archiving task." };
   }
 }
 
@@ -958,7 +1002,26 @@ export async function deleteSubtask(subtaskId: string): Promise<DeleteResult> {
       };
     }
 
-    await prisma.subtask.delete({ where: { id: subtaskId } });
+    await prisma.$transaction([
+      prisma.subtask.update({
+        where: { id: subtaskId },
+        data: {
+          isArchived: true,
+          archivedAt: new Date(),
+          archivedBy: user.id,
+          archiveReason: "Archived by User",
+        },
+      }),
+      prisma.auditLog.create({
+        data: {
+          userId: user.id,
+          userRole: user.role,
+          action: "SUBTASK_ARCHIVE",
+          targetId: subtaskId,
+          details: `ARCHIVED (Zero Hard Delete): Subtask "${existing.name}" archived.`,
+        },
+      }),
+    ]);
 
     const parentTask = await prisma.task.findUnique({
       where: { id: existing.taskId },
@@ -971,11 +1034,11 @@ export async function deleteSubtask(subtaskId: string): Promise<DeleteResult> {
 
     return {
       success: true,
-      message: `Subtask "${existing.name}" deleted successfully.`,
+      message: `Subtask "${existing.name}" archived successfully.`,
     };
   } catch (err) {
-    console.error("DELETE_SUBTASK_ERROR", err);
-    return { success: false, message: "Error: Failed to delete subtask." };
+    console.error("ARCHIVE_SUBTASK_ERROR", err);
+    return { success: false, message: "Error: Failed to archive subtask." };
   }
 }
 
@@ -1057,12 +1120,12 @@ export async function bulkCreateTasks(
     if (!project) return { message: "Error: Project not found." };
 
     const allowedUsers = await prisma.user.findMany({
-      where: { OR: [{ role: UserRole.EMPLOYEE }, { id: project.managerId }] },
+      where: { isActive: true, OR: [{ role: UserRole.EMPLOYEE }, { id: project.managerId }] },
       select: { id: true },
     });
     const allowedIds = new Set(allowedUsers.map((u) => u.id));
     for (const uid of assignedUserIds) {
-      if (!allowedIds.has(uid)) return { message: "Error: Invalid operator selected." };
+      if (!allowedIds.has(uid)) return { message: "Error: Invalid or inactive operator selected." };
     }
 
     const pStart = project.startDate ? new Date(project.startDate).setHours(0, 0, 0, 0) : null;

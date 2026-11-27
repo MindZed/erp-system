@@ -21,6 +21,7 @@ export default async function EditClientPage({ params }: PageProps) {
       contactEmail: true,
       phone: true,
       status: true,
+      preferredCurrency: true,
     },
   });
 

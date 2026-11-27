@@ -3,6 +3,8 @@
 "use client";
 
 import { useActionState, useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { UserRole } from "@prisma/client";
 import { updateProfileDetails } from "@/actions/user.profile.actions";
 import { updatePassword } from "@/actions/auth/user.password.actions"; 
@@ -17,11 +19,15 @@ interface ProfileFormProps {
     cvUrl: string | null;
     skills: string[];
     role: UserRole;
+    mustChangePassword?: boolean;
   };
   currentUserRole: UserRole;
 }
 
 export default function ProfileForm({ user, currentUserRole }: ProfileFormProps) {
+  const router = useRouter();
+  const { update: updateSession } = useSession();
+
   // --- ACTION STATE 1: PROFILE DETAILS ---
   const [profileState, profileAction, isProfilePending] = useActionState(updateProfileDetails, {
     message: "",
@@ -42,11 +48,13 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
     if (passState.message) {
       if (passState.isSuccess) {
         toast.success(passState.message);
+        updateSession({ mustChangePassword: false }).catch(() => {});
+        router.refresh();
       } else {
         toast.error(passState.message);
       }
     }
-  }, [passState]);
+  }, [passState, router, updateSession]);
 
   const inputClasses = "mt-2 block w-full px-4 py-4 border border-white/10 rounded-2xl text-white bg-black/40 backdrop-blur-md focus:border-red-500 focus:bg-white/5 outline-none transition-all placeholder:text-white/20 shadow-inner [color-scheme:dark]";
   const labelClasses = "text-[12px] text-white/40 font-black uppercase tracking-[0.1em] ml-1";
@@ -134,13 +142,20 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
         </form>
       </div>
 
-      {/* --- SECTION 2: SECURITY PROTOCOL (PASSWORD) --- */}
-      <div className="bg-[#131313]/80 backdrop-blur-xl p-8 md:p-10 rounded-[2.5rem] border border-white/5 shadow-2xl relative overflow-hidden group transition-all hover:border-white/10">
-        <div className="flex items-center gap-4 mb-8 border-b border-white/10 pb-4">
-          <div className="h-2 w-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.5)]" />
-          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-white/80">
-            Credential Modification Interface
-          </h3>
+      {/* --- SECTION 2: UPDATE PASSWORD --- */}
+      <div id="update-password" className={`bg-[#131313]/80 backdrop-blur-xl p-8 md:p-10 rounded-[2.5rem] border shadow-2xl relative overflow-hidden group transition-all ${user.mustChangePassword ? "border-red-500/60 shadow-[0_0_30px_rgba(239,68,68,0.2)]" : "border-white/5 hover:border-white/10"}`}>
+        <div className="flex items-center justify-between gap-4 mb-8 border-b border-white/10 pb-4">
+          <div className="flex items-center gap-4">
+            <div className="h-2 w-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.5)]" />
+            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-white/80">
+              Update Password
+            </h3>
+          </div>
+          {user.mustChangePassword && (
+            <span className="text-[9px] font-black uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/40 px-3 py-1 rounded-full">
+              Action Required
+            </span>
+          )}
         </div>
 
         <form action={passAction} className="space-y-6">

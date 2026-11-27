@@ -3,6 +3,7 @@ import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { getAllInvoices } from "@/actions/billing/invoice.actions";
 import { getAgencySettings } from "@/actions/billing/settings.actions";
+import { getExpenseAndRenewalMetrics } from "@/actions/billing/expense.actions";
 import InvoiceSummaryCards from "./components/InvoiceSummaryCards";
 import InvoiceTable from "./components/InvoiceTable";
 import BillingHeaderActions from "./components/BillingHeaderActions";
@@ -16,8 +17,11 @@ export default async function BillingDashboardPage() {
     redirect("/dashboard");
   }
 
-  const invoices = await getAllInvoices();
-  const settings = await getAgencySettings();
+  const [invoices, settings, expenseMetrics] = await Promise.all([
+    getAllInvoices(),
+    getAgencySettings(),
+    getExpenseAndRenewalMetrics(),
+  ]);
 
   return (
     <div className="p-4 md:p-8 min-h-screen text-white bg-transparent selection:bg-red-500/30">
@@ -28,14 +32,14 @@ export default async function BillingDashboardPage() {
             <span className="text-2xl text-white/30 ml-2 font-bold tracking-widest">({invoices.length})</span>
           </h1>
           <p className="text-white/40 text-[10px] md:text-xs font-black uppercase tracking-[0.3em] mt-2">
-            Financial Operations & Invoicing
+            Multi-Currency Invoicing &amp; Financial Ledger
           </p>
         </div>
 
         <BillingHeaderActions initialSettings={settings} />
       </div>
 
-      <InvoiceSummaryCards invoices={invoices} />
+      <InvoiceSummaryCards invoices={invoices} expenseMetrics={expenseMetrics} />
       <InvoiceTable invoices={invoices} />
     </div>
   );

@@ -14,28 +14,28 @@ interface ClientListPageProps {
     name?: string;
     message?: string;
     action?: string;
-    search?: string; 
-    clientStatus?: string; 
+    search?: string;
+    clientStatus?: string;
+    archived?: string;
   }>;
 }
 
 const ClientListPage = async ({ searchParams }: ClientListPageProps) => {
-  const { status, name, message, action, search, clientStatus } = await searchParams;
+  const { status, name, message, action, search, clientStatus, archived } = await searchParams;
+  const showArchived = archived === "true";
 
-  // 1. Fetch Filtered Clients from Database
   const clients = await prisma.client.findMany({
     where: {
+      isArchived: showArchived,
       AND: [
-        // Filter by Client Status Enum
         clientStatus ? { status: clientStatus as ClientStatus } : {},
-        // Search by Person Name or Company Name
         search
           ? {
-            OR: [
-              { name: { contains: search, mode: 'insensitive' } },
-              { companyName: { contains: search, mode: 'insensitive' } },
-            ],
-          }
+              OR: [
+                { name: { contains: search, mode: "insensitive" } },
+                { companyName: { contains: search, mode: "insensitive" } },
+              ],
+            }
           : {},
       ],
     },
@@ -47,6 +47,8 @@ const ClientListPage = async ({ searchParams }: ClientListPageProps) => {
       contactEmail: true,
       phone: true,
       status: true,
+      preferredCurrency: true,
+      isArchived: true,
       createdAt: true,
       industry: true,
     },
@@ -67,24 +69,32 @@ const ClientListPage = async ({ searchParams }: ClientListPageProps) => {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-12 gap-6">
         <div>
           <h1 className="inline-flex gap-3 text-5xl md:text-6xl font-black uppercase tracking-tighter items-center">
-            Client <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">Action</span>
+            Client <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">{showArchived ? "Archive" : "Directory"}</span>
             <span className="text-2xl text-white/30 ml-2 font-bold tracking-widest">({clients.length})</span>
           </h1>
           <p className="text-white/40 text-[10px] md:text-xs font-black uppercase tracking-[0.3em] mt-2">
-            Human Resources & Corporate Directory
+            Client &amp; Corporate Account Directory
           </p>
         </div>
-        <Link
-          href="/dashboard/clients/new"
-          className="bg-gradient-to-r from-red-600 to-rose-600 text-xs text-white py-3 px-6 rounded-xl hover:from-red-500 hover:to-rose-500 transition-all flex items-center justify-center gap-2 font-black uppercase tracking-[0.2em] shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_30px_rgba(239,68,68,0.6)] hover:-translate-y-1"
-        >
-          <BasilAdd className="h-6 w-6" /> New Client
-        </Link>
+        <div className="flex items-center gap-3">
+          <Link
+            href={showArchived ? "/dashboard/clients" : "/dashboard/clients?archived=true"}
+            className="bg-white/5 hover:bg-white/10 text-xs text-white/70 hover:text-white py-3 px-5 rounded-xl border border-white/10 transition-all font-black uppercase tracking-[0.15em]"
+          >
+            {showArchived ? "Active Clients" : "View Archived"}
+          </Link>
+          <Link
+            href="/dashboard/clients/new"
+            className="bg-gradient-to-r from-red-600 to-rose-600 text-xs text-white py-3 px-6 rounded-xl hover:from-red-500 hover:to-rose-500 transition-all flex items-center justify-center gap-2 font-black uppercase tracking-[0.2em] shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_30px_rgba(239,68,68,0.6)] hover:-translate-y-1"
+          >
+            <BasilAdd className="h-6 w-6" /> New Client
+          </Link>
+        </div>
       </div>
 
       <div className="mb-8">
         <MindzedTableControls
-          placeholder="Search corporate entities or leads..."
+          placeholder="Search corporate entities or contacts..."
           filterKey="clientStatus"
           showReset={true}
           options={[
@@ -108,7 +118,7 @@ const ClientListPage = async ({ searchParams }: ClientListPageProps) => {
             <tr>
               <th className="px-6 py-5 text-left">Client (Person / Company)</th>
               <th className="px-6 py-5 text-left">Contact Info</th>
-              <th className="px-6 py-5 text-left">Industry</th>
+              <th className="px-6 py-5 text-left">Industry &amp; Currency</th>
               <th className="px-6 py-5 text-left">Status</th>
               <th className="px-6 py-5 text-left">Registered</th>
               <th className="px-6 py-5 text-center">Actions</th>

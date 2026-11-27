@@ -2,18 +2,23 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, Suspense } from 'react';
 import { useSession, signIn, signOut } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import AuthForm from '@/app/components/AuthForm';
 import ForgotPasswordModal from '@/app/components/ForgotPasswordModal'; 
 import { RiShieldKeyholeLine, RiInformationLine } from '@/app/components/Svgs/svgs';
 
-export default function LoginPage() {
+function LoginPageContent() {
   const { data: session, status } = useSession();
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+  const [error, setError] = useState<string | null>(() =>
+    searchParams.get('error') === 'deactivated'
+      ? 'Your account has been deactivated. Contact System Administrator.'
+      : null
+  );
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
@@ -33,7 +38,7 @@ export default function LoginPage() {
     });
 
     if (result?.error) {
-      setError('Authentication failed. Invalid clearance level.');
+      setError('Authentication failed. Verify your email, password, or account status.');
     } else if (result?.ok) {
       router.push('/dashboard');
     }
@@ -122,5 +127,13 @@ export default function LoginPage() {
       </div>
       <ForgotPasswordModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-zBlack" />}>
+      <LoginPageContent />
+    </Suspense>
   );
 }

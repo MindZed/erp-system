@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import prisma from "@/lib/prisma";
 import { EndpointStatus } from "@prisma/client";
 import { hashApiKey } from "@/lib/generate-api-key";
+import { decryptSecret } from "@/lib/crypto";
 
 export async function GET(req: NextRequest) {
   try {
@@ -40,7 +41,7 @@ export async function GET(req: NextRequest) {
     const modalResponse = await fetch(modalUrl, {
       method: "GET",
       headers: {
-        "Authorization": `Bearer ${selectedEndpoint.masterKey}`,
+        "Authorization": `Bearer ${decryptSecret(selectedEndpoint.masterKey)}`,
       }
     });
 

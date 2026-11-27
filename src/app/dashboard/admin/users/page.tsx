@@ -48,6 +48,8 @@ export default async function UsersListPage({ searchParams }: UsersListPageProps
       name: true,
       email: true,
       role: true,
+      isActive: true,
+      mustChangePassword: true,
       createdAt: true,
     },
   });

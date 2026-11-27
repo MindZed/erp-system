@@ -1,5 +1,6 @@
 import prisma from "../prisma";
 import { WAPinManager } from "./pin-manager";
+import { decryptSecret } from "../crypto";
 
 // Map to track who we've already greeted this session
 const greetedNumbers = new Set<string>();
@@ -137,7 +138,7 @@ export async function handleIncomingMessage(
     console.log(`[WA-AI] Generating reply using ${payload.model}... (Targeting: ${apiUrl})`);
     
     // We require the API Key to be set in the active demo.
-    const rawKey = activeDemo.apiKey;
+    const rawKey = decryptSecret(activeDemo.apiKey);
     if (!rawKey) {
        console.error("[WA-AI] No API Key set in the active demo.");
        await sendMessage(phoneNumber, "Configuration error. Missing gateway API key for this demo.");

@@ -54,8 +54,11 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
     include: {
       client: { select: { name: true } },
       manager: { select: { name: true } },
-      tasks: { select: { price: true, invoiceId: true } }
-    }
+      tasks: {
+        where: { isArchived: false },
+        select: { price: true, invoiceId: true },
+      },
+    },
   });
 
   const filterLabelClass = "inline-flex gap-2 text-[10px] text-white/40 font-black uppercase tracking-[0.2em] italic text-right min-w-[70px]";
@@ -153,7 +156,7 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
               <th className="px-6 py-5 text-center">Status</th>
               <th className="px-6 py-5 text-center">Priority</th>
               <th className="px-6 py-5 text-center">Progress</th>
-              {isManagerOrAdmin && <th className="px-6 py-5 text-right">Financials (₹)</th>}
+              {isManagerOrAdmin && <th className="px-6 py-5 text-right">Financials</th>}
               <th className="px-6 py-5 text-center">Actions</th>
             </tr>
           </thead>

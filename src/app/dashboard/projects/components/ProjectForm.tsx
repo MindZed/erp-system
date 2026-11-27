@@ -12,6 +12,7 @@ import {
 } from "@/app/components/Svgs/svgs";
 import HeroDateRangePicker from "@/app/components/ui/HeroDateRangePicker";
 import HeroSelect from "@/app/components/ui/HeroSelect";
+import { CURRENCY_OPTIONS } from "@/lib/currency";
 
 interface ProjectFormData {
   id?: string;
@@ -26,11 +27,13 @@ interface ProjectFormData {
   priority: Priority;
   progress: number;
   budgetAmount?: number | null;
+  currency?: string;
 }
 
 interface UserClientData {
   id: string;
   name: string | null;
+  preferredCurrency?: string;
 }
 
 interface ProjectFormProps {
@@ -191,10 +194,19 @@ export default function ProjectForm({
               />
             </div>
 
-            <div className="md:col-span-1">
-              <label htmlFor="budgetAmount" className={labelClasses}>Expected Budget (₹) <span className="opacity-50 lowercase font-normal">(optional)</span></label>
-              <div className="relative">
-                <span className="absolute left-4 top-4 text-white/40 font-bold">₹</span>
+            <div className="md:col-span-1 grid grid-cols-3 gap-3">
+              <div className="col-span-1">
+                <HeroSelect
+                  id="currency"
+                  name="currency"
+                  label="Currency"
+                  isRequired
+                  defaultValue={initialProject?.currency || "INR"}
+                  options={CURRENCY_OPTIONS}
+                />
+              </div>
+              <div className="col-span-2">
+                <label htmlFor="budgetAmount" className={labelClasses}>Budget <span className="opacity-50 lowercase font-normal">(optional)</span></label>
                 <input 
                   type="number" 
                   id="budgetAmount" 
@@ -202,7 +214,7 @@ export default function ProjectForm({
                   step="0.01" 
                   min="0"
                   defaultValue={initialProject?.budgetAmount ?? ""} 
-                  className={`${inputClasses} pl-8`} 
+                  className={inputClasses} 
                   placeholder="e.g., 50000" 
                 />
               </div>

@@ -6,7 +6,14 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import toast from "react-hot-toast";
 import { CampaignStatus, CampaignType } from "@prisma/client";
-import { createCampaign, updateCampaignStatus, deleteCampaign } from "@/actions/leads/campaign.actions";
+import {
+  createCampaign,
+  updateCampaignStatus,
+  deleteCampaign,
+  runDueCampaignStepsNow,
+  enrollCategoryInCampaign,
+  addCampaignStep,
+} from "@/actions/leads/campaign.actions";
 import HeroSelect from "@/app/components/ui/HeroSelect";
 import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
 
@@ -32,6 +39,71 @@ export default function CampaignsClient({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [campaignToDelete, setCampaignToDelete] = useState<{ id: string; name: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isRunningDrip, setIsRunningDrip] = useState(false);
+  const [stepModalCampaign, setStepModalCampaign] = useState<any | null>(null);
+  const [stepChannel, setStepChannel] = useState<"EMAIL" | "WHATSAPP">("EMAIL");
+  const [stepDelayDays, setStepDelayDays] = useState("2");
+  const [stepSubject, setStepSubject] = useState("");
+  const [stepBody, setStepBody] = useState("");
+  const [isSavingStep, setIsSavingStep] = useState(false);
+
+  const handleRunDueOutreach = async () => {
+    setIsRunningDrip(true);
+    try {
+      const summary = await runDueCampaignStepsNow();
+      toast.success(
+        `Outreach run complete: ${summary.sent} sent, ${summary.completed} completed (${summary.skippedQuota} capped)`
+      );
+      startTransition(() => {
+        router.refresh();
+      });
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to execute campaign steps");
+    } finally {
+      setIsRunningDrip(false);
+    }
+  };
+
+  const handleEnrollCategory = async (campId: string) => {
+    try {
+      const res = await enrollCategoryInCampaign(campId);
+      toast.success(`Enrolled ${res.enrolled} eligible lead(s) into sequence.`);
+      startTransition(() => {
+        router.refresh();
+      });
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to enroll leads");
+    }
+  };
+
+  const handleAddStep = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!stepModalCampaign || !stepBody.trim()) {
+      toast.error("Please enter step message body.");
+      return;
+    }
+    setIsSavingStep(true);
+    try {
+      await addCampaignStep({
+        campaignId: stepModalCampaign.id,
+        channel: stepChannel,
+        delayDays: Number(stepDelayDays || 0),
+        subject: stepChannel === "EMAIL" ? stepSubject : undefined,
+        body: stepBody,
+      });
+      toast.success("Campaign step appended!");
+      setStepModalCampaign(null);
+      setStepSubject("");
+      setStepBody("");
+      startTransition(() => {
+        router.refresh();
+      });
+    } catch (err: any) {
+      toast.error(err?.message || "Failed to add campaign step");
+    } finally {
+      setIsSavingStep(false);
+    }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,7 +199,15 @@ export default function CampaignsClient({
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <button
+            type="button"
+            onClick={handleRunDueOutreach}
+            disabled={isRunningDrip}
+            className="px-4 py-2.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold uppercase tracking-wider rounded-xl transition-all border border-emerald-500/30 disabled:opacity-50"
+          >
+            {isRunningDrip ? "Running Drip..." : "⚡ Run Due Outreach"}
+          </button>
           <button
             type="button"
             onClick={() => setIsModalOpen(true)}
@@ -217,7 +297,7 @@ export default function CampaignsClient({
                       <td className="p-4">
                         <p className="text-white font-bold text-sm">{camp.name}</p>
                         <p className="text-white/40 text-xs mt-0.5">
-                          {targetCat ? `Target: ${targetCat.name}` : camp.description || "All Verticals"}
+                          {targetCat ? `Target: ${targetCat.name}` : camp.description || "All Verticals"} &bull; {camp.steps?.length || 0} step(s)
                         </p>
                       </td>
                       <td className="p-4">
@@ -251,6 +331,20 @@ export default function CampaignsClient({
                       </td>
                       <td className="p-4 text-right">
                         <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setStepModalCampaign(camp)}
+                            className="px-3 py-1.5 bg-white/5 hover:bg-white/10 text-white/80 text-xs font-semibold rounded-lg transition-all border border-white/10"
+                          >
+                            + Step
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleEnrollCategory(camp.id)}
+                            className="px-3 py-1.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-300 text-xs font-semibold rounded-lg transition-all border border-blue-500/20"
+                          >
+                            Enroll
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleToggleStatus(camp.id, camp.status)}
@@ -409,6 +503,111 @@ export default function CampaignsClient({
           </div>
         )}
       </AnimatePresence>
+
+      {/* Add Campaign Step Modal */}
+      {stepModalCampaign && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setStepModalCampaign(null)}
+        >
+          <div
+            className="w-full max-w-lg bg-[#121212] border border-white/15 rounded-3xl p-6 md:p-8 shadow-2xl space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between">
+              <div>
+                <h3 className="text-lg font-black uppercase tracking-wider text-white">
+                  Add Sequence Step
+                </h3>
+                <p className="text-xs text-white/50 mt-1">
+                  {stepModalCampaign.name} &bull; Step {(stepModalCampaign.steps?.length || 0) + 1}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStepModalCampaign(null)}
+                className="w-8 h-8 rounded-full bg-white/5 hover:bg-white/10 text-white/50 hover:text-white flex items-center justify-center"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleAddStep} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <HeroSelect
+                    label="Channel"
+                    value={stepChannel}
+                    onChange={(val: any) => setStepChannel((typeof val === "string" ? val : "EMAIL") as "EMAIL" | "WHATSAPP")}
+                    options={[
+                      { value: "EMAIL", label: "Resend Email" },
+                      { value: "WHATSAPP", label: "WhatsApp" },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-white/70 uppercase tracking-wider mb-2">
+                    Delay Days Before Next
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={stepDelayDays}
+                    onChange={(e) => setStepDelayDays(e.target.value)}
+                    className="w-full bg-[#181818] border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-red-500/50"
+                  />
+                </div>
+              </div>
+
+              {stepChannel === "EMAIL" && (
+                <div>
+                  <label className="block text-xs font-bold text-white/70 uppercase tracking-wider mb-2">
+                    Email Subject
+                  </label>
+                  <input
+                    type="text"
+                    value={stepSubject}
+                    onChange={(e) => setStepSubject(e.target.value)}
+                    placeholder="Quick note for {{companyName}}"
+                    className="w-full bg-[#181818] border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-white/30 focus:outline-none focus:border-red-500/50"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-white/70 uppercase tracking-wider mb-2">
+                  Message Template (supports {"{{firstName}}"}, {"{{companyName}}"})
+                </label>
+                <textarea
+                  rows={4}
+                  required
+                  value={stepBody}
+                  onChange={(e) => setStepBody(e.target.value)}
+                  placeholder="Hi {{firstName}}, reaching out from MindZed regarding {{companyName}}..."
+                  className="w-full bg-[#181818] border border-white/10 rounded-xl px-4 py-3 text-white text-sm placeholder-white/30 focus:outline-none focus:border-red-500/50 resize-none"
+                />
+              </div>
+
+              <div className="pt-3 border-t border-white/10 flex justify-end gap-3">
+                <button
+                  type="button"
+                  onClick={() => setStepModalCampaign(null)}
+                  className="px-4 py-2 bg-white/5 hover:bg-white/10 text-white/70 text-xs font-bold uppercase rounded-xl border border-white/10"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSavingStep}
+                  className="px-5 py-2 bg-red-500 hover:bg-red-600 text-white text-xs font-black uppercase rounded-xl disabled:opacity-50"
+                >
+                  {isSavingStep ? "Saving..." : "Save Step"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       <HeroConfirmModal
         isOpen={!!campaignToDelete}

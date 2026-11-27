@@ -47,22 +47,38 @@ export default function NewUserPage() {
     }
   }, [state.message, state.isSuccess]);
 
-  // ✅ RANDOM PASSWORD GENERATOR
+  // ✅ RANDOM PASSWORD GENERATOR (12 chars, cryptographic mixed policy)
   const generateRandomPassword = () => {
-    // Ensuring it does not repeat by using crypto-grade randomness
-    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
-    const randomArray = new Uint32Array(8);
+    const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const lower = "abcdefghijklmnopqrstuvwxyz";
+    const digits = "0123456789";
+    const symbols = "!@#$%^&*_-";
+    const all = upper + lower + digits + symbols;
+    const randomArray = new Uint32Array(12);
     window.crypto.getRandomValues(randomArray);
-    
-    let generatedPass = "";
-    for (let i = 0; i < randomArray.length; i++) {
-      generatedPass += chars[randomArray[i] % chars.length];
+
+    const guaranteed = [
+      upper[randomArray[0] % upper.length],
+      lower[randomArray[1] % lower.length],
+      digits[randomArray[2] % digits.length],
+      symbols[randomArray[3] % symbols.length],
+    ];
+    for (let i = 4; i < randomArray.length; i++) {
+      guaranteed.push(all[randomArray[i] % all.length]);
     }
+    // Fisher-Yates shuffle using remaining crypto randomness
+    const shuffleArr = new Uint32Array(guaranteed.length);
+    window.crypto.getRandomValues(shuffleArr);
+    for (let i = guaranteed.length - 1; i > 0; i--) {
+      const j = shuffleArr[i] % (i + 1);
+      [guaranteed[i], guaranteed[j]] = [guaranteed[j], guaranteed[i]];
+    }
+    const generatedPass = guaranteed.join("");
 
     setPassword(generatedPass);
     setConfirmPassword(generatedPass);
-    setShowPassword(true); // Auto-show so the Admin can see what was generated
-    toast.success("Secure Key Generated!");
+    setShowPassword(true);
+    toast.success("12-Char Temporary Key Generated!");
   };
 
   const inputClasses = "mt-2 block w-full pl-5 pr-14 py-4 border border-white/10 rounded-2xl text-white bg-black/40 backdrop-blur-md focus:border-red-500 focus:bg-white/5 outline-none transition-all placeholder:text-white/20 selection:bg-red-500/30 shadow-inner";
@@ -130,6 +146,16 @@ export default function NewUserPage() {
                 label: role.charAt(0) + role.slice(1).toLowerCase(),
               }))}
             />
+          </div>
+
+          <div>
+            <label className={labelClasses}>Department (Optional)</label>
+            <input type="text" name="department" placeholder="e.g. Engineering" className={`${inputClasses} placeholder:italic`} />
+          </div>
+
+          <div>
+            <label className={labelClasses}>Designation (Optional)</label>
+            <input type="text" name="designation" placeholder="e.g. Senior Developer" className={`${inputClasses} placeholder:italic`} />
           </div>
 
           {/* --- PASSWORD HEADER & GENERATOR BUTTON --- */}

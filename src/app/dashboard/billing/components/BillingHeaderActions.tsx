@@ -14,13 +14,19 @@ export default function BillingHeaderActions({ initialSettings }: BillingHeaderA
 
   return (
     <>
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          href="/dashboard/billing/expenses"
+          className="bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20 hover:text-white py-3.5 px-5 rounded-xl transition-all flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest"
+        >
+          Expense Ledger
+        </Link>
+
         <button
           onClick={() => setShowSettings(true)}
-          className="bg-white/5 border border-white/10 text-white/60 hover:text-white py-3.5 px-6 rounded-xl hover:bg-white/10 transition-all flex items-center justify-center gap-2 font-black uppercase tracking-widest"
+          className="bg-white/5 border border-white/10 text-white/60 hover:text-white py-3.5 px-5 rounded-xl hover:bg-white/10 transition-all flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest"
         >
-          {/* Using text fallback if icon missing */}
-          <span className="text-lg">⚙</span> Config
+          <span>⚙</span> Config
         </button>
 
         <Link

@@ -6,8 +6,10 @@ import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { UserRole } from "@prisma/client";
 import { recordAudit } from "@/lib/audit";
+import { authConfig } from "@/auth.config";
 
 export const authOptions: NextAuthConfig = {
+  ...authConfig,
   adapter: PrismaAdapter(prisma) as any,
 
   providers: [
@@ -27,8 +29,10 @@ export const authOptions: NextAuthConfig = {
           throw new Error("Invalid credentials");
         }
 
+        const normalizedEmail = credentials.email.trim().toLowerCase();
+
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
+          where: { email: normalizedEmail },
         });
 
         if (!user || !user.hashedPassword) {
@@ -37,9 +41,20 @@ export const authOptions: NextAuthConfig = {
             "GUEST",
             "AUTH_FAILURE",
             "LOGIN_FORM",
-            `Failed login attempt: Email ${credentials.email} not found.`
+            `Failed login attempt: Email ${normalizedEmail} not found.`
           );
           throw new Error("Invalid Email or Password!");
+        }
+
+        if (!user.isActive) {
+          await recordAudit(
+            user.id,
+            user.role,
+            "AUTH_BLOCKED_DEACTIVATED",
+            user.id,
+            `Blocked login attempt for deactivated account: ${user.email}.`
+          );
+          throw new Error("Account deactivated. Contact System Administrator.");
         }
 
         const valid = await bcrypt.compare(
@@ -63,17 +78,6 @@ export const authOptions: NextAuthConfig = {
     }),
   ],
 
-  session: {
-    strategy: "jwt",
-  },
-
-  secret: process.env.AUTH_SECRET,
-
-  pages: {
-    signIn: "/login",
-  },
-
-  // --- 🛡️ HARDENED EVENT MONITORING ---
   events: {
     async signIn({ user }) {
       if (user?.id) {
@@ -88,8 +92,6 @@ export const authOptions: NextAuthConfig = {
     },
 
     async signOut(message) {
-      // 🕵️ TACTICAL FIX: During signOut, the session is often null.
-      // We extract data from the 'token' which is the last object to be cleared.
       const token = ("token" in message ? message.token : null) as any;
       const session = ("session" in message ? message.session : null) as any;
 
@@ -109,20 +111,25 @@ export const authOptions: NextAuthConfig = {
   },
 
   callbacks: {
-    async jwt({ token, user }) {
+    ...authConfig.callbacks,
+    async jwt({ token, user, trigger }) {
       if (user) {
-        token.id = user.id;
-        token.role = (user as any).role;
+        token.id = user.id as string;
+        token.role = (user as any).role as UserRole;
+        token.isActive = (user as any).isActive ?? true;
+        token.mustChangePassword = (user as any).mustChangePassword ?? false;
+      } else if (token?.id && (trigger === "update" || typeof token.isActive === "undefined")) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          select: { role: true, isActive: true, mustChangePassword: true },
+        });
+        if (dbUser) {
+          token.role = dbUser.role;
+          token.isActive = dbUser.isActive;
+          token.mustChangePassword = dbUser.mustChangePassword;
+        }
       }
       return token;
-    },
-
-    async session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.id as string;
-        session.user.role = token.role as UserRole;
-      }
-      return session;
     },
   },
 
