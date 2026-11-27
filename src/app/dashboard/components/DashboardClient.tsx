@@ -624,7 +624,7 @@ function EmployeeDashboardView({
                     <span className="font-mono text-[10px] text-text-muted">{c.createdAt}</span>
                   </div>
                   <p className="text-[11px] text-text-secondary line-clamp-2 leading-relaxed">
-                    "{c.content}"
+                    &ldquo;{c.content}&rdquo;
                   </p>
                   <div className="pt-1 flex items-center justify-between font-mono text-[10px] text-text-muted">
                     <span className="truncate">Task: {c.taskName}</span>
