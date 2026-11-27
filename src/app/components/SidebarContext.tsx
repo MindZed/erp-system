@@ -1,7 +1,7 @@
 // src/app/components/SidebarContext.tsx
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useCallback, useSyncExternalStore } from "react";
 
 interface SidebarContextType {
   isCollapsed: boolean;
@@ -17,29 +17,46 @@ export const SidebarContext = createContext<SidebarContextType>({
 
 export const useSidebar = () => useContext(SidebarContext);
 
-export function SidebarProvider({ children }: { children: React.ReactNode }) {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+function subscribe(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener("sidebar-toggle", callback);
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener("sidebar-toggle", callback);
+  };
+}
 
-  useEffect(() => {
+function getSnapshot(): boolean {
+  try {
+    return localStorage.getItem("mz_sidebar_collapsed") === "true";
+  } catch {
+    return false;
+  }
+}
+
+function getServerSnapshot(): boolean {
+  return false;
+}
+
+export function SidebarProvider({ children }: { children: React.ReactNode }) {
+  const isCollapsed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+
+  const toggleCollapse = useCallback(() => {
     try {
-      const saved = localStorage.getItem("mz_sidebar_collapsed");
-      if (saved !== null) {
-        setIsCollapsed(saved === "true");
-      }
-    } catch {
-      // LocalStorage access handling for private browsing
-    }
+      const current = localStorage.getItem("mz_sidebar_collapsed") === "true";
+      localStorage.setItem("mz_sidebar_collapsed", String(!current));
+      window.dispatchEvent(new Event("sidebar-toggle"));
+    } catch {}
   }, []);
 
-  const toggleCollapse = () => {
-    setIsCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem("mz_sidebar_collapsed", String(next));
-      } catch {}
-      return next;
-    });
-  };
+  const setIsCollapsed = useCallback((collapsed: boolean | ((prev: boolean) => boolean)) => {
+    try {
+      const current = localStorage.getItem("mz_sidebar_collapsed") === "true";
+      const next = typeof collapsed === "function" ? collapsed(current) : collapsed;
+      localStorage.setItem("mz_sidebar_collapsed", String(next));
+      window.dispatchEvent(new Event("sidebar-toggle"));
+    } catch {}
+  }, []);
 
   return (
     <SidebarContext.Provider value={{ isCollapsed, setIsCollapsed, toggleCollapse }}>
