@@ -1,123 +1,212 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ClientStatus } from "@prisma/client";
-import { AkarIconsEdit, RiBuilding2Fill } from "@/app/components/Svgs/svgs";
 import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
-import { restoreClient } from "@/actions/client/client.actions";
-import toast from "react-hot-toast";
+import CurrencyValue from "@/app/components/ui/CurrencyValue";
 
-export default function ClientTableClient({ clients }: { clients: any[] }) {
-  const router = useRouter();
-  const [restoringId, setRestoringId] = useState<string | null>(null);
+interface ClientTableItem {
+  id: string;
+  name: string;
+  companyName: string | null;
+  contactEmail: string | null;
+  phone: string | null;
+  status: ClientStatus;
+  preferredCurrency: string;
+  industry: string | null;
+  isArchived: boolean;
+  createdAt: Date;
+  projects?: Array<{
+    id: string;
+    name: string;
+    status: string;
+    isArchived: boolean;
+  }>;
+  invoices?: Array<{
+    totalAmount: number;
+    amountPaid: number;
+    status: string;
+    currency?: string;
+  }>;
+}
 
-  const handleRestore = async (id: string) => {
-    setRestoringId(id);
-    const res = await restoreClient(id);
-    if (res.success) {
-      toast.success(res.message);
-      router.refresh();
-    } else {
-      toast.error(res.message);
-    }
-    setRestoringId(null);
-  };
+interface ClientTableClientProps {
+  clients: ClientTableItem[];
+  isManagerOrAdmin: boolean;
+}
 
+export default function ClientTableClient({ clients, isManagerOrAdmin }: ClientTableClientProps) {
   if (clients.length === 0) {
     return (
       <tbody>
         <tr>
-          <td colSpan={6} className="px-6 py-20 text-center text-white/40 text-xs font-black uppercase tracking-[0.2em] italic">
-            No entities found matching your current filter criteria.
+          <td colSpan={7} className="px-6 py-20 text-center">
+            <div className="flex flex-col items-center justify-center gap-2">
+              <span className="material-symbols-outlined text-[36px] text-text-muted">group_off</span>
+              <p className="text-sm font-medium text-text-primary">No clients found</p>
+              <p className="text-xs text-text-muted">No client records match your active search filters.</p>
+            </div>
           </td>
         </tr>
       </tbody>
     );
   }
 
+  const getInitials = (name?: string | null) => {
+    if (!name) return "MZ";
+    const parts = name.trim().split(" ");
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+  };
+
+  const getStatusBadge = (status: ClientStatus) => {
+    switch (status) {
+      case "ACTIVE":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-status-success/10 text-status-success border border-status-success/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-status-success" />
+            Active
+          </span>
+        );
+      case "ON_HOLD":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-status-warning/10 text-status-warning border border-status-warning/20">
+            <span className="w-1.5 h-1.5 rounded-full bg-status-warning" />
+            On Hold
+          </span>
+        );
+      case "INACTIVE":
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-surface-elevated text-text-muted border border-border-subtle">
+            <span className="w-1.5 h-1.5 rounded-full bg-text-muted" />
+            Inactive
+          </span>
+        );
+      default:
+        return (
+          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-surface-elevated text-text-secondary">
+            {status}
+          </span>
+        );
+    }
+  };
+
   return (
-    <tbody className="divide-y divide-white/5">
-      {clients.map((client) => (
-        <tr
-          key={client.id}
-          className="hover:bg-white/5 transition-colors group relative"
-        >
-          <td className="px-6 py-5 whitespace-nowrap">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-black/40 rounded-full border border-white/10 flex items-center justify-center text-red-500 font-black text-lg uppercase shadow-[0_0_15px_rgba(239,68,68,0.2)] group-hover:shadow-[0_0_20px_rgba(239,68,68,0.4)] group-hover:border-red-500/50 transition-all">
-                {client.name.charAt(0)}
+    <tbody className="divide-y divide-white/[0.04] text-[13px] font-body-md text-text-secondary">
+      {clients.map((client) => {
+        const activeProjects = (client.projects || []).filter(
+          (p) => !p.isArchived && p.status === "ACTIVE"
+        ).length;
+        const totalProjects = (client.projects || []).filter((p) => !p.isArchived).length;
+        const lifetimeBilled = (client.invoices || []).reduce(
+          (sum, inv) => (inv.status !== "CANCELLED" ? sum + inv.totalAmount : sum),
+          0
+        );
+
+        return (
+          <tr
+            key={client.id}
+            className="h-[56px] hover:bg-surface-card/60 transition-colors group cursor-pointer"
+          >
+            {/* Client & Contact */}
+            <td className="px-4 py-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-surface-elevated flex items-center justify-center font-semibold text-primary font-headline-sm text-xs shrink-0 border border-border-subtle">
+                  {getInitials(client.name)}
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <Link
+                    href={`/dashboard/clients/${client.id}`}
+                    className="font-headline-sm text-headline-sm text-text-primary group-hover:text-action-red transition-colors truncate"
+                  >
+                    {client.name}
+                  </Link>
+                  <span className="font-body-sm text-[11px] text-text-muted truncate">
+                    {client.contactEmail || client.phone || "No contact info"}
+                  </span>
+                </div>
               </div>
-              <div className="flex flex-col">
-                <span className="text-sm font-black text-white uppercase tracking-wide leading-none group-hover:text-red-400 transition-colors">
-                  {client.name}
+            </td>
+
+            {/* Company & Industry */}
+            <td className="px-4 py-2.5">
+              <div className="flex flex-col min-w-0">
+                <span className="text-text-primary font-medium text-xs truncate">
+                  {client.companyName || "Independent"}
                 </span>
-                <span className="text-[10px] text-white/40 font-bold uppercase tracking-widest mt-1">
-                  {client.companyName || "Freelance / Independent"}
+                <span className="text-text-muted text-[11px] truncate">
+                  {client.industry || "General Enterprise"}
                 </span>
               </div>
-            </div>
-          </td>
-          <td className="px-6 py-5 whitespace-nowrap">
-            <div className="flex flex-col">
-              <span className="text-sm font-medium text-white/60">{client.contactEmail || "No Email"}</span>
-              <span className="text-[10px] text-white/40 font-mono">{client.phone || ""}</span>
-            </div>
-          </td>
-          <td className="px-6 py-5 whitespace-nowrap text-xs font-black text-white/40 uppercase tracking-[0.1em]">
-            <div className="flex items-center gap-2">
-              <span>{client.industry || "General"}</span>
-              <span className="px-2 py-0.5 text-[9px] rounded bg-white/5 border border-white/10 text-white/70 font-mono">
+            </td>
+
+            {/* Preferred Currency */}
+            <td className="px-4 py-2.5 whitespace-nowrap">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-elevated text-primary font-data-mono text-[11px] font-medium border border-border-subtle">
                 {client.preferredCurrency || "INR"}
               </span>
-            </div>
-          </td>
-          <td className="px-6 py-5 whitespace-nowrap">
-            <span
-              className={`px-4 py-1.5 text-[10px] font-black rounded-md border uppercase tracking-widest ${
-                client.status === ClientStatus.ACTIVE
-                  ? "border-emerald-500/30 text-emerald-400 bg-emerald-500/10 shadow-[0_0_10px_rgba(16,185,129,0.1)]"
-                  : client.status === ClientStatus.ON_HOLD
-                    ? "border-amber-500/30 text-amber-400 bg-amber-500/10 shadow-[0_0_10px_rgba(245,158,11,0.1)]"
-                    : "border-white/10 text-white/40 bg-black/40"
-              }`}
-            >
-              {client.status}
-            </span>
-          </td>
-          <td className="px-6 py-5 whitespace-nowrap text-xs font-bold text-white/40 font-mono tracking-widest">
-            {new Date(client.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
-          </td>
-          <td className="px-6 py-5 whitespace-nowrap text-center">
-            <div className="flex justify-center items-center gap-3 opacity-60 group-hover:opacity-100 transition-opacity">
-              <Link href={`/dashboard/clients/${client.id}`} title="Open Detailed CRM" className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all">
-                <RiBuilding2Fill className="h-4 w-4" />
-              </Link>
-              <Link href={`/dashboard/clients/${client.id}/edit`} title="Edit Quick Info" className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/30 text-white transition-all">
-                <AkarIconsEdit className="h-4 w-4" />
-              </Link>
-              {client.isArchived ? (
-                <button
-                  onClick={() => handleRestore(client.id)}
-                  disabled={restoringId === client.id}
-                  className="text-[10px] font-black uppercase tracking-widest bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-3 py-2 rounded-xl hover:bg-emerald-500 hover:text-white transition-all disabled:opacity-50"
-                >
-                  {restoringId === client.id ? "Restoring..." : "Restore"}
-                </button>
-              ) : (
-                <div className="scale-110">
-                  <DeleteTargetButton
-                    targetId={client.id}
-                    target="client"
-                    className="p-2.5 bg-black/40 border border-white/10 rounded-xl hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30 transition-all text-white"
+            </td>
+
+            {/* Active Projects */}
+            <td className="px-4 py-2.5 text-center whitespace-nowrap">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-surface-card text-text-primary font-data-mono text-xs font-medium border border-border-subtle">
+                {activeProjects || totalProjects || 0}
+              </span>
+            </td>
+
+            {/* Lifetime Billed */}
+            <td className="px-4 py-2.5 text-right font-data-mono whitespace-nowrap">
+              <div className="flex flex-col items-end leading-tight">
+                <span className="text-text-primary font-medium text-[12px]">
+                  <CurrencyValue
+                    value={lifetimeBilled}
+                    currency={client.preferredCurrency || "INR"}
                   />
-                </div>
-              )}
-            </div>
-          </td>
-        </tr>
-      ))}
+                </span>
+                <span className="text-[10px] text-text-muted">Reconciled</span>
+              </div>
+            </td>
+
+            {/* Status */}
+            <td className="px-4 py-2.5 whitespace-nowrap">
+              {getStatusBadge(client.status)}
+            </td>
+
+            {/* Actions */}
+            <td className="px-4 py-2.5 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+              <div className="inline-flex items-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                <Link
+                  href={`/dashboard/clients/${client.id}`}
+                  title="View Client Details"
+                  className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-surface-elevated transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[18px]">visibility</span>
+                </Link>
+
+                {isManagerOrAdmin && (
+                  <>
+                    <Link
+                      href={`/dashboard/clients/${client.id}/edit`}
+                      title="Edit Client"
+                      className="p-1 rounded text-text-muted hover:text-text-primary hover:bg-surface-elevated transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">edit</span>
+                    </Link>
+
+                    <DeleteTargetButton
+                      target="client"
+                      targetId={client.id}
+                      targetName={client.name}
+                      className="p-1 rounded text-text-muted hover:text-status-danger hover:bg-surface-elevated transition-colors"
+                    />
+                  </>
+                )}
+              </div>
+            </td>
+          </tr>
+        );
+      })}
     </tbody>
   );
 }

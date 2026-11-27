@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
-import { BasilAdd } from "@/app/components/Svgs/svgs";
 import AgencySettingsModal from "./AgencySettingsModal";
 
 interface BillingHeaderActionsProps {
@@ -14,33 +13,37 @@ export default function BillingHeaderActions({ initialSettings }: BillingHeaderA
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <Link
-          href="/dashboard/billing/expenses"
-          className="bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500/20 hover:text-white py-3.5 px-5 rounded-xl transition-all flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest"
-        >
-          Expense Ledger
-        </Link>
-
+      <div className="flex items-center flex-wrap gap-2 self-start md:self-auto shrink-0">
         <button
+          type="button"
           onClick={() => setShowSettings(true)}
-          className="bg-white/5 border border-white/10 text-white/60 hover:text-white py-3.5 px-5 rounded-xl hover:bg-white/10 transition-all flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-widest"
+          className="h-9 px-3.5 bg-surface-elevated hover:bg-surface-card text-text-secondary hover:text-text-primary rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border border-border-subtle"
         >
-          <span>⚙</span> Config
+          <span className="material-symbols-outlined text-[16px] text-text-muted">tune</span>
+          <span>Agency &amp; FX Settings</span>
         </button>
 
         <Link
-          href="/dashboard/billing/new"
-          className="bg-gradient-to-r from-red-600 to-rose-600 text-xs text-white py-3.5 px-6 rounded-xl hover:from-red-500 hover:to-rose-500 transition-all flex items-center justify-center gap-2 font-black uppercase tracking-[0.2em] shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_30px_rgba(239,68,68,0.6)] hover:-translate-y-1"
+          href="/dashboard/billing/expenses"
+          className="h-9 px-3.5 bg-surface-elevated hover:bg-surface-card text-text-secondary hover:text-text-primary rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border border-border-subtle"
         >
-          <BasilAdd className="h-5 w-5" /> Create Invoice
+          <span className="material-symbols-outlined text-[16px] text-text-muted">account_balance_wallet</span>
+          <span>Expense Ledger</span>
+        </Link>
+
+        <Link
+          href="/dashboard/billing/new"
+          className="h-9 px-4 bg-action-red hover:bg-action-red-hover text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-1.5 shadow-sm shadow-action-red/20"
+        >
+          <span className="material-symbols-outlined text-[16px]">add</span>
+          <span>New Invoice</span>
         </Link>
       </div>
 
       {showSettings && (
-        <AgencySettingsModal 
-          initialSettings={initialSettings} 
-          onClose={() => setShowSettings(false)} 
+        <AgencySettingsModal
+          initialSettings={initialSettings}
+          onClose={() => setShowSettings(false)}
         />
       )}
     </>

@@ -1,3 +1,6 @@
+// src/app/dashboard/billing/page.tsx
+
+import React from "react";
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
@@ -7,6 +10,7 @@ import { getExpenseAndRenewalMetrics } from "@/actions/billing/expense.actions";
 import InvoiceSummaryCards from "./components/InvoiceSummaryCards";
 import InvoiceTable from "./components/InvoiceTable";
 import BillingHeaderActions from "./components/BillingHeaderActions";
+import { parseFxRates } from "@/lib/currency";
 
 export default async function BillingDashboardPage() {
   const session = await auth();
@@ -23,23 +27,66 @@ export default async function BillingDashboardPage() {
     getExpenseAndRenewalMetrics(),
   ]);
 
+  const rates = parseFxRates(settings?.fxRates);
+
   return (
-    <div className="p-4 md:p-8 min-h-screen text-white bg-transparent selection:bg-red-500/30">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-12 gap-6">
+    <div className="flex flex-col w-full pb-16 space-y-4">
+      {/* Top Header Title Area */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pt-1">
         <div>
-          <h1 className="inline-flex gap-3 text-5xl md:text-6xl font-black uppercase tracking-tighter items-center">
-            Billing <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">Dashboard</span>
-            <span className="text-2xl text-white/30 ml-2 font-bold tracking-widest">({invoices.length})</span>
-          </h1>
-          <p className="text-white/40 text-[10px] md:text-xs font-black uppercase tracking-[0.3em] mt-2">
-            Multi-Currency Invoicing &amp; Financial Ledger
+          <div className="flex items-center gap-1.5 mb-1 font-body-sm text-[11px] text-text-muted">
+            <span>Finance</span>
+            <span>/</span>
+            <span className="text-text-primary font-medium">Invoices &amp; Billing</span>
+          </div>
+          <div className="relative inline-block">
+            <h1 className="font-display font-semibold text-[28px] leading-[34px] text-text-primary tracking-tight">
+              Invoices &amp; Billing
+            </h1>
+            <div className="w-10 h-[3px] bg-primary-container rounded-full mt-1.5" />
+          </div>
+          <p className="font-body-md text-xs text-text-secondary mt-1 max-w-2xl">
+            Manage multi-currency client receivables, statutory tax breakdowns, and payment reconciliation.
           </p>
         </div>
 
         <BillingHeaderActions initialSettings={settings} />
       </div>
 
+      {/* Unified Financial Summary Bar (Top 5-metric strip) */}
       <InvoiceSummaryCards invoices={invoices} expenseMetrics={expenseMetrics} />
+
+      {/* FX Rate Strip (Compact pill bar) */}
+      <div className="flex flex-wrap items-center justify-between bg-surface-panel rounded-lg px-3.5 py-2 border border-border-subtle text-text-secondary font-body-sm text-xs shadow-sm gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5 text-primary">
+            <span className="material-symbols-outlined text-[16px]">lock</span>
+            <span className="font-medium text-text-primary text-xs">
+              Agency Conversion Anchors:
+            </span>
+          </div>
+          <div className="flex items-center gap-2 font-data-mono text-[11px]">
+            <span className="bg-surface-elevated px-2 py-0.5 rounded text-text-primary border border-border-subtle">
+              1 USD = ₹{(rates.USD || 84.5).toFixed(2)} INR
+            </span>
+            <span className="text-text-muted">•</span>
+            <span className="bg-surface-elevated px-2 py-0.5 rounded text-text-primary border border-border-subtle">
+              1 EUR = ₹{(rates.EUR || 91.0).toFixed(2)} INR
+            </span>
+            <span className="text-text-muted">•</span>
+            <span className="bg-surface-elevated px-2 py-0.5 rounded text-text-primary border border-border-subtle">
+              1 GBP = ₹{(rates.GBP || 107.0).toFixed(2)} INR
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-1.5 text-text-muted font-body-sm text-[11px]">
+          <span className="w-1.5 h-1.5 rounded-full bg-status-success" />
+          <span>GSTIN: 36AABCM9876C1Z0 • HSN/SAC 998314 • Export LUT Active</span>
+        </div>
+      </div>
+
+      {/* Main Ledger Card Area */}
       <InvoiceTable invoices={invoices} />
     </div>
   );

@@ -1,9 +1,11 @@
+// src/app/dashboard/billing/expenses/page.tsx
+
+import React from "react";
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getCompanyExpenses, getExpenseAndRenewalMetrics } from "@/actions/billing/expense.actions";
-import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
 import ExpensesClient from "../components/ExpensesClient";
 
 export default async function ExpensesPage() {
@@ -21,25 +23,41 @@ export default async function ExpensesPage() {
   ]);
 
   return (
-    <div className="p-4 md:p-8 min-h-screen text-white bg-transparent selection:bg-red-500/30">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-10 gap-6 border-b border-white/10 pb-8">
-        <div>
+    <div className="flex flex-col w-full pb-16 space-y-6">
+      {/* Top Level Editorial Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pt-1">
+        <div className="flex flex-col">
+          <div className="flex items-center gap-1.5 font-body-sm text-[11px] text-text-muted mb-1">
+            <Link href="/dashboard/billing" className="hover:text-text-primary transition-colors">
+              Finance
+            </Link>
+            <span>/</span>
+            <span className="text-text-primary font-medium">Company Expenses</span>
+          </div>
+          <div className="relative inline-block">
+            <h1 className="font-display text-[28px] leading-[34px] font-semibold text-text-primary tracking-tight">
+              Company Expenses
+            </h1>
+            <div className="w-10 h-[3px] bg-primary-container mt-1.5 rounded-full" />
+          </div>
+          <p className="font-body-md text-xs text-text-secondary mt-1 max-w-2xl">
+            Track recurring infrastructure spend, software subscriptions, vendor renewals, and team tooling.
+          </p>
+        </div>
+
+        {/* Back Link */}
+        <div className="flex items-center gap-2 self-start md:self-auto shrink-0">
           <Link
             href="/dashboard/billing"
-            className="flex items-center gap-2 text-white/40 hover:text-red-500 transition-all text-[10px] font-black uppercase tracking-widest mb-4 group w-fit"
+            className="h-9 px-3.5 bg-surface-elevated hover:bg-surface-card text-text-secondary hover:text-text-primary rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border border-border-subtle"
           >
-            <MaterialSymbolsArrowBackRounded className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-            Back to Billing
+            <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+            <span>Back to Invoices Ledger</span>
           </Link>
-          <h1 className="text-4xl md:text-6xl font-black uppercase tracking-tighter">
-            Expense <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-500">Ledger</span>
-          </h1>
-          <p className="text-white/40 text-[10px] md:text-xs font-black uppercase tracking-[0.3em] mt-2">
-            Multi-Currency Subscriptions, VPNs, Blobs, Domains &amp; Operational Overhead
-          </p>
         </div>
       </div>
 
+      {/* Main Expenses Client with Radar, KPI strip, and Table */}
       <ExpensesClient initialExpenses={expenses} metrics={metrics} />
     </div>
   );
