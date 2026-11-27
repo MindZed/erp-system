@@ -85,7 +85,13 @@ export async function updatePassword(prevState: any, formData: FormData) {
       });
     }
 
-    return { isSuccess: true, message: "✅ Password updated successfully." };
+    return {
+      isSuccess: true,
+      message: wasFirstLogin
+        ? "Temporary password updated successfully. Terminating initial setup session for security verification..."
+        : "✅ Password updated successfully.",
+      wasFirstLogin,
+    };
   } catch (error) {
     console.error("UPDATE_PASSWORD_ERROR:", error);
     return { isSuccess: false, message: "An unexpected error occurred." };

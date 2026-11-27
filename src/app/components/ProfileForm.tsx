@@ -4,7 +4,7 @@
 
 import { useActionState, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react";
 import { UserRole } from "@prisma/client";
 import { updateProfileDetails } from "@/actions/user.profile.actions";
 import { updatePassword } from "@/actions/auth/user.password.actions";
@@ -53,13 +53,21 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
       if (passState.isSuccess) {
         toast.success(passState.message);
         passFormRef.current?.reset();
-        updateSession({ mustChangePassword: false }).catch(() => {});
-        router.replace("/dashboard/profile");
+
+        // If this was the mandatory first-time password rotation, terminate session and re-login
+        if (user.mustChangePassword || (passState as any).wasFirstLogin) {
+          setTimeout(async () => {
+            await signOut({ callbackUrl: "/login?passwordChanged=1" });
+          }, 1400);
+        } else {
+          updateSession({ mustChangePassword: false }).catch(() => {});
+          router.replace("/dashboard/profile");
+        }
       } else {
         toast.error(passState.message);
       }
     }
-  }, [passState, router, updateSession]);
+  }, [passState, router, updateSession, user.mustChangePassword]);
 
   useEffect(() => {
     if (profileState.message && profileState.message !== lastHandledProfileMsg.current) {
@@ -196,6 +204,27 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
             </span>
           )}
         </div>
+
+        {user.mustChangePassword && (
+          <div className="flex items-start gap-3 p-4 rounded-xl bg-action-red/10 border border-action-red/30">
+            <span className="material-symbols-outlined text-action-red text-[20px] shrink-0 mt-0.5">
+              security
+            </span>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-mono font-bold text-action-red uppercase tracking-wider bg-action-red/20 px-2 py-0.5 rounded border border-action-red/30">
+                  SECURITY POLICY: FIRST-TIME SETUP
+                </span>
+              </div>
+              <p className="text-xs text-white font-medium">
+                Automatic Session Termination Upon Password Rotation
+              </p>
+              <p className="text-[12px] text-text-secondary leading-relaxed">
+                To guarantee credential integrity and clear temporary session tokens, updating your temporary password will automatically log you out. You will be redirected to the sign-in screen to authenticate once more with your new permanent password.
+              </p>
+            </div>
+          </div>
+        )}
 
         <form
           ref={passFormRef}

@@ -12,6 +12,7 @@ function LoginPageContent() {
   const { data: session, status } = useSession();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const passwordChanged = searchParams.get("passwordChanged") === "1";
   const [error, setError] = useState<string | null>(() =>
     searchParams.get("error") === "deactivated"
       ? "Your account has been deactivated. Please contact your administrator."
@@ -142,6 +143,20 @@ function LoginPageContent() {
               MindZed Technologies Internal Workspace
             </p>
           </div>
+
+          {passwordChanged && (
+            <div className="p-3.5 rounded-lg bg-status-success/10 border border-status-success/30 text-xs text-status-success flex items-start gap-2.5 text-left mb-4">
+              <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5 text-status-success">
+                check_circle
+              </span>
+              <div className="space-y-0.5">
+                <span className="font-semibold block text-status-success">Password Updated Successfully</span>
+                <span className="text-text-secondary text-[11px] block">
+                  Your temporary credentials have been rotated. Please sign in with your new permanent password to access the command center.
+                </span>
+              </div>
+            </div>
+          )}
 
           <form onSubmit={handleLogin} className="space-y-4">
             {/* Work Email Input */}
