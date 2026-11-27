@@ -11,6 +11,7 @@ import {
   markNotificationAsRead,
   markAllNotificationsAsRead,
 } from "@/actions/project/notification.actions";
+import { useSidebar } from "./SidebarContext";
 
 interface HeaderProps {
   userId: string;
@@ -19,6 +20,7 @@ interface HeaderProps {
 }
 
 export default function Header({ userId, userName, userRole }: HeaderProps) {
+  const { isCollapsed, toggleCollapse } = useSidebar();
   const pathname = usePathname();
   const router = useRouter();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -149,9 +151,13 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
         </div>
       )}
 
-      {/* Sticky 56px Utility Header */}
-      <header className="fixed top-0 left-0 lg:left-[248px] right-0 h-14 bg-[#060010]/80 backdrop-blur-xl border-b border-border-subtle z-40 flex items-center justify-between px-4 sm:px-6">
-        {/* Left: Mobile Toggle & Contextual Breadcrumbs */}
+      {/* Sticky 56px Utility Header (Dynamic left offset matching sidebar) */}
+      <header
+        className={`fixed top-0 left-0 right-0 h-14 bg-[#060010]/80 backdrop-blur-xl border-b border-border-subtle z-40 flex items-center justify-between px-4 sm:px-6 transition-all duration-300 ease-in-out ${
+          isCollapsed ? "lg:left-[68px]" : "lg:left-[248px]"
+        }`}
+      >
+        {/* Left: Mobile Toggle, Desktop Collapse Toggle & Contextual Breadcrumbs */}
         <div className="flex items-center gap-3">
           <button
             type="button"
@@ -160,6 +166,19 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
             className="lg:hidden p-1.5 text-text-muted hover:text-text-primary hover:bg-surface-elevated rounded-lg transition-colors"
           >
             <span className="material-symbols-outlined text-[20px]">menu</span>
+          </button>
+
+          {/* Desktop Collapse / Expand Toggle */}
+          <button
+            type="button"
+            onClick={toggleCollapse}
+            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="hidden lg:flex items-center justify-center p-1.5 text-text-muted hover:text-text-primary hover:bg-surface-elevated rounded-lg transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[20px]">
+              {isCollapsed ? "dock_to_right" : "dock_to_left"}
+            </span>
           </button>
 
           <div className="flex items-center gap-2 text-xs text-text-muted">

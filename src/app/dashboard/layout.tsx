@@ -2,11 +2,9 @@
 
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import Header from "../components/Header";
-import Sidebar from "../components/Sidebar";
 import { UserRole } from "@prisma/client";
 import prisma from "@/lib/prisma";
-import DashboardContentWrapper from "./components/DashboardContentWrapper";
+import DashboardShell from "./components/DashboardShell";
 import { getCachedValue } from "@/lib/perf-cache";
 
 export default async function DashboardLayout({
@@ -45,24 +43,15 @@ export default async function DashboardLayout({
   const userRole = (dbUser?.role || (session.user as any).role || UserRole.ADMIN) as UserRole;
   const mustChangePassword = dbUser?.mustChangePassword ?? false;
 
-  // 2. Persistent App Shell Architecture
+  // 2. Persistent Dynamic App Shell Architecture (Collapsible Rail)
   return (
-    <div className="min-h-screen bg-[#060010] text-text-primary flex">
-      {/* 248px Left Sidebar */}
-      <Sidebar userRole={userRole} />
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-[248px]">
-        {/* 56px Sticky Top Utility Header */}
-        <Header userName={userName} userRole={userRole} userId={session.user.id} />
-
-        {/* Content View Container */}
-        <main className="flex-1 pt-14 bg-[#060010] min-h-screen">
-          <DashboardContentWrapper mustChangePassword={mustChangePassword} userRole={userRole}>
-            {children}
-          </DashboardContentWrapper>
-        </main>
-      </div>
-    </div>
+    <DashboardShell
+      userName={userName}
+      userRole={userRole}
+      userId={session.user.id}
+      mustChangePassword={mustChangePassword}
+    >
+      {children}
+    </DashboardShell>
   );
 }
