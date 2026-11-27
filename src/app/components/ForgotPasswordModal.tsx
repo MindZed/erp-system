@@ -2,9 +2,8 @@
 
 "use client";
 
-import { useState, useEffect } from "react"; // Added useEffect
+import { useState, useEffect } from "react";
 import { requestPasswordReset, resetPasswordWithOtp } from "@/actions/auth/user.password.actions";
-import { RiInformationLine, RiCloseLine, RiShieldKeyholeLine, RiCheckboxCircleFill } from "@/app/components/Svgs/svgs";
 
 interface ForgotPasswordModalProps {
   isOpen: boolean;
@@ -16,9 +15,8 @@ export default function ForgotPasswordModal({ isOpen, onClose }: ForgotPasswordM
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ text: "", isError: false });
-  const [timer, setTimer] = useState(0); // Cooldown state
+  const [timer, setTimer] = useState(0);
 
-  // Tactical Timer Logic
   useEffect(() => {
     let interval: NodeJS.Timeout;
     if (timer > 0) {
@@ -33,7 +31,7 @@ export default function ForgotPasswordModal({ isOpen, onClose }: ForgotPasswordM
 
   const handleRequestOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (timer > 0) return; // Block requests during cooldown
+    if (timer > 0) return;
 
     setLoading(true);
     setMessage({ text: "", isError: false });
@@ -43,7 +41,7 @@ export default function ForgotPasswordModal({ isOpen, onClose }: ForgotPasswordM
 
     if (result.isSuccess) {
       setStep(2);
-      setTimer(60); // Initialize 60s cooldown
+      setTimer(60);
       setMessage({ text: result.message, isError: false });
     } else {
       setMessage({ text: result.message, isError: true });
@@ -73,121 +71,138 @@ export default function ForgotPasswordModal({ isOpen, onClose }: ForgotPasswordM
       setEmail("");
       setMessage({ text: "", isError: false });
       setTimer(0);
-    }, 500);
+    }, 400);
   };
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-zBlack/80 backdrop-blur-sm p-4">
-      <div className="relative w-full max-w-md rounded-[2.5rem] border border-white/10 bg-zGrey-1 p-8 shadow-2xl overflow-hidden">
-        <div className={`absolute top-[-20%] right-[-20%] h-40 w-40 rounded-full blur-[60px] transition-colors duration-500 ${step === 3 ? 'bg-green-500/20' : 'bg-primaryRed/10'}`}></div>
-
-        <button onClick={closeAndReset} className="absolute right-6 top-6 text-zGrey-3 hover:text-white transition-colors z-20">
-          <RiCloseLine width={24} height={24} />
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md p-4">
+      <div className="relative w-full max-w-md rounded-xl border border-border-subtle border-t-2 border-t-primary-container bg-surface-card p-6 sm:p-8 shadow-2xl overflow-hidden">
+        <button
+          onClick={closeAndReset}
+          className="absolute right-4 top-4 p-1 text-text-muted hover:text-text-primary rounded transition-colors cursor-pointer"
+        >
+          <span className="material-symbols-outlined text-[20px]">close</span>
         </button>
 
         {step === 3 ? (
-          <div className="flex flex-col items-center text-center py-6 animate-in fade-in zoom-in duration-300">
-            <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-green-500/10 text-green-500 shadow-[0_0_20px_rgba(34,197,94,0.2)]">
-              <RiCheckboxCircleFill width={40} height={40} />
+          <div className="flex flex-col items-center text-center py-4">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-status-success/10 text-status-success border border-status-success/20">
+              <span className="material-symbols-outlined text-[28px]">check_circle</span>
             </div>
-            <h2 className="text-2xl font-black uppercase tracking-wide text-white">Reset Complete</h2>
-            <p className="mt-3 text-[11px] font-bold text-zGrey-3 uppercase tracking-widest leading-relaxed px-4">
-              Credentials have been successfully updated. You may now access the Command Center with your new access key.
+            <h2 className="text-xl font-display font-semibold text-text-primary">
+              Password Reset Complete
+            </h2>
+            <p className="mt-2 text-xs text-text-secondary leading-relaxed px-2">
+              Your password has been successfully updated. You may now sign in with your new password.
             </p>
             <button
               onClick={closeAndReset}
-              className="mt-8 w-full rounded-xl bg-white py-4 text-[10px] font-black uppercase tracking-[0.2em] text-zBlack transition-all hover:bg-green-500 hover:text-white"
+              className="mt-6 w-full h-10 rounded-lg bg-action-red hover:bg-action-red-hover text-white text-xs font-semibold transition-colors cursor-pointer"
             >
-              Return to Login
+              Back to Sign In
             </button>
           </div>
         ) : (
           <>
             <div className="mb-6 flex flex-col items-center text-center">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primaryRed/10 text-primaryRed">
-                <RiShieldKeyholeLine width={24} height={24} />
+              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-surface-elevated text-primary border border-border-subtle">
+                <span className="material-symbols-outlined text-[20px]">lock_reset</span>
               </div>
-              <h2 className="text-xl font-black uppercase tracking-wide text-white [word-spacing:0.35em]">
-                {step === 1 ? "Clearance Request" : "System Override"}
+              <h2 className="text-lg font-display font-semibold text-text-primary">
+                {step === 1 ? "Reset Password" : "Verify Code & Set Password"}
               </h2>
-
-              <p className="mt-1 text-[12px] font-black uppercase tracking-widest text-zGrey-3">
-                {step === 1 ? "Phase 01 - Identity Link" : "Phase 02 - Key Validation"}
+              <p className="mt-1 text-xs text-text-muted">
+                {step === 1
+                  ? "Enter your work email to receive a 6-digit verification code"
+                  : `Verification code sent to ${email}`}
               </p>
             </div>
 
             {message.text && (
-              <div className={`mb-6 flex items-start gap-3 rounded-xl border p-4 text-[10px] font-bold uppercase italic leading-tight ${message.isError
-                  ? "border-primaryRed/20 bg-primaryRed/10 text-primaryRed shadow-[0_0_15px_rgba(237,28,36,0.1)]"
-                  : "border-blue-500/20 bg-blue-500/10 text-blue-400"
-                }`}>
-                <RiInformationLine width={18} height={18} className="shrink-0" />
+              <div
+                className={`mb-4 p-3 rounded-lg text-xs flex items-center gap-2 ${
+                  message.isError
+                    ? "bg-status-danger/10 border border-status-danger/30 text-status-danger"
+                    : "bg-status-info/10 border border-status-info/30 text-status-info"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px] shrink-0">info</span>
                 <span>{message.text}</span>
               </div>
             )}
 
             {step === 1 ? (
               <form onSubmit={handleRequestOtp} className="space-y-4">
-                <div className="group relative">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-text-secondary">Work Email</label>
                   <input
                     type="email"
-                    placeholder="ENTER EMAIL/USERNAME"
+                    placeholder="noor@mindzed.tech"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-xl border border-white/5 bg-white/[0.03] px-4 py-4 text-xs font-bold uppercase tracking-widest text-white placeholder:text-zGrey-3 focus:border-primaryRed/50 focus:bg-white/[0.05] focus:outline-none transition-all"
+                    className="w-full h-10 bg-canvas-alt border border-border-subtle rounded-lg px-3.5 text-xs text-text-primary placeholder:text-text-muted focus:outline-none focus:border-action-red focus:ring-1 focus:ring-action-red transition-all"
                   />
                 </div>
                 <button
+                  type="submit"
                   disabled={loading || timer > 0}
-                  className="w-full rounded-xl bg-white py-4 text-[10px] font-black uppercase tracking-[0.2em] text-zBlack transition-all hover:bg-primaryRed hover:text-white disabled:opacity-50 disabled:cursor-not-allowed shadow-xl"
+                  className="w-full h-10 rounded-lg bg-action-red hover:bg-action-red-hover disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  {loading ? "COMMUNICATING..." : "DISPATCH CLEARANCE CODE"}
+                  {loading ? "Sending Code..." : "Send Verification Code"}
                 </button>
               </form>
             ) : (
               <form onSubmit={handleResetPassword} className="space-y-4">
-                <input
-                  name="otp"
-                  type="text"
-                  placeholder="6-DIGIT CODE"
-                  required
-                  maxLength={6}
-                  autoComplete="one-time-code"
-                  className="w-full rounded-xl border border-white/5 bg-white/[0.03] px-4 py-4 text-xs font-bold uppercase tracking-widest text-white placeholder:text-zGrey-3 focus:border-primaryRed/50 focus:outline-none transition-all"
-                />
-                <input
-                  name="newPassword"
-                  type="password"
-                  placeholder="NEW ACCESS KEY"
-                  required
-                  minLength={4}
-                  className="w-full rounded-xl border border-white/5 bg-white/[0.03] px-4 py-4 text-xs font-bold uppercase tracking-widest text-white placeholder:text-zGrey-3 focus:border-primaryRed/50 focus:outline-none transition-all"
-                />
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-text-secondary">Verification Code</label>
+                  <input
+                    name="otp"
+                    type="text"
+                    placeholder="6-digit code"
+                    required
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                    className="w-full h-10 bg-canvas-alt border border-border-subtle rounded-lg px-3.5 text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none focus:border-action-red focus:ring-1 focus:ring-action-red transition-all tracking-widest text-center"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-text-secondary">New Password</label>
+                  <input
+                    name="newPassword"
+                    type="password"
+                    placeholder="Enter new password"
+                    required
+                    minLength={6}
+                    className="w-full h-10 bg-canvas-alt border border-border-subtle rounded-lg px-3.5 text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none focus:border-action-red focus:ring-1 focus:ring-action-red transition-all"
+                  />
+                </div>
                 <button
+                  type="submit"
                   disabled={loading}
-                  className="w-full rounded-xl bg-primaryRed py-4 text-[10px] font-black uppercase tracking-[0.2em] text-white transition-all hover:bg-red-700 disabled:opacity-50 shadow-xl"
+                  className="w-full h-10 rounded-lg bg-action-red hover:bg-action-red-hover disabled:opacity-60 text-white text-xs font-semibold transition-colors cursor-pointer"
                 >
-                  {loading ? "VALIDATING..." : "EXECUTE OVERRIDE"}
+                  {loading ? "Updating Password..." : "Update Password"}
                 </button>
 
-                {/* Resend Logic */}
-                <div className="flex flex-col gap-4 pt-2">
+                <div className="flex items-center justify-between pt-2 text-xs">
                   <button
                     type="button"
                     disabled={timer > 0 || loading}
                     onClick={() => handleRequestOtp()}
-                    className={`text-[10px] font-black uppercase tracking-widest transition-all ${timer > 0 ? "text-zGrey-3 cursor-not-allowed" : "text-white hover:text-primaryRed"}`}
+                    className={`transition-colors cursor-pointer ${
+                      timer > 0 ? "text-text-muted cursor-not-allowed" : "text-primary hover:text-text-primary"
+                    }`}
                   >
-                    {timer > 0 ? `Resend Code in ${timer}s` : "Resend Clearance Code"}
+                    {timer > 0 ? `Resend in ${timer}s` : "Resend Code"}
                   </button>
-                  
+
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="w-full text-[9px] font-black uppercase tracking-widest text-zGrey-3 hover:text-white transition-colors"
+                    className="text-text-muted hover:text-text-primary transition-colors cursor-pointer"
                   >
-                    Wrong email? Go back
+                    Change Email
                   </button>
                 </div>
               </form>

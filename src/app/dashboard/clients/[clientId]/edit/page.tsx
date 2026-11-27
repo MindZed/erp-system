@@ -30,7 +30,7 @@ export default async function EditClientPage({ params }: PageProps) {
   }
 
   return (
-    <div className="p-8 bg-transparent min-h-screen text-white flex flex-col items-center selection:bg-red-500/30">
+    <div className="w-full px-6 py-6 min-h-[calc(100vh-56px)] space-y-6 max-w-[1600px] mx-auto pb-16 text-white bg-transparent flex flex-col items-center selection:bg-red-500/30">
       {/* HEADER AREA */}
       <div className="w-full max-w-2xl mb-8">
         <div className="flex justify-between items-end">

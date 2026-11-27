@@ -6,11 +6,10 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
-import { MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
 
 export const metadata = {
-  title: "Initialize Task | MindZed ERP",
-  description: "Add a new task to a project in the ERP system.",
+  title: "New Task | MindZed ERP",
+  description: "Add a new task deliverable to the project.",
 };
 
 export default async function NewTaskPage(props: any) {
@@ -40,7 +39,7 @@ export default async function NewTaskPage(props: any) {
       name: true,
       managerId: true,
       startDate: true,
-      endDate: true, // ✅ FETCHED PROJECT DEADLINE
+      endDate: true,
     },
   });
 
@@ -66,29 +65,37 @@ export default async function NewTaskPage(props: any) {
   }));
 
   return (
-    <div className="p-4 md:p-8 bg-transparent min-h-screen text-white flex flex-col items-center selection:bg-red-500/30">
-      <div className="w-full max-w-4xl bg-[#131313]/80 backdrop-blur-xl border border-white/5 shadow-2xl rounded-[2rem] p-6 md:p-10 transition-all hover:border-white/10">
-        <header className="mb-10 flex flex-col items-start gap-2 border-b border-white/10 pb-6">
-          <Link
-            href={`/dashboard/projects/${projectId}`}
-            className="flex items-center gap-2 text-white/40 hover:text-red-500 transition-all text-[10px] font-black uppercase tracking-widest group w-fit mb-2"
-          >
-            <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" />
-            Back to project
-          </Link>
-
-          <h1 className="text-4xl md:text-5xl font-black uppercase leading-[0.9] tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">
-            Initialize Task
-          </h1>
-          
-          <div className="flex items-center gap-3 mt-1">
-            <span className="h-0.5 w-8 bg-red-500/50" />
-            <p className="text-white/40 text-[11px] font-black uppercase tracking-[0.2em]">
-              Target Operation <span className="text-white italic ml-1">{project.name}</span>
-            </p>
+    <div className="p-4 md:p-8 bg-background min-h-screen text-text-primary selection:bg-primary-container selection:text-text-primary">
+      <div className="max-w-4xl mx-auto space-y-6">
+        {/* Breadcrumb & Title */}
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2 font-data-mono text-xs text-text-muted">
+            <Link href="/dashboard/projects" className="hover:text-text-secondary transition-colors">
+              Projects
+            </Link>
+            <span className="text-border-strong">/</span>
+            <Link href={`/dashboard/projects/${project.id}`} className="hover:text-text-secondary transition-colors truncate max-w-xs">
+              {project.name}
+            </Link>
+            <span className="text-border-strong">/</span>
+            <span className="text-primary font-medium">+ New Task</span>
           </div>
-        </header>
 
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1">
+            <div>
+              <h1 className="font-display text-[30px] font-semibold text-text-primary tracking-tight leading-tight">
+                New Task Entry
+              </h1>
+              <div className="w-10 h-[3px] bg-primary-container rounded-full mt-2" />
+              <p className="font-body-md text-body-md text-text-secondary mt-1.5">
+                Assign deliverables, configure billing rates, and define milestone schedules for{" "}
+                <strong className="text-text-primary font-medium">{project.name}</strong>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Task Form & Mode Switcher */}
         <TaskCreateModeSwitcher
           projectId={project.id}
           projectName={project.name}

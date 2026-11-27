@@ -4,43 +4,124 @@ import { Resend } from 'resend';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
+const SENDER_NAME = "MindZed Technologies";
+const SENDER_EMAIL = "hello@mindzed.tech";
+const SENDER_ADDRESS = `${SENDER_NAME} <${SENDER_EMAIL}>`;
+
+// Production URLs (strictly no localhost)
+const APP_URL = "https://infinity.mindzed.tech";
+const LOGIN_URL = `${APP_URL}/login`;
+const DASHBOARD_URL = `${APP_URL}/dashboard`;
+const LOGO_URL = `${APP_URL}/logos/MindZedLogo.png`;
+
+/**
+ * Common HTML email header with official MindZed logo
+ */
+function getEmailHeader() {
+  return `
+    <div style="text-align: center; padding-bottom: 24px; border-bottom: 1px solid #27272a; margin-bottom: 28px;">
+      <a href="${APP_URL}" target="_blank" style="text-decoration: none; display: inline-block;">
+        <img src="${LOGO_URL}" alt="MindZed Technologies" width="160" style="display: block; height: auto; max-height: 46px; border: 0; margin: 0 auto;" />
+      </a>
+    </div>
+  `;
+}
+
+/**
+ * Common HTML email footer
+ */
+function getEmailFooter() {
+  return `
+    <div style="margin-top: 36px; padding-top: 24px; border-top: 1px solid #27272a; text-align: center;">
+      <p style="color: #ed1c24; font-size: 11px; font-weight: 800; letter-spacing: 2px; margin: 0 0 6px 0; text-transform: uppercase;">
+        MINDZED TECHNOLOGIES
+      </p>
+      <p style="color: #71717a; font-size: 11px; margin: 0 0 4px 0;">
+        Enterprise Operations &bull; Infinity ERP Command Portal
+      </p>
+      <p style="color: #52525b; font-size: 11px; margin: 0;">
+        35 Hara Chand Mukherjee Lane, Howrah 711101 &bull; <a href="https://mindzed.tech" target="_blank" style="color: #a1a1aa; text-decoration: none;">mindzed.tech</a>
+      </p>
+      <p style="color: #3f3f46; font-size: 10px; margin-top: 12px; margin-bottom: 0;">
+        This is an automated system transmission from ${SENDER_EMAIL}.
+      </p>
+    </div>
+  `;
+}
+
+// ==========================================
+// 1. FORGOT PASSWORD / OTP CLEARANCE CODE
+// ==========================================
 export const sendPasswordResetEmail = async (email: string, token: string) => {
   try {
     const { data, error } = await resend.emails.send({
-      from: 'MindZed Systems <security@mindzed.tech>', 
+      from: SENDER_ADDRESS,
+      replyTo: SENDER_EMAIL,
       to: email,
-      subject: 'TACTICAL OVERRIDE: Clearance Code',
+      subject: 'MINDZED SECURITY: Password Reset Clearance Code',
       html: `
-        <div style="font-family: 'Inter', sans-serif; background-color: #2a2828; color: #ffffff; padding: 40px; text-align: center; border: 1px solid #333; border-radius: 24px; max-width: 500px; margin: auto;">
-          <h1 style="color: #ed1c24; font-size: 24px; font-weight: 900; text-transform: uppercase; margin-bottom: 20px;">Identity Verification</h1>
-          <p style="color: #ffffff; font-size: 14px; line-height: 1.5;">A request for password override has been initiated for your terminal. Use the following clearance code:</p>
-          
-          <div style="margin: 30px 0; padding: 20px; background: #111; border: 1px dashed #ffffff; border-radius: 12px;">
-            <span style="font-size: 32px; font-weight: 900; letter-spacing: 8px; color: #ffffff;">${token}</span>
-          </div>
-          
-          <p style="color: #ffffff; font-size: 11px; font-style: italic;">Code expires in 15 minutes. If you did not authorize this, please contact system admin.</p>
-          <div style="margin-top: 30px; border-top: 1px solid #222; padding-top: 20px;">
-            <p style="color: #ed1c24; font-size: 9px; font-weight: bold; letter-spacing: 3px;">MINDZED COMMAND CENTER &copy; 2026</p>
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0b0c0e; color: #ffffff; padding: 32px 16px;">
+          <div style="background-color: #14161b; border: 1px solid #27272a; border-radius: 16px; max-width: 540px; margin: 0 auto; padding: 36px 32px;">
+            
+            ${getEmailHeader()}
+
+            <div style="text-align: center; margin-bottom: 24px;">
+              <span style="display: inline-block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: #ed1c24; background-color: rgba(237, 28, 36, 0.12); padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(237, 28, 36, 0.3);">
+                SECURITY IDENTITY VERIFICATION
+              </span>
+              <h1 style="color: #ffffff; font-size: 22px; font-weight: 800; margin: 16px 0 8px 0; letter-spacing: -0.5px;">
+                Password Reset Request
+              </h1>
+              <p style="color: #a1a1aa; font-size: 14px; line-height: 1.5; margin: 0;">
+                A request for password reset has been initiated for your account (<strong style="color: #ffffff;">${email}</strong>). Use the one-time security clearance key below:
+              </p>
+            </div>
+            
+            <div style="margin: 28px 0; padding: 24px 16px; background-color: #090a0d; border: 1px dashed #ed1c24; border-radius: 12px; text-align: center;">
+              <p style="color: #71717a; font-size: 10px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; margin: 0 0 8px 0;">
+                6-Digit Clearance Key
+              </p>
+              <div style="font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace; font-size: 34px; font-weight: 900; letter-spacing: 10px; color: #ffffff;">
+                ${token}
+              </div>
+              <p style="color: #f87171; font-size: 11px; margin: 8px 0 0 0; font-weight: 600;">
+                Valid for 15 minutes only
+              </p>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 28px;">
+              <a href="${LOGIN_URL}" target="_blank" style="display: inline-block; padding: 13px 28px; background-color: #ed1c24; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; border-radius: 8px;">
+                Open MindZed Portal
+              </a>
+            </div>
+
+            <div style="background-color: rgba(239, 68, 68, 0.08); padding: 14px 18px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.25);">
+              <p style="margin: 0; font-size: 12px; color: #fca5a5; line-height: 1.5;">
+                <strong>Security Notice:</strong> If you did not request this password reset, your credentials remain secure. No changes have been made to your account.
+              </p>
+            </div>
+
+            ${getEmailFooter()}
+
           </div>
         </div>
       `
     });
 
     if (error) {
-      console.error("RESEND_ERROR:", error);
-      return { success: false };
+      console.error("[Mail] RESEND_PASSWORD_RESET_ERROR:", error);
+      return { success: false, error: error.message };
     }
 
     return { success: true };
   } catch (error) {
-    console.error("MAIL_SYSTEM_CRASH:", error);
+    console.error("[Mail] MAIL_SYSTEM_CRASH:", error);
     return { success: false };
   }
 };
 
 // ==========================================
-// NEW: ONBOARDING EMAIL FOR NEW USERS
+// 2. ONBOARDING EMAIL FOR NEW USERS (Admin/HR)
 // ==========================================
 export const sendOnboardingEmail = async (
   email: string,
@@ -48,81 +129,196 @@ export const sendOnboardingEmail = async (
   tempPassword: string,
   roleLabel: string = "Team Member"
 ) => {
-  const baseAppUrl = (process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "https://infinity.mindzed.tech").replace(/\/$/, "");
-  const loginUrl = `${baseAppUrl}/login`;
-
   try {
     const { data, error } = await resend.emails.send({
-      from: 'MindZed Systems <security@mindzed.tech>',
+      from: SENDER_ADDRESS,
+      replyTo: SENDER_EMAIL,
       to: email,
       subject: 'WELCOME TO MINDZED ERP: Your Account Credentials',
       html: `
-        <div style="font-family: 'Inter', sans-serif; background-color: #141416; color: #ffffff; padding: 40px; border: 1px solid #27272a; border-radius: 16px; max-width: 560px; margin: auto;">
-          
-          <h1 style="color: #ed1c24; font-size: 22px; font-weight: 900; text-transform: uppercase; margin-bottom: 16px; text-align: center; letter-spacing: 1.5px;">
-            Welcome to MindZed ERP
-          </h1>
-          
-          <p style="font-size: 15px; line-height: 1.6; color: #e4e4e7;">
-            Hello <strong>${name}</strong>,
-          </p>
-          
-          <p style="font-size: 14px; line-height: 1.6; color: #d4d4d8; margin-bottom: 24px;">
-            Your official <strong>MindZed ERP</strong> account has been provisioned by Administration/HR with the role of <strong>${roleLabel}</strong>. Use the login credentials below to sign in for the first time:
-          </p>
-          
-          <div style="margin: 0 auto 28px auto; padding: 20px; background: #09090b; border: 1px dashed #ed1c24; border-radius: 10px; text-align: left;">
-            <p style="font-size: 11px; color: #a1a1aa; text-transform: uppercase; margin: 0 0 4px 0; font-weight: bold; letter-spacing: 1px;">Login Username (Email)</p>
-            <p style="font-size: 15px; font-weight: 700; color: #ffffff; font-family: monospace; margin: 0 0 16px 0;">${email}</p>
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0b0c0e; color: #ffffff; padding: 32px 16px;">
+          <div style="background-color: #14161b; border: 1px solid #27272a; border-radius: 16px; max-width: 560px; margin: 0 auto; padding: 36px 32px;">
+            
+            ${getEmailHeader()}
 
-            <p style="font-size: 11px; color: #a1a1aa; text-transform: uppercase; margin: 0 0 4px 0; font-weight: bold; letter-spacing: 1px;">Temporary Password</p>
-            <p style="font-size: 20px; font-weight: 800; letter-spacing: 2px; color: #ffffff; font-family: monospace; margin: 0; user-select: all;">${tempPassword}</p>
-          </div>
-
-          <div style="text-align: center; margin-bottom: 32px;">
-            <a href="${loginUrl}" style="display: inline-block; padding: 14px 32px; background-color: #ed1c24; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 900; text-transform: uppercase; letter-spacing: 1.5px; border-radius: 8px;">
-              Sign In to MindZed ERP
-            </a>
-          </div>
-
-          <div style="background-color: #27272a; padding: 20px 24px; border-radius: 10px; border-left: 4px solid #ed1c24; margin-bottom: 20px;">
-            <h3 style="margin: 0 0 10px 0; font-size: 13px; color: #ffffff; text-transform: uppercase; letter-spacing: 1px;">Mandatory First-Login Security Steps</h3>
-            <ol style="margin: 0; padding-left: 18px; font-size: 13px; color: #d4d4d8; line-height: 1.7;">
-              <li style="margin-bottom: 6px;">Sign in at <a href="${loginUrl}" style="color: #f87171;">${loginUrl}</a> using your email and temporary password.</li>
-              <li style="margin-bottom: 6px;">You will be prompted to navigate to <strong>Update Password</strong> (accessible via the top-right user menu).</li>
-              <li>Enter your temporary password under <strong>Current Secret Key</strong> and immediately set a strong personal password.</li>
-            </ol>
-          </div>
-
-          <div style="background-color: rgba(239, 68, 68, 0.12); padding: 14px 18px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.35);">
-            <p style="margin: 0; font-size: 12px; color: #fca5a5; line-height: 1.5;">
-              <strong>Security Warning:</strong> Never share your password, login credentials, or OTPs with anyone—including coworkers or individuals claiming to be IT support. MindZed Administrators will never ask for your password.
+            <div style="text-align: center; margin-bottom: 24px;">
+              <span style="display: inline-block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: #ed1c24; background-color: rgba(237, 28, 36, 0.12); padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(237, 28, 36, 0.3);">
+                OFFICIAL ONBOARDING
+              </span>
+              <h1 style="color: #ffffff; font-size: 24px; font-weight: 800; margin: 16px 0 8px 0; letter-spacing: -0.5px;">
+                Welcome to MindZed ERP
+              </h1>
+              <p style="font-size: 15px; line-height: 1.6; color: #e4e4e7; margin: 0;">
+                Hello <strong>${name}</strong>, your enterprise account has been provisioned with the role of <strong style="color: #ffffff;">${roleLabel}</strong>.
+              </p>
+            </div>
+            
+            <p style="font-size: 14px; line-height: 1.6; color: #a1a1aa; margin-bottom: 20px;">
+              You have been granted access to the official <strong>MindZed ERP Command Center</strong>. Use your temporary credentials below to sign in:
             </p>
-          </div>
-          
-          <div style="margin-top: 32px; border-top: 1px solid #27272a; padding-top: 20px; text-align: center;">
-            <p style="color: #ed1c24; font-size: 10px; font-weight: bold; letter-spacing: 2px; margin: 0;">MINDZED ERP &copy; ${new Date().getFullYear()}</p>
-            <p style="color: #71717a; font-size: 10px; margin-top: 8px;">This is an automated system transmission. Please do not reply.</p>
-          </div>
+            
+            <div style="margin: 0 auto 28px auto; padding: 20px 24px; background-color: #090a0d; border: 1px dashed #ed1c24; border-radius: 12px; text-align: left;">
+              <p style="font-size: 11px; color: #71717a; text-transform: uppercase; margin: 0 0 4px 0; font-weight: 800; letter-spacing: 1px;">
+                Portal Login ID (Email)
+              </p>
+              <p style="font-size: 15px; font-weight: 700; color: #ffffff; font-family: 'SFMono-Regular', Consolas, monospace; margin: 0 0 16px 0;">
+                ${email}
+              </p>
 
+              <p style="font-size: 11px; color: #71717a; text-transform: uppercase; margin: 0 0 4px 0; font-weight: 800; letter-spacing: 1px;">
+                Temporary Secret Key
+              </p>
+              <p style="font-size: 20px; font-weight: 800; letter-spacing: 2px; color: #ffffff; font-family: 'SFMono-Regular', Consolas, monospace; margin: 0; user-select: all;">
+                ${tempPassword}
+              </p>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 32px;">
+              <a href="${LOGIN_URL}" target="_blank" style="display: inline-block; padding: 14px 34px; background-color: #ed1c24; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; border-radius: 8px;">
+                Sign In to MindZed ERP
+              </a>
+            </div>
+
+            <div style="background-color: #1a1d24; padding: 20px 22px; border-radius: 10px; border-left: 4px solid #ed1c24; margin-bottom: 20px;">
+              <h3 style="margin: 0 0 10px 0; font-size: 12px; color: #ffffff; text-transform: uppercase; letter-spacing: 1px; font-weight: 800;">
+                Mandatory First-Login Security Steps
+              </h3>
+              <ol style="margin: 0; padding-left: 18px; font-size: 13px; color: #d4d4d8; line-height: 1.7;">
+                <li style="margin-bottom: 6px;">
+                  Open the portal at <a href="${LOGIN_URL}" target="_blank" style="color: #f87171; text-decoration: none; font-weight: 600;">infinity.mindzed.tech/login</a>.
+                </li>
+                <li style="margin-bottom: 6px;">
+                  Sign in using your email and temporary password above.
+                </li>
+                <li>
+                  You will be prompted to set a permanent, confidential password immediately to unlock full terminal capabilities.
+                </li>
+              </ol>
+            </div>
+
+            <div style="background-color: rgba(239, 68, 68, 0.08); padding: 14px 18px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.25);">
+              <p style="margin: 0; font-size: 12px; color: #fca5a5; line-height: 1.5;">
+                <strong>Security Reminder:</strong> Never share your temporary password or login credentials with anyone. MindZed Administrators will never request your password.
+              </p>
+            </div>
+            
+            ${getEmailFooter()}
+
+          </div>
         </div>
       `
     });
 
     if (error) {
-      console.error("RESEND_ONBOARDING_ERROR:", error);
-      return { success: false };
+      console.error("[Mail] RESEND_ONBOARDING_ERROR:", error);
+      return { success: false, error: error.message };
     }
 
     return { success: true };
   } catch (error) {
-    console.error("MAIL_SYSTEM_CRASH:", error);
+    console.error("[Mail] MAIL_SYSTEM_CRASH:", error);
     return { success: false };
   }
 };
 
 // ==========================================
-// OUTREACH EMAIL FOR LEADS
+// 3. WELCOME & PASSWORD CHANGED CONFIRMATION
+// ==========================================
+export const sendPasswordChangeWelcomeEmail = async (
+  email: string,
+  name: string,
+  wasFirstLogin: boolean = true
+) => {
+  try {
+    const title = wasFirstLogin
+      ? "Account Secured & Activated"
+      : "Password Successfully Updated";
+    const subtitle = wasFirstLogin
+      ? "Your temporary credentials have been rotated and your permanent account is now fully active."
+      : "The security password for your MindZed ERP account has been successfully updated.";
+
+    const { data, error } = await resend.emails.send({
+      from: SENDER_ADDRESS,
+      replyTo: SENDER_EMAIL,
+      to: email,
+      subject: wasFirstLogin
+        ? 'Welcome to MindZed ERP: Your Account is Now Secured'
+        : 'SECURITY ALERT: Password Updated Successfully',
+      html: `
+        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0b0c0e; color: #ffffff; padding: 32px 16px;">
+          <div style="background-color: #14161b; border: 1px solid #27272a; border-radius: 16px; max-width: 560px; margin: 0 auto; padding: 36px 32px;">
+            
+            ${getEmailHeader()}
+
+            <div style="text-align: center; margin-bottom: 24px;">
+              <span style="display: inline-block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.5px; color: #10b981; background-color: rgba(16, 185, 129, 0.12); padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(16, 185, 129, 0.3);">
+                &bull; CREDENTIALS SECURED
+              </span>
+              <h1 style="color: #ffffff; font-size: 24px; font-weight: 800; margin: 16px 0 8px 0; letter-spacing: -0.5px;">
+                ${title}
+              </h1>
+              <p style="font-size: 15px; line-height: 1.6; color: #e4e4e7; margin: 0;">
+                Hello <strong>${name}</strong>,
+              </p>
+              <p style="font-size: 14px; line-height: 1.6; color: #a1a1aa; margin-top: 6px; margin-bottom: 0;">
+                ${subtitle}
+              </p>
+            </div>
+
+            <div style="margin: 28px 0; padding: 22px 24px; background-color: #090a0d; border: 1px solid #27272a; border-radius: 12px; text-align: left;">
+              <div style="display: flex; align-items: center; margin-bottom: 12px;">
+                <span style="color: #10b981; font-size: 16px; font-weight: 900; margin-right: 8px;">&#10003;</span>
+                <span style="font-size: 13px; font-weight: 700; color: #ffffff;">Permanent Password Activated</span>
+              </div>
+              <p style="font-size: 13px; color: #a1a1aa; line-height: 1.6; margin: 0;">
+                Your MindZed account (<strong style="color: #ffffff;">${email}</strong>) has successfully cleared all mandatory security rotations. You now have uninterrupted access to the Infinity ERP command portal.
+              </p>
+            </div>
+
+            <div style="text-align: center; margin-bottom: 32px;">
+              <a href="${DASHBOARD_URL}" target="_blank" style="display: inline-block; padding: 14px 34px; background-color: #ed1c24; color: #ffffff; text-decoration: none; font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; border-radius: 8px;">
+                Launch MindZed Dashboard
+              </a>
+            </div>
+
+            <div style="background-color: #1a1d24; padding: 20px 22px; border-radius: 10px; border-left: 4px solid #10b981; margin-bottom: 20px;">
+              <h3 style="margin: 0 0 10px 0; font-size: 12px; color: #ffffff; text-transform: uppercase; letter-spacing: 1px; font-weight: 800;">
+                Quick-Start Tips
+              </h3>
+              <ul style="margin: 0; padding-left: 18px; font-size: 13px; color: #d4d4d8; line-height: 1.7;">
+                <li>Access your active projects, tasks, and deliverables from the left navigation rail.</li>
+                <li>Keep your profile information and contact details up-to-date in My Profile.</li>
+                <li>All actions are tracked in real-time security audit trails for enterprise transparency.</li>
+              </ul>
+            </div>
+
+            <div style="background-color: rgba(239, 68, 68, 0.08); padding: 14px 18px; border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.25);">
+              <p style="margin: 0; font-size: 12px; color: #fca5a5; line-height: 1.5;">
+                <strong>Did not make this change?</strong> If you did not authorize or perform this password update, immediately contact system administration at <a href="mailto:hello@mindzed.tech" style="color: #f87171; text-decoration: none;">hello@mindzed.tech</a> to freeze your account.
+              </p>
+            </div>
+            
+            ${getEmailFooter()}
+
+          </div>
+        </div>
+      `
+    });
+
+    if (error) {
+      console.error("[Mail] RESEND_PASSWORD_CHANGE_WELCOME_ERROR:", error);
+      return { success: false, error: error.message };
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error("[Mail] MAIL_SYSTEM_CRASH:", error);
+    return { success: false };
+  }
+};
+
+// ==========================================
+// 4. OUTREACH EMAIL FOR LEADS
 // ==========================================
 export const sendLeadOutreachEmail = async ({
   to,
@@ -142,6 +338,11 @@ export const sendLeadOutreachEmail = async ({
   try {
     const formattedHtml = `
       <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #18181b; line-height: 1.6;">
+        <div style="margin-bottom: 20px;">
+          <a href="https://mindzed.tech" target="_blank" style="text-decoration: none;">
+            <img src="${LOGO_URL}" alt="MindZed Technologies" width="140" style="display: block; height: auto; max-height: 40px; border: 0;" />
+          </a>
+        </div>
         <div style="white-space: pre-wrap; font-size: 15px; color: #27272a;">
 ${body.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
         </div>
@@ -150,7 +351,7 @@ ${body.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
           <p style="margin: 0; font-weight: bold; color: #18181b;">MindZed Technologies</p>
           <p style="margin: 2px 0 0 0;">35 Hara Chand Mukherjee Lane, Howrah 711101</p>
           <p style="margin: 2px 0 0 0;">Phone &amp; WhatsApp: +91 62905 09865 | hello@mindzed.tech</p>
-          <p style="margin: 4px 0 0 0;"><a href="https://mindzed.tech" style="color: #ed1c24; text-decoration: none; font-weight: bold;">mindzed.tech</a></p>
+          <p style="margin: 4px 0 0 0;"><a href="https://mindzed.tech" target="_blank" style="color: #ed1c24; text-decoration: none; font-weight: bold;">mindzed.tech</a></p>
         </div>
       </div>
     `;
@@ -158,10 +359,10 @@ ${body.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
     const toAddresses = Array.isArray(to) ? to : [to];
 
     const { data, error } = await resend.emails.send({
-      from: 'MindZed Technologies <hello@mindzed.tech>',
+      from: SENDER_ADDRESS,
+      replyTo: SENDER_EMAIL,
       to: toAddresses,
       cc: cc && cc.length > 0 ? cc : undefined,
-      replyTo: 'hello@mindzed.tech',
       subject,
       text: body,
       html: formattedHtml,
@@ -178,4 +379,4 @@ ${body.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
     console.error("[Mail] Unexpected outreach email failure:", err);
     return { success: false, error: err?.message || "Failed to send email" };
   }
-};
+};

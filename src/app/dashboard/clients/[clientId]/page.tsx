@@ -49,7 +49,7 @@ export default async function ClientDetailPage({ params }: PageProps) {
   const lastName = nameParts.slice(1).join(" ");
 
   return (
-    <div className="p-8 bg-zBlack min-h-screen text-white">
+    <div className="w-full px-6 py-6 bg-[#060010] min-h-[calc(100vh-56px)] space-y-6 max-w-[1600px] mx-auto pb-16 text-white">
       {/* --- HEADER --- */}
       <header className="mb-10 flex justify-between items-start">
         <div>

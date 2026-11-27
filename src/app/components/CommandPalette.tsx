@@ -14,7 +14,7 @@ interface QuickNavItem {
 }
 
 const QUICK_ROUTES: QuickNavItem[] = [
-  { id: "nav-dash", label: "Command Dashboard", subtitle: "Overview & Metrics", href: "/dashboard" },
+  { id: "nav-dash", label: "Dashboard", subtitle: "Overview & Metrics", href: "/dashboard" },
   {
     id: "nav-projects",
     label: "Active Projects",
@@ -52,9 +52,16 @@ const QUICK_ROUTES: QuickNavItem[] = [
   {
     id: "nav-campaigns",
     label: "Outreach Campaigns",
-    subtitle: "Resend & WhatsApp Sequences",
+    subtitle: "Cold Email & Lead Sequences",
     href: "/dashboard/leads/campaigns",
     roles: [UserRole.ADMIN, UserRole.MANAGER],
+  },
+  {
+    id: "nav-gateway",
+    label: "AI Gateway & Model Routing",
+    subtitle: "GPU Pricing & API Keys",
+    href: "/dashboard/admin/gateway",
+    roles: [UserRole.ADMIN],
   },
   {
     id: "nav-users",

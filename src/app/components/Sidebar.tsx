@@ -1,307 +1,278 @@
 "use client";
 
-import { useState, useRef, useEffect, useSyncExternalStore } from "react";
-import { createPortal } from "react-dom";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { UserRole } from "@prisma/client";
-import { 
-  JamMenu, 
-  MaterialSymbolsDashboard2Rounded,
-  RiGroupLine,
-  RiBuilding4Line,
-  RiFolderProjectsLine,
-  RiFileList3Line,
-  RiShieldCheckLine,
-  RiRouteLine,
-  RiWhatsappFill,
-  RiSparklingFill,
-  MaterialSymbolsPersonOutline,
-  RiUserSearchLine,
-  RiMailSendLine,
-  RiRadarLine
-} from "./Svgs/svgs";
+import { useSidebar } from "./SidebarContext";
 
 interface SidebarProps {
   userRole: UserRole;
 }
 
-const sidebarItems = [
+interface NavItem {
+  name: string;
+  href: string;
+  icon: string;
+  requiredRole?: UserRole | null;
+}
+
+interface NavSection {
+  title: string;
+  items: NavItem[];
+}
+
+const navSections: NavSection[] = [
   {
-    name: "Dashboard",
-    href: "/dashboard",
-    requiredRole: null,
-    icon: <MaterialSymbolsDashboard2Rounded className="h-5 mr-3 shrink-0" />,
+    title: "Workspace",
+    items: [
+      { name: "Dashboard", href: "/dashboard", icon: "space_dashboard" },
+      { name: "Field Recon", href: "/dashboard/recon", icon: "radar", requiredRole: UserRole.EMPLOYEE },
+    ],
   },
   {
-    name: "Field Recon",
-    href: "/dashboard/recon",
-    requiredRole: UserRole.EMPLOYEE,
-    icon: <RiRadarLine className="h-5 mr-3 text-emerald-400 shrink-0" />,
+    title: "Operations & CRM",
+    items: [
+      { name: "Projects", href: "/dashboard/projects", icon: "tactic", requiredRole: UserRole.EMPLOYEE },
+      { name: "Clients", href: "/dashboard/clients", icon: "corporate_fare", requiredRole: UserRole.MANAGER },
+      { name: "Leads & Pipeline", href: "/dashboard/leads", icon: "filter_alt", requiredRole: UserRole.MANAGER },
+      { name: "Campaigns", href: "/dashboard/leads/campaigns", icon: "hub", requiredRole: UserRole.MANAGER },
+    ],
   },
   {
-    name: "User Management",
-    href: "/dashboard/admin/users",
-    requiredRole: UserRole.ADMIN,
-    icon: <RiGroupLine className="h-5 mr-3 shrink-0" />,
+    title: "Finance",
+    items: [
+      { name: "Invoices & Billing", href: "/dashboard/billing", icon: "receipt_long", requiredRole: UserRole.MANAGER },
+      { name: "Company Expenses", href: "/dashboard/billing/expenses", icon: "account_balance_wallet", requiredRole: UserRole.ADMIN },
+    ],
   },
   {
-    name: "Client Management",
-    href: "/dashboard/clients",
-    requiredRole: UserRole.MANAGER,
-    icon: <RiBuilding4Line className="h-5 mr-3 shrink-0" />,
-  },
-  {
-    name: "Lead Management",
-    href: "/dashboard/leads",
-    requiredRole: UserRole.MANAGER,
-    icon: <RiUserSearchLine className="h-5 mr-3 text-red-500 shrink-0" />,
-  },
-  {
-    name: "Campaigns",
-    href: "/dashboard/leads/campaigns",
-    requiredRole: UserRole.MANAGER,
-    icon: <RiMailSendLine className="h-5 mr-3 text-red-500 shrink-0" />,
-  },
-  {
-    name: "Project Management",
-    href: "/dashboard/projects",
-    requiredRole: UserRole.EMPLOYEE,
-    icon: <RiFolderProjectsLine className="h-5 mr-3 shrink-0" />,
-  },
-  {
-    name: "Audit Logs",
-    href: "/dashboard/admin/logs",
-    requiredRole: UserRole.ADMIN,
-    icon: <RiFileList3Line className="h-5 mr-3 shrink-0" />,
-  },
-  {
-    name: "Billing & Invoices",
-    href: "/dashboard/billing",
-    requiredRole: UserRole.MANAGER,
-    icon: <RiFileList3Line className="h-5 mr-3 text-emerald-400 shrink-0" />,
-  },
-  {
-    name: "Security Logs",
-    href: "/dashboard/admin/security",
-    requiredRole: UserRole.ADMIN,
-    icon: <RiShieldCheckLine className="h-5 mr-3 shrink-0" />,
-  },
-  {
-    name: "API Gateway",
-    href: "/dashboard/admin/gateway",
-    requiredRole: UserRole.ADMIN,
-    icon: <RiRouteLine className="h-5 mr-3 shrink-0" />,
-  },
-  {
-    name: "WhatsApp Manager",
-    href: "/dashboard/admin/whatsapp",
-    requiredRole: UserRole.ADMIN,
-    icon: <RiWhatsappFill className="h-5 mr-3 text-emerald-400 shrink-0" />,
-  },
-  {
-    name: "AI Demos",
-    href: "/dashboard/admin/whatsapp/demos",
-    requiredRole: UserRole.ADMIN,
-    icon: <RiSparklingFill className="h-5 mr-3 text-amber-400 shrink-0" />,
+    title: "Administration",
+    items: [
+      { name: "Staff Directory", href: "/dashboard/admin/users", icon: "badge", requiredRole: UserRole.ADMIN },
+      { name: "Audit Trail", href: "/dashboard/admin/logs", icon: "timeline", requiredRole: UserRole.ADMIN },
+      { name: "Security Center", href: "/dashboard/admin/security", icon: "shield_lock", requiredRole: UserRole.ADMIN },
+      { name: "AI Gateway", href: "/dashboard/admin/gateway", icon: "memory", requiredRole: UserRole.ADMIN },
+    ],
   },
 ];
 
-const isVisible = (linkRole: UserRole | null, userRole: UserRole): boolean => {
+const isVisible = (linkRole: UserRole | null | undefined, userRole: UserRole): boolean => {
   if (!linkRole) return true;
   const roleOrder = [UserRole.EMPLOYEE, UserRole.MANAGER, UserRole.ADMIN];
   return roleOrder.indexOf(userRole) >= roleOrder.indexOf(linkRole);
 };
 
-const emptySubscribe = () => () => {};
-
 export default function Sidebar({ userRole }: SidebarProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false
-  );
+  const { isCollapsed, toggleCollapse } = useSidebar();
+  const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
-  const sidebarRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
 
-  // Focus management, body scroll locking, outside click/touch, and escape key handling
+  // Listen for mobile open event dispatched from Header hamburger
   useEffect(() => {
-    if (!isOpen) return;
+    const handleToggle = () => setMobileOpen((prev) => !prev);
+    const handleClose = () => setMobileOpen(false);
 
-    // Focus the sidebar drawer when opened
-    const timer = setTimeout(() => {
-      sidebarRef.current?.focus();
-    }, 50);
-
-    // Prevent background scrolling while drawer is open
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
-      const target = event.target as Node;
-      if (sidebarRef.current?.contains(target) || triggerRef.current?.contains(target)) {
-        return;
-      }
-      setIsOpen(false);
-    };
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("touchstart", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("toggle-mobile-sidebar", handleToggle);
+    window.addEventListener("close-mobile-sidebar", handleClose);
 
     return () => {
-      clearTimeout(timer);
-      document.body.style.overflow = originalOverflow;
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("touchstart", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("toggle-mobile-sidebar", handleToggle);
+      window.removeEventListener("close-mobile-sidebar", handleClose);
     };
-  }, [isOpen]);
+  }, []);
 
-  // Helper for active link styling
-  const getLinkStyles = (href: string) => {
-    const isActive = pathname === href;
-    return isActive 
-      ? "bg-red-500 text-white shadow-lg shadow-red-500/20" 
-      : "text-gray-400 hover:text-white hover:bg-white/10";
+  const isLinkActive = (href: string) => {
+    if (href === "/dashboard") {
+      return pathname === "/dashboard";
+    }
+    return pathname.startsWith(href);
   };
 
   return (
     <>
-      {/* Trigger Button inside Header */}
-      <button 
-        ref={triggerRef}
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
-        aria-label="Toggle navigation menu"
-        aria-expanded={isOpen}
-        className="border-2 rounded-2xl sm:rounded-3xl p-1.5 sm:px-3 mr-2 sm:mr-4 border-white/10 hover:border-red-500/50 hover:bg-white/10 transition-all duration-200 group cursor-pointer focus:outline-none focus:border-red-500/80 shrink-0"
-      >
-        <JamMenu className="h-5 sm:h-6 text-white/70 group-hover:text-white transition-colors" />
-      </button>
-
-      {/* Portal drawer and overlay to document.body to escape any parent stacking/backdrop-blur contexts */}
-      {mounted && createPortal(
+      {/* Mobile Backdrop Overlay */}
+      {mobileOpen && (
         <div
-          className={`fixed inset-0 z-[99999] transition-all duration-300 ${
-            isOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
-          }`}
-          aria-hidden={!isOpen}
-        >
-          {/* Full-screen Backdrop */}
-          <div 
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm transition-opacity duration-300"
-            onClick={() => setIsOpen(false)}
-            aria-hidden="true"
-          />
+          className="fixed inset-0 bg-black/75 backdrop-blur-sm z-40 lg:hidden transition-opacity"
+          onClick={() => setMobileOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
-          {/* Sliding Drawer Container */}
-          <aside 
-            ref={sidebarRef}
-            tabIndex={-1}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Main Navigation Menu"
-            onBlur={(e) => {
-              // If focus moves completely outside the sidebar drawer and not onto the trigger button, close it
-              if (
-                sidebarRef.current &&
-                !sidebarRef.current.contains(e.relatedTarget as Node) &&
-                !triggerRef.current?.contains(e.relatedTarget as Node)
-              ) {
-                setIsOpen(false);
-              }
-            }}
-            className={`fixed top-0 left-0 h-screen w-80 max-w-[85vw] bg-[#0c0c0e] border-r border-white/10 shadow-2xl flex flex-col transform transition-transform duration-300 ease-in-out outline-none z-10 ${
-              isOpen ? "translate-x-0" : "-translate-x-full"
+      {/* Persistent Left Rail (Dynamic Width: 248px expanded, 68px collapsed) */}
+      <aside
+        className={`fixed left-0 top-0 h-screen bg-surface-panel border-r border-border-subtle z-50 flex flex-col justify-between select-none transition-all duration-300 ease-in-out ${
+          mobileOpen
+            ? "translate-x-0 w-[248px]"
+            : `-translate-x-full lg:translate-x-0 ${isCollapsed ? "lg:w-[68px]" : "lg:w-[248px]"}`
+        }`}
+      >
+        <div className="flex flex-col h-full overflow-hidden">
+          {/* Brand Lockup Header */}
+          <div
+            className={`h-14 flex items-center border-b border-border-subtle shrink-0 ${
+              isCollapsed ? "justify-center px-2" : "justify-between px-4"
             }`}
           >
-            {/* Header with full MindZed Logo & Close Button */}
-            <div className="p-4 sm:p-5 flex items-center justify-between gap-3 border-b border-white/10 shrink-0 bg-[#121215]">
-              <Link
-                href="/dashboard"
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-2 hover:opacity-90 transition-opacity"
-              >
-                <img
-                  src="/logos/MindZedLogo.png"
-                  alt="MindZed Technologies"
-                  className="h-7 w-auto object-contain"
-                />
-              </Link>
+            {isCollapsed ? (
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
-                className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/10 text-sm transition-colors cursor-pointer"
-                title="Close menu"
-                aria-label="Close navigation menu"
+                onClick={toggleCollapse}
+                title="Expand sidebar"
+                className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-surface-elevated text-text-muted hover:text-text-primary transition-all cursor-pointer group"
               >
-                ✕
+                <img
+                  src="/logos/mindzedStampCircular.png"
+                  alt="MindZed"
+                  className="w-7 h-7 object-contain group-hover:scale-110 transition-transform"
+                />
               </button>
-            </div>
+            ) : (
+              <>
+                <Link
+                  href="/dashboard"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 overflow-hidden hover:opacity-95 transition-opacity min-w-0"
+                >
+                  <img
+                    src="/logos/MindZedLogo.png"
+                    alt="MindZed Technologies"
+                    className="h-6 w-auto object-contain shrink-0"
+                  />
+                  <span className="font-data-mono text-[9px] px-1.5 py-0.5 rounded bg-surface-elevated text-text-muted border border-border-subtle uppercase tracking-wider shrink-0">
+                    v2.0
+                  </span>
+                </Link>
 
-            {/* Operational Nav Links */}
-            <nav className="flex-1 min-h-0 overflow-y-auto p-4 space-y-1.5">
-              {sidebarItems.map((item) => {
-                if (isVisible(item.requiredRole, userRole)) {
-                  return (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      data-loading-label={item.name}
-                      onClick={() => setIsOpen(false)}
-                      className={`flex items-center px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${getLinkStyles(item.href)}`}
-                    >
-                      {item.icon}
-                      <span className="truncate">{item.name}</span>
-                    </Link>
-                  );
-                }
-                return null;
+                {/* Desktop collapse button */}
+                <button
+                  type="button"
+                  onClick={toggleCollapse}
+                  title="Collapse sidebar"
+                  className="hidden lg:flex p-1.5 text-text-muted hover:text-text-primary hover:bg-surface-elevated rounded-lg transition-colors cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[19px]">dock_to_left</span>
+                </button>
+              </>
+            )}
+
+            {/* Mobile close button */}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close navigation"
+              className="lg:hidden p-1 text-text-muted hover:text-text-primary hover:bg-surface-elevated rounded transition-colors"
+            >
+              <span className="material-symbols-outlined text-[18px]">close</span>
+            </button>
+          </div>
+
+          {/* Grouped Navigation */}
+          <div className={`flex-1 overflow-y-auto space-y-6 ${isCollapsed ? "px-2 py-4" : "px-3 py-4"}`}>
+            <nav className="space-y-4">
+              {navSections.map((section, idx) => {
+                const visibleItems = section.items.filter((item) =>
+                  isVisible(item.requiredRole, userRole)
+                );
+
+                if (visibleItems.length === 0) return null;
+
+                return (
+                  <div key={section.title} className="space-y-1">
+                    {isCollapsed ? (
+                      idx > 0 && <div className="h-px bg-border-subtle/50 my-2 mx-1" />
+                    ) : (
+                      <div className="px-3 text-[10px] font-semibold text-text-muted uppercase tracking-widest pb-1 truncate">
+                        {section.title}
+                      </div>
+                    )}
+
+                    {visibleItems.map((item) => {
+                      const active = isLinkActive(item.href);
+                      return (
+                        <Link
+                          key={item.name}
+                          href={item.href}
+                          onClick={() => setMobileOpen(false)}
+                          title={isCollapsed ? item.name : undefined}
+                          className={`flex items-center rounded-lg text-xs transition-colors relative group ${
+                            isCollapsed
+                              ? `justify-center h-10 w-full ${
+                                  active
+                                    ? "bg-surface-elevated text-action-red font-medium shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                                    : "text-text-secondary hover:text-text-primary hover:bg-surface-elevated/70"
+                                }`
+                              : `gap-3 px-3 py-2 ${
+                                  active
+                                    ? "bg-surface-elevated text-text-primary font-medium border-l-[3px] border-action-red pl-[9px] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                                    : "text-text-secondary hover:text-text-primary hover:bg-surface-elevated/70"
+                                }`
+                          }`}
+                        >
+                          <span
+                            className={`material-symbols-outlined text-[19px] shrink-0 ${
+                              active ? "text-action-red" : "text-text-muted group-hover:text-text-primary"
+                            }`}
+                          >
+                            {item.icon}
+                          </span>
+                          {!isCollapsed && <span className="truncate">{item.name}</span>}
+
+                          {/* Left accent bar for active collapsed item */}
+                          {isCollapsed && active && (
+                            <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] bg-action-red rounded-r" />
+                          )}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                );
               })}
             </nav>
+          </div>
 
-            {/* Identity & Corporate Contact Info */}
-            <div className="mt-auto p-4 pb-8 sm:pb-6 border-t border-white/10 shrink-0 bg-[#0e0e11] space-y-3">
-              <Link
-                href="/dashboard/profile"
-                data-loading-label="My Profile"
-                onClick={() => setIsOpen(false)}
-                className={`flex items-center px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${getLinkStyles("/dashboard/profile")}`}
-              >
-                <MaterialSymbolsPersonOutline className="h-5 mr-3 shrink-0" />
-                <span>My Profile</span>
-              </Link>
+          {/* Corporate Footer Pill */}
+          <div className={`border-t border-border-subtle shrink-0 bg-surface-panel/80 ${
+            isCollapsed ? "p-2" : "p-3"
+          }`}>
+            <Link
+              href="/dashboard/profile"
+              onClick={() => setMobileOpen(false)}
+              title="My Profile & Security"
+              className={`flex items-center rounded-lg text-xs text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors ${
+                isCollapsed ? "justify-center h-10 w-full" : "gap-2.5 px-2.5 py-2"
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px] text-text-muted">person</span>
+              {!isCollapsed && <span className="truncate font-medium">My Profile</span>}
+            </Link>
 
-              <div className="px-2 pt-2 border-t border-white/5 text-[10px] text-white/40 space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-black uppercase tracking-wider text-red-500">
-                    MindZed Technologies
-                  </span>
-                  <span className="text-[8px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
-                    v2.4
+            {!isCollapsed ? (
+              <div className="mt-2 pt-2 border-t border-border-subtle/50 px-2 text-[9px] text-text-muted font-mono leading-tight space-y-1">
+                <div className="flex justify-between items-center text-text-secondary">
+                  <div className="flex items-center gap-1.5">
+                    <img
+                      src="/logos/mindzedStampCircular.png"
+                      alt="MindZed Stamp"
+                      className="w-4 h-4 object-contain opacity-80"
+                    />
+                    <span className="font-semibold text-text-primary">MINDZED TECH</span>
+                  </div>
+                  <span className="text-[8px] px-1 py-0.2 rounded bg-status-success/10 text-status-success border border-status-success/20">
+                    ONLINE
                   </span>
                 </div>
-                <p className="text-white/60">hello@mindzed.tech</p>
-                <p className="text-white/60">WA/Ph: +91 62905 09865</p>
-                <p className="text-white/40 text-[9px] truncate">
-                  35 Hara Chand Mukherjee Lane, Howrah 711101
-                </p>
+                <p className="truncate text-text-muted">hello@mindzed.tech</p>
               </div>
-            </div>
-          </aside>
-        </div>,
-        document.body
-      )}
+            ) : (
+              <div className="mt-2 pt-2 border-t border-border-subtle/50 flex justify-center">
+                <span className="w-2 h-2 rounded-full bg-status-success animate-pulse" title="System Online" />
+              </div>
+            )}
+          </div>
+        </div>
+      </aside>
     </>
   );
 }

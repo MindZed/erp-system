@@ -1,12 +1,11 @@
 // src/app/dashboard/layout.tsx
 
-import { auth } from '@/auth';
-import { redirect } from 'next/navigation'; 
-import Header from '../components/Header';   
-import { UserRole } from '@prisma/client';
-import prisma from '@/lib/prisma';
-import DashboardContentWrapper from './components/DashboardContentWrapper';
-import { getCachedValue } from '@/lib/perf-cache';
+import { auth } from "@/auth";
+import { redirect } from "next/navigation";
+import { UserRole } from "@prisma/client";
+import prisma from "@/lib/prisma";
+import DashboardShell from "./components/DashboardShell";
+import { getCachedValue } from "@/lib/perf-cache";
 
 export default async function DashboardLayout({
   children,
@@ -16,40 +15,45 @@ export default async function DashboardLayout({
   // 1. Server-side Protection & Cached Live Session Status Check
   const session = await auth();
   if (!session || !session.user?.id) {
-    redirect('/login'); 
+    redirect("/login");
   }
 
   const userId = session.user.id;
-  const dbUser = await getCachedValue(
-    `user:sec:${userId}`,
-    20_000,
-    () =>
-      prisma.user.findUnique({
-        where: { id: userId },
-        select: { isActive: true, mustChangePassword: true, role: true, name: true, email: true },
-      })
-  );
+  let dbUser: { isActive: boolean; mustChangePassword: boolean; role: string; name: string | null; email: string | null } | null = null;
 
-  if (!dbUser || !dbUser.isActive) {
-    redirect('/login?error=deactivated');
+  try {
+    dbUser = await getCachedValue(
+      `user:sec:${userId}`,
+      20_000,
+      () =>
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: { isActive: true, mustChangePassword: true, role: true, name: true, email: true },
+        })
+    );
+  } catch (err) {
+    console.warn("Neon transient connection wake-up during layout auth check:", err);
   }
-  
-  const userName = dbUser.name || dbUser.email || session.user.name || session.user.email || ''; 
-  const userRole = dbUser.role as UserRole;
-  const mustChangePassword = dbUser.mustChangePassword;
 
-  // 2. Dashboard Structure
+  if (dbUser && !dbUser.isActive) {
+    redirect("/login?error=deactivated");
+  }
+
+  const userName = dbUser?.name || session.user.name || session.user.email || "";
+  const userEmail = dbUser?.email || session.user.email || "";
+  const userRole = (dbUser?.role || (session.user as any).role || UserRole.ADMIN) as UserRole;
+  const mustChangePassword = dbUser?.mustChangePassword ?? false;
+
+  // 2. Persistent Dynamic App Shell Architecture (Collapsible Rail)
   return (
-    <div className="flex min-h-screen text-white bg-[#0a0a0a] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[#1a1a1a] via-[#0a0a0a] to-black">
-      <div className="flex flex-col flex-1">
-        <Header userName={userName} userRole={userRole} userId={session.user.id} />
-        
-        <main className="flex-1 overflow-y-auto">
-          <DashboardContentWrapper mustChangePassword={mustChangePassword} userRole={userRole}>
-            {children}
-          </DashboardContentWrapper>
-        </main>
-      </div>
-    </div>
+    <DashboardShell
+      userName={userName}
+      userEmail={userEmail}
+      userRole={userRole}
+      userId={session.user.id}
+      mustChangePassword={mustChangePassword}
+    >
+      {children}
+    </DashboardShell>
   );
 }

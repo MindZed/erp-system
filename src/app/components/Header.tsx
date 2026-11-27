@@ -1,22 +1,9 @@
-// src/app/components/Header.tsx
-
 "use client";
 
 import { UserRole } from "@prisma/client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Fa7SolidHandBackFist,
-  FluentPerson16Filled,
-  MaterialSymbolsDashboard2Rounded,
-  MindzedSvg,
-  RiBuilding2Fill,
-  MaterialSymbolsAccountCircle,
-  MaterialSymbolsExitToAppRounded,
-} from "./Svgs/svgs";
-import DropdownButton from "./dropdown";
 import { useState, useEffect, useRef } from "react";
-import Sidebar from "./Sidebar";
 import { signOut } from "next-auth/react";
 import { pusherClient } from "@/lib/pusher";
 import {
@@ -24,50 +11,35 @@ import {
   markNotificationAsRead,
   markAllNotificationsAsRead,
 } from "@/actions/project/notification.actions";
+import { useSidebar } from "./SidebarContext";
 
 interface HeaderProps {
   userId: string;
   userName: string;
   userRole: UserRole;
+  userEmail?: string;
 }
 
-const navItems = [
-  {
-    name: "Dashboard",
-    href: "/dashboard",
-    requiredRole: null,
-    icon: <MaterialSymbolsDashboard2Rounded className="h-7 py-1 pr-2" />,
-  },
-];
-
-const isLinkVisible = (
-  linkRole: UserRole | null,
-  userRole: UserRole,
-): boolean => {
-  if (!linkRole) return true;
-  const roleOrder = [UserRole.EMPLOYEE, UserRole.MANAGER, UserRole.ADMIN];
-  return roleOrder.indexOf(userRole) >= roleOrder.indexOf(linkRole);
-};
-
-export default function Header({ userId, userName, userRole }: HeaderProps) {
+export default function Header({ userId, userName, userRole, userEmail }: HeaderProps) {
+  const { isCollapsed, toggleCollapse } = useSidebar();
   const pathname = usePathname();
   const router = useRouter();
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
 
-  // ✅ NOTIFICATION STATE
+  // Notification state
   const [notifications, setNotifications] = useState<any[]>([]);
   const [showNotif, setShowNotif] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
   const unreadCount = notifications.length;
 
-  // ✅ FETCH & PUSHER SUBSCRIPTION
+  // Fetch initial notifications & listen for real-time Pusher alerts
   useEffect(() => {
-    // 1. Fetch initial unread notifications
     getUnreadNotifications().then((res) => {
       if (res.success) setNotifications(res.data);
     });
 
-    // 2. Subscribe to real-time alerts for THIS specific user
     const channel = pusherClient.subscribe(`user-${userId}-notifications`);
     channel.bind("new-notification", (newNotif: any) => {
       setNotifications((prev) => [newNotif, ...prev]);
@@ -78,23 +50,22 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
     };
   }, [userId]);
 
-  // ✅ CLICK OUTSIDE TO CLOSE NOTIFICATIONS
+  // Click outside listener for dropdowns
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (
-        notifRef.current &&
-        !notifRef.current.contains(event.target as Node)
-      ) {
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
         setShowNotif(false);
+      }
+      if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
+        setShowProfileMenu(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // ✅ HANDLERS
   const handleMarkAsRead = async (id: string, link: string | null) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id)); // Optimistic UI update
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
     await markNotificationAsRead(id);
     if (link) {
       setShowNotif(false);
@@ -103,36 +74,76 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
   };
 
   const handleClearAll = async () => {
-    setNotifications([]); // Optimistic wipe
+    setNotifications([]);
     await markAllNotificationsAsRead();
   };
 
-  const dropdownItemClasses =
-    "w-full flex items-center gap-5 px-5 py-4 text-[11px] font-black uppercase tracking-widest text-white/40 hover:text-white hover:bg-white/10 rounded-xl transition-all group";
+  // Compute breadcrumbs based on pathname
+  const getBreadcrumbs = () => {
+    if (pathname === "/dashboard") {
+      return { section: "Workspace", current: "Dashboard" };
+    }
+    if (pathname.startsWith("/dashboard/projects")) {
+      return { section: "Operations & CRM", current: "Projects" };
+    }
+    if (pathname.startsWith("/dashboard/clients")) {
+      return { section: "Operations & CRM", current: "Clients" };
+    }
+    if (pathname.startsWith("/dashboard/leads")) {
+      return { section: "Operations & CRM", current: "Leads & Pipeline" };
+    }
+    if (pathname.startsWith("/dashboard/billing/expenses")) {
+      return { section: "Finance", current: "Company Expenses" };
+    }
+    if (pathname.startsWith("/dashboard/billing")) {
+      return { section: "Finance", current: "Invoices & Billing" };
+    }
+    if (pathname.startsWith("/dashboard/admin/users")) {
+      return { section: "Administration", current: "Staff Directory" };
+    }
+    if (pathname.startsWith("/dashboard/admin/logs")) {
+      return { section: "Administration", current: "Audit Trail" };
+    }
+    if (pathname.startsWith("/dashboard/admin/security")) {
+      return { section: "Administration", current: "Security Center" };
+    }
+    if (pathname.startsWith("/dashboard/admin/gateway")) {
+      return { section: "Administration", current: "AI Gateway" };
+    }
+    if (pathname.startsWith("/dashboard/profile")) {
+      return { section: "Account", current: "Profile & Security" };
+    }
+    return { section: "Workspace", current: "Module" };
+  };
+
+  const breadcrumbs = getBreadcrumbs();
+  const initial = userName.trim().charAt(0).toUpperCase() || "M";
 
   return (
     <>
-      {/* 🔒 LOGOUT CONFIRMATION MODAL */}
+      {/* Log Out Confirmation Modal */}
       {showLogoutModal && (
-        <div className="fixed inset-0 z-110 flex items-center justify-center bg-black/70 backdrop-blur-md">
-          <div className="w-full max-w-sm bg-black/40 border border-red-500/30 rounded-2xl p-8 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
-            <h3 className="text-white font-black text-center mb-2 uppercase tracking-wide text-xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-md">
+          <div className="w-full max-w-sm bg-surface-card border border-border-subtle rounded-xl p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+            <h3 className="text-text-primary font-display font-semibold text-center mb-1 text-lg">
               Confirm Log Out
             </h3>
-            <p className="text-[10px] text-white/40 font-bold text-center mb-8 uppercase tracking-widest">
+            <p className="text-xs text-text-muted text-center mb-6">
               You are about to end your current session.
             </p>
 
-            <div className="flex gap-4">
+            <div className="flex gap-3">
               <button
-                onClick={() => signOut({ callbackUrl: "/" })}
-                className="flex-1 py-4 bg-red-500 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-red-700 transition-all shadow-lg shadow-red-500/20"
+                type="button"
+                onClick={() => signOut({ callbackUrl: "/login" })}
+                className="flex-1 py-2.5 bg-action-red hover:bg-action-red-hover text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
               >
-                Logout
+                Log Out
               </button>
               <button
+                type="button"
                 onClick={() => setShowLogoutModal(false)}
-                className="flex-1 py-4 bg-white/10 text-white text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-white/20 transition-all"
+                className="flex-1 py-2.5 bg-surface-elevated hover:bg-surface-elevated/80 border border-border-subtle text-text-secondary hover:text-text-primary text-xs font-medium rounded-lg transition-colors cursor-pointer"
               >
                 Cancel
               </button>
@@ -141,222 +152,205 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
         </div>
       )}
 
-      <nav className="flex items-center justify-between py-2.5 px-3 sm:py-3.5 sm:px-6 bg-black/75 backdrop-blur-md border-b border-white/5 text-white/40 shadow-sm sticky top-0 z-50 print:hidden">
-        {/* LEFT - BRANDING & SIDEBAR */}
-        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          <div>
-            <Sidebar userRole={userRole} />
-          </div>
-
-          <Link href="/dashboard" className="flex items-center gap-2 text-white hover:opacity-90 transition-opacity">
-            <img
-              src="/logos/MindZedLogo.png"
-              alt="MindZed Technologies"
-              className="h-6 sm:h-7 w-auto object-contain hidden sm:block"
-            />
-            <div className="flex items-center gap-1.5 sm:hidden">
-              <MindzedSvg className="h-6 w-auto shrink-0" />
-              <span className="font-black text-xs text-white tracking-wider">MINDZED</span>
-            </div>
-          </Link>
-        </div>
-
-        {/* CENTER NAV - HIDDEN ON MOBILE TO PREVENT CROWDING */}
-        <div className="hidden md:flex gap-3 justify-center flex-1 px-4">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href;
-
-            if (!isLinkVisible(item.requiredRole, userRole)) {
-              return null;
-            }
-
-            return (
-              <Link
-                key={item.name}
-                href={item.href}
-                data-loading-label={item.name}
-                className={`border-2 rounded-full px-4 h-10 flex items-center transition-all bg-white/5 whitespace-nowrap ${
-                  isActive
-                    ? "text-red-500 border-red-500/50 shadow-lg shadow-red-500/5"
-                    : "border-white/10 hover:bg-white/10 hover:border-white/20"
-                }`}
-              >
-                <div className="flex items-center gap-2 text-xs font-bold uppercase min-w-max">
-                  {item.icon}
-                  <span
-                    className={isActive ? "text-red-500" : "text-white/40"}
-                  >
-                    {item.name}
-                  </span>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* RIGHT - NOTIFICATIONS & USER PROFILE */}
-        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+      {/* Sticky 56px Utility Header (Dynamic left offset matching sidebar) */}
+      <header
+        className={`fixed top-0 left-0 right-0 h-14 bg-[#060010]/80 backdrop-blur-xl border-b border-border-subtle z-40 flex items-center justify-between px-4 sm:px-6 transition-all duration-300 ease-in-out ${
+          isCollapsed ? "lg:left-[68px]" : "lg:left-[248px]"
+        }`}
+      >
+        {/* Left: Mobile Toggle, Desktop Collapse Toggle & Contextual Breadcrumbs */}
+        <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
-            className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-red-500/40 text-white/55 hover:text-white text-[11px] font-mono transition-all cursor-pointer"
-            title="Quick Command Palette (Ctrl+K)"
+            onClick={() => window.dispatchEvent(new CustomEvent("toggle-mobile-sidebar"))}
+            aria-label="Open Navigation"
+            className="lg:hidden p-1.5 text-text-muted hover:text-text-primary hover:bg-surface-elevated rounded-lg transition-colors"
           >
-            <span>Jump</span>
-            <kbd className="px-1.5 py-0.5 rounded bg-black/50 border border-white/15 text-[9px] text-white/60">
-              Ctrl+K
-            </kbd>
+            <span className="material-symbols-outlined text-[20px]">menu</span>
           </button>
 
-          {/* ✅ REAL-TIME NOTIFICATION BELL */}
+          {/* Desktop Collapse / Expand Toggle */}
+          <button
+            type="button"
+            onClick={toggleCollapse}
+            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="hidden lg:flex items-center justify-center p-1.5 text-text-muted hover:text-text-primary hover:bg-surface-elevated rounded-lg transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[20px]">
+              {isCollapsed ? "dock_to_right" : "dock_to_left"}
+            </span>
+          </button>
+
+          <div className="flex items-center gap-2 text-xs text-text-muted">
+            <span className="hover:text-text-secondary cursor-pointer transition-colors">
+              {breadcrumbs.section}
+            </span>
+            <span className="text-border-strong">/</span>
+            <span className="text-text-primary font-medium">{breadcrumbs.current}</span>
+          </div>
+
+          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-status-success/10 border border-status-success/20 ml-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-status-success animate-pulse"></span>
+            <span className="font-data-mono text-[10px] text-status-success uppercase font-semibold tracking-wider">
+              System Status: Online
+            </span>
+          </div>
+        </div>
+
+        {/* Center: Spotlight Search Pill (Ctrl + K) */}
+        <div className="hidden md:flex items-center">
+          <div
+            onClick={() => window.dispatchEvent(new CustomEvent("open-command-palette"))}
+            className="relative flex items-center w-72 lg:w-80 h-9 px-3 rounded-lg bg-surface-card border border-border-subtle text-text-muted hover:border-border-strong cursor-pointer transition-colors"
+            title="Press Ctrl+K to jump"
+          >
+            <span className="material-symbols-outlined text-[18px] mr-2 shrink-0">search</span>
+            <span className="text-xs text-text-muted flex-1 truncate">
+              Search modules, clients, invoices...
+            </span>
+            <kbd className="font-data-mono text-[10px] px-1.5 py-0.5 rounded bg-surface-elevated border border-border-subtle text-text-secondary shrink-0">
+              Ctrl + K
+            </kbd>
+          </div>
+        </div>
+
+        {/* Right: Notifications & User Profile */}
+        <div className="flex items-center gap-3">
+          {/* Real-time Alerts Bell */}
           <div className="relative" ref={notifRef}>
             <button
+              type="button"
               onClick={() => setShowNotif(!showNotif)}
-              className="relative p-1.5 sm:p-2 text-white/50 hover:text-white transition-colors rounded-full hover:bg-white/10 cursor-pointer"
+              aria-label="Alerts"
+              className="relative p-2 text-text-muted hover:text-text-primary hover:bg-surface-card rounded-lg border border-transparent hover:border-border-subtle transition-all cursor-pointer"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={2}
-                stroke="currentColor"
-                className="w-5 h-5 sm:w-6 sm:h-6"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"
-                />
-              </svg>
+              <span className="material-symbols-outlined text-[20px]">notifications</span>
               {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 h-2.5 w-2.5 bg-red-500 border-2 border-zBlack rounded-full animate-pulse"></span>
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-action-red ring-2 ring-[#060010] animate-pulse"></span>
               )}
             </button>
 
-            {/* NOTIFICATION DROPDOWN PANEL */}
+            {/* Notification Dropdown Panel */}
             {showNotif && (
-              <div className="absolute right-0 mt-3 w-[calc(100vw-2rem)] max-w-sm sm:w-80 bg-black/90 backdrop-blur-2xl border border-white/10 rounded-2xl shadow-2xl overflow-hidden z-50">
-                <div className="bg-white/5 p-4 border-b border-white/10 flex justify-between items-center">
-                  <h3 className="text-[11px] text-white font-black uppercase tracking-widest flex items-center gap-2">
-                    <span className="h-0.5 w-3 bg-red-500 rounded-full"></span>
-                    System Alerts
-                  </h3>
+              <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm sm:w-80 bg-surface-card border border-border-subtle rounded-xl shadow-2xl overflow-hidden z-50">
+                <div className="p-3.5 bg-surface-panel border-b border-border-subtle flex justify-between items-center">
+                  <div className="flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 rounded-full bg-action-red"></span>
+                    <span className="text-xs font-semibold text-text-primary">System Alerts</span>
+                  </div>
                   {unreadCount > 0 && (
                     <button
+                      type="button"
                       onClick={handleClearAll}
-                      className="text-[9px] text-white/40 hover:text-red-500 font-bold uppercase tracking-wider transition-colors"
+                      className="text-[10px] text-text-muted hover:text-action-red font-medium transition-colors"
                     >
                       Clear All
                     </button>
                   )}
                 </div>
 
-                <div className="max-h-[400px] overflow-y-auto">
+                <div className="max-h-[360px] overflow-y-auto divide-y divide-border-subtle">
                   {notifications.length === 0 ? (
-                    <div className="p-8 text-center">
-                      <p className="text-[10px] text-white/40 font-mono italic">
-                        No active alerts detected.
-                      </p>
+                    <div className="p-6 text-center">
+                      <p className="text-xs text-text-muted italic">No unread alerts.</p>
                     </div>
                   ) : (
-                    <div className="divide-y divide-zGrey-2/50">
-                      {notifications.map((n) => (
-                        <div
-                          key={n.id}
-                          className="p-4 hover:bg-white/5/50 transition-colors group relative"
-                        >
-                          <button
-                            onClick={() => handleMarkAsRead(n.id, n.link)}
-                            className="w-full text-left"
-                          >
-                            <h4 className="text-[11px] text-white font-black uppercase tracking-wide mb-1 flex justify-between items-start">
-                              {n.title}
-                              <span className="text-[8px] text-red-500 font-mono lowercase tracking-normal mt-0.5">
-                                {new Date(n.createdAt).toLocaleTimeString([], {
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })}
-                              </span>
-                            </h4>
-                            <p className="text-[10px] text-white/40 font-medium leading-relaxed pr-6 line-clamp-2">
-                              {n.message}
-                            </p>
-                          </button>
-
-                          {/* Quick dismiss button */}
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleMarkAsRead(n.id, null);
-                            }}
-                            className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 p-1 text-white/40 hover:text-red-500 transition-all"
-                            title="Dismiss"
-                          >
-                            ✖
-                          </button>
+                    notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        className="p-3.5 hover:bg-surface-elevated/50 transition-colors group relative cursor-pointer"
+                        onClick={() => handleMarkAsRead(n.id, n.link)}
+                      >
+                        <div className="flex justify-between items-baseline mb-1">
+                          <h4 className="text-xs font-medium text-text-primary truncate pr-4">
+                            {n.title}
+                          </h4>
+                          <span className="text-[10px] text-text-muted font-mono shrink-0">
+                            {new Date(n.createdAt).toLocaleTimeString([], {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
                         </div>
-                      ))}
-                    </div>
+                        <p className="text-[11px] text-text-secondary line-clamp-2">{n.message}</p>
+                      </div>
+                    ))
                   )}
                 </div>
               </div>
             )}
           </div>
 
-          <DropdownButton
-            alignContent="right"
-            label={
-              <div className="flex items-center gap-2 sm:gap-3 p-1 sm:px-4 sm:py-1 border border-white/10 rounded-full hover:border-red-500/60 hover:bg-white/5 transition-all cursor-pointer">
-                <div className="bg-white/10 p-1.5 rounded-full shrink-0">
-                  <FluentPerson16Filled className="h-4 w-4 sm:h-5 sm:w-5 text-red-500" />
-                </div>
+          <div className="h-4 w-px bg-border-subtle"></div>
 
-                <div className="hidden sm:flex flex-col items-start leading-tight">
-                  <span className="font-semibold text-white text-xs sm:text-sm max-w-[120px] truncate">
+          {/* User Profile Pill */}
+          <div className="relative" ref={profileRef}>
+            <button
+              type="button"
+              onClick={() => setShowProfileMenu((prev) => !prev)}
+              className="flex items-center gap-2.5 pl-1 py-1 pr-2 rounded-lg hover:bg-surface-card border border-transparent hover:border-border-subtle cursor-pointer transition-colors"
+            >
+              <div className="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center shrink-0 text-white font-semibold text-xs shadow-inner">
+                {initial}
+              </div>
+              <div className="hidden sm:flex flex-col text-left">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs font-medium text-text-primary leading-tight max-w-[120px] truncate">
                     {userName}
                   </span>
-                  <span className="text-[9px] sm:text-[10px] text-red-500 font-semibold uppercase">
-                    {userRole.toLowerCase()}
+                  <span className="px-1.5 py-0.5 rounded bg-primary-container/20 border border-border-accent text-primary text-[9px] font-mono font-semibold uppercase leading-none">
+                    {userRole}
                   </span>
                 </div>
+                <span
+                  className="text-[10px] text-text-muted truncate leading-tight mt-0.5 max-w-[140px]"
+                  title={userEmail || undefined}
+                >
+                  {userEmail || `${userRole.toLowerCase()}@mindzed.tech`}
+                </span>
               </div>
-            }
-            reactCompo={[
-              <Link
-                key="manage-identity"
-                href="/dashboard/profile"
-                className={dropdownItemClasses}
-              >
-                <MaterialSymbolsAccountCircle className="h-6 w-6 text-red-500 shrink-0 group-hover:scale-110 transition-transform" />
-                <span>My Profile</span>
-              </Link>,
+              <span className="material-symbols-outlined text-text-muted text-[16px]">
+                expand_more
+              </span>
+            </button>
 
-              <Link
-                key="security-protocol"
-                href="/dashboard/profile#update-password"
-                className={dropdownItemClasses}
-              >
-                <RiBuilding2Fill className="h-6 w-6 text-white opacity-40 shrink-0 group-hover:text-red-500 group-hover:opacity-100 transition-all" />
-                <span>Update Password</span>
-              </Link>,
-
-              <div
-                key="divider"
-                className="my-2 border-t border-white/10/50 mx-4"
-              />,
-
-              <button
-                key="terminate-session"
-                onClick={() => setShowLogoutModal(true)}
-                className="w-full flex items-center gap-5 px-5 py-4 text-[11px] font-black uppercase tracking-widest text-red-500 hover:bg-red-500/10 rounded-xl transition-all group"
-              >
-                <MaterialSymbolsExitToAppRounded className="h-6 w-6 shrink-0 group-hover:translate-x-1 transition-transform" />
-                <span>Log Out</span>
-              </button>,
-            ]}
-          />
+            {/* Profile Dropdown Menu */}
+            {showProfileMenu && (
+              <div className="absolute right-0 mt-2 w-48 bg-surface-card border border-border-subtle rounded-xl shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                <Link
+                  href="/dashboard/profile"
+                  onClick={() => setShowProfileMenu(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[16px] text-text-muted">person</span>
+                  <span>My Profile</span>
+                </Link>
+                <Link
+                  href="/dashboard/profile#update-password"
+                  onClick={() => setShowProfileMenu(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-text-secondary hover:text-text-primary hover:bg-surface-elevated transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[16px] text-text-muted">key</span>
+                  <span>Update Password</span>
+                </Link>
+                <div className="my-1 border-t border-border-subtle"></div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowProfileMenu(false);
+                    setShowLogoutModal(true);
+                  }}
+                  className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-action-red hover:bg-action-red/10 transition-colors text-left cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">logout</span>
+                  <span>Log Out</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      </nav>
+      </header>
     </>
   );
 }

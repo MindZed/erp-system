@@ -16,7 +16,7 @@ export default function NewClientPage() {
   const [state, formAction, isPending] = useActionState(createClient, initialState);
 
   return (
-    <div className="p-8 min-h-screen bg-transparent flex flex-col items-center selection:bg-red-500/30">
+    <div className="w-full px-6 py-6 min-h-[calc(100vh-56px)] space-y-6 max-w-[1600px] mx-auto pb-16 text-white bg-transparent flex flex-col items-center selection:bg-red-500/30">
       {/* Header Container */}
       <div className="flex justify-between items-center mb-8 w-full max-w-2xl">
         <div>

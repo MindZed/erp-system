@@ -1,10 +1,8 @@
 // src/app/dashboard/admin/logs/components/AuditSearchFilter.tsx
-
 "use client";
 
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useState, useEffect, useTransition } from "react";
-import HeroSelect from "@/app/components/ui/HeroSelect";
 
 interface AuditSearchFilterProps {
   currentAction: string;
@@ -21,24 +19,20 @@ export default function AuditSearchFilter({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
-  
-  // Local state for the text input
+
   const [text, setText] = useState(currentSearch);
 
-  // ✅ DEBOUNCE LOGIC: Syncs URL 300ms after user stops typing
   useEffect(() => {
     const delayDebounceFn = setTimeout(() => {
-      // Prevent redundant navigation if text hasn't changed from URL
       if (text === currentSearch) return;
 
       const params = new URLSearchParams(searchParams.toString());
-      
-      // Update Search Query
       if (text.trim()) {
         params.set("query", text.trim());
       } else {
         params.delete("query");
       }
+      params.set("page", "1");
 
       startTransition(() => {
         router.push(`${pathname}?${params.toString()}`);
@@ -48,7 +42,15 @@ export default function AuditSearchFilter({
     return () => clearTimeout(delayDebounceFn);
   }, [text, pathname, router, currentSearch, searchParams]);
 
-  // Handle Dropdown Change
+  const handleCategoryChange = (category: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("type", category);
+    params.set("page", "1");
+    startTransition(() => {
+      router.push(`${pathname}?${params.toString()}`);
+    });
+  };
+
   const handleActionChange = (value: string) => {
     const params = new URLSearchParams(searchParams.toString());
     if (value !== "ALL") {
@@ -56,78 +58,98 @@ export default function AuditSearchFilter({
     } else {
       params.delete("action");
     }
+    params.set("page", "1");
 
     startTransition(() => {
       router.push(`${pathname}?${params.toString()}`);
     });
   };
 
-  // ✅ CLEAR FILTERS LOGIC
   const handleClear = () => {
     setText("");
     startTransition(() => {
-      // Reset back to current category tab with no query or action params
       router.push(`${pathname}?type=${currentCategory}`);
     });
   };
 
   const isFiltered = currentAction !== "ALL" || text !== "";
 
+  const categoryPills = [
+    { label: "All Events", value: "ALL" },
+    { label: "Projects & Tasks", value: "PROJECT_" },
+    { label: "Clients & Contracts", value: "CLIENT_" },
+    { label: "Staff & Auth", value: "USER_" },
+  ];
+
   return (
-    <div className="flex flex-col md:flex-row gap-4 items-center bg-[#131313]/80 backdrop-blur-xl p-6 rounded-[2rem] border border-white/5 shadow-2xl transition-all hover:border-white/10">
-      
-      {/* 1. INSTANT SEARCH INPUT */}
-      <div className="relative flex-1 w-full">
-        <div className={`absolute left-5 top-1/2 -translate-y-1/2 transition-colors ${isPending ? 'text-red-500 drop-shadow-[0_0_10px_rgba(239,68,68,0.5)]' : 'text-white/40'}`}>
-          <svg className={`h-5 w-5 ${isPending ? 'animate-pulse' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
+    <div className="space-y-3 pt-1">
+      {/* Category Pills & Action Select */}
+      <div className="flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-3">
+        {/* Category Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 xl:pb-0 scrollbar-none text-xs">
+          {categoryPills.map((cat) => {
+            const isActive = currentCategory === cat.value;
+            return (
+              <button
+                key={cat.value}
+                onClick={() => handleCategoryChange(cat.value)}
+                className={`px-3 py-1 rounded-md transition-colors font-medium whitespace-nowrap ${
+                  isActive
+                    ? "bg-action-red/20 text-action-red border border-action-red/40"
+                    : "bg-surface-card border border-border-subtle text-text-secondary hover:text-white hover:bg-surface-elevated"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
         </div>
+
+        {/* Action Type Select & Clear */}
+        <div className="flex items-center gap-2 self-end xl:self-auto shrink-0">
+          <div className="relative">
+            <select
+              value={currentAction}
+              onChange={(e) => handleActionChange(e.target.value)}
+              className="appearance-none h-8 pl-3 pr-8 rounded-lg bg-[#0A0A0A] border border-border-subtle text-text-secondary hover:text-white text-xs cursor-pointer focus:outline-none focus:border-action-red"
+            >
+              <option value="ALL">All Action Types</option>
+              <option value="CREATE">Created</option>
+              <option value="UPDATE">Updated</option>
+              <option value="DELETE">Deleted</option>
+              <option value="ARCHIVE">Archived</option>
+              <option value="RESTORE">Restored</option>
+            </select>
+          </div>
+
+          {isFiltered && (
+            <button
+              onClick={handleClear}
+              className="h-8 px-2.5 rounded-lg bg-surface-card hover:bg-surface-elevated border border-border-subtle text-xs text-text-muted hover:text-white transition-colors"
+            >
+              Clear
+            </button>
+          )}
+
+          <button
+            onClick={() => startTransition(() => router.refresh())}
+            className="h-8 px-2.5 rounded-lg bg-surface-card hover:bg-surface-elevated border border-border-subtle text-xs text-text-secondary hover:text-white transition-colors"
+            title="Refresh Ledger"
+          >
+            {isPending ? "Syncing..." : "Sync"}
+          </button>
+        </div>
+      </div>
+
+      {/* Search Input Well */}
+      <div className="relative w-full">
         <input
           type="text"
-          placeholder="Start typing to filter audit trail..."
-          className="w-full bg-black/40 border border-white/10 rounded-2xl pl-14 pr-4 py-4 text-sm text-white placeholder:text-white/20 focus:border-red-500 focus:bg-white/5 outline-none transition-all shadow-inner [color-scheme:dark]"
           value={text}
           onChange={(e) => setText(e.target.value)}
+          placeholder="Search audit ledger by actor, target ID, event tag, or details..."
+          className="w-full h-9 pl-4 pr-3 bg-[#0A0A0A] border border-border-subtle rounded-lg text-xs text-white placeholder:text-text-muted focus:outline-none focus:border-action-red transition-all"
         />
-      </div>
-
-      {/* 2. ACTION TYPE DROPDOWN */}
-      <div className="w-full md:w-56">
-        <HeroSelect
-          value={currentAction}
-          onChange={(val: any) => handleActionChange(typeof val === "string" ? val : val?.target?.value)}
-          options={[
-            { value: "ALL", label: "All Action Types" },
-            { value: "CREATE", label: "➕ Created" },
-            { value: "UPDATE", label: "📝 Updated" },
-            { value: "DELETE", label: "🗑️ Deleted" },
-            { value: "ARCHIVE", label: "📦 Archived" },
-            { value: "RESTORE", label: "🔄 Restored" },
-          ]}
-        />
-      </div>
-
-      {/* 3. RESET & SYNC CONTROLS */}
-      <div className="flex items-center gap-3">
-        <button
-          onClick={() => startTransition(() => router.refresh())}
-          className="p-4 bg-black/40 border border-white/10 rounded-2xl hover:bg-white/10 hover:border-white/30 transition-all text-white/40 hover:text-white hover:shadow-[0_0_15px_rgba(255,255,255,0.1)]"
-          title="Manual Sync"
-        >
-          <svg className={`h-5 w-5 ${isPending ? 'animate-spin' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-        </button>
-
-        {isFiltered && (
-          <button
-            onClick={handleClear}
-            className="px-6 py-4 bg-black/40 border border-white/10 rounded-2xl hover:bg-white hover:text-black hover:border-white transition-all text-white/70 text-[10px] font-black uppercase tracking-[0.2em] shadow-lg"
-          >
-            Clear Filters
-          </button>
-        )}
       </div>
     </div>
   );

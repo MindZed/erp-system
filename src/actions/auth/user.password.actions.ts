@@ -4,7 +4,7 @@ import prisma from "@/lib/prisma";
 import bcrypt from "bcryptjs";
 import { auth } from "@/auth";
 import { randomInt } from "crypto";
-import { sendPasswordResetEmail } from "@/lib/mail";
+import { sendPasswordResetEmail, sendPasswordChangeWelcomeEmail } from "@/lib/mail";
 import { recordAudit } from "@/lib/audit";
 import { UserRole } from "@prisma/client";
 import { sha256Digest } from "@/lib/crypto";
@@ -49,6 +49,7 @@ export async function updatePassword(prevState: any, formData: FormData) {
     const isValid = await bcrypt.compare(currentPassword, user.hashedPassword || "");
     if (!isValid) return { isSuccess: false, message: "Current password is incorrect." };
 
+    const wasFirstLogin = Boolean(user.mustChangePassword);
     const hashedPassword = await bcrypt.hash(newPassword, 12);
 
     await prisma.$transaction(async (tx) => {
@@ -73,7 +74,24 @@ export async function updatePassword(prevState: any, formData: FormData) {
 
     invalidateUserSecurityCache(session.user.id as string);
 
-    return { isSuccess: true, message: "✅ Password updated successfully." };
+    // Dispatch welcome & credentials secured email
+    if (user.email) {
+      sendPasswordChangeWelcomeEmail(
+        user.email,
+        user.name || "Team Member",
+        wasFirstLogin
+      ).catch((err) => {
+        console.error("[Mail] Failed to dispatch welcome/password change email:", err);
+      });
+    }
+
+    return {
+      isSuccess: true,
+      message: wasFirstLogin
+        ? "Temporary password updated successfully. Terminating initial setup session for security verification..."
+        : "✅ Password updated successfully.",
+      wasFirstLogin,
+    };
   } catch (error) {
     console.error("UPDATE_PASSWORD_ERROR:", error);
     return { isSuccess: false, message: "An unexpected error occurred." };
@@ -167,7 +185,7 @@ export async function resetPasswordWithOtp(formData: FormData) {
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);
 
-    const updatedUserId = await prisma.$transaction(async (tx) => {
+    const updatedUser = await prisma.$transaction(async (tx) => {
       const user = await tx.user.update({
         where: { email },
         data: { hashedPassword, mustChangePassword: false },
@@ -182,10 +200,20 @@ export async function resetPasswordWithOtp(formData: FormData) {
         user.id,
         `Password reset successfully via OTP verification for: ${email}`
       );
-      return user.id;
+      return { id: user.id, email: user.email, name: user.name };
     });
 
-    invalidateUserSecurityCache(updatedUserId);
+    invalidateUserSecurityCache(updatedUser.id);
+
+    if (updatedUser.email) {
+      sendPasswordChangeWelcomeEmail(
+        updatedUser.email,
+        updatedUser.name || "Team Member",
+        false
+      ).catch((err) => {
+        console.error("[Mail] Failed to dispatch password reset confirmation email:", err);
+      });
+    }
 
     return { isSuccess: true, message: "Clearance granted. Credentials have been updated." };
   } catch (error) {

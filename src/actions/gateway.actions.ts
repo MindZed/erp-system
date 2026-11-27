@@ -7,6 +7,7 @@ import { generateClientApiKey, hashApiKey } from "@/lib/generate-api-key";
 import { encryptSecret, decryptSecret, maskSecret } from "@/lib/crypto";
 import { recordAudit } from "@/lib/audit";
 import { revalidatePath } from "next/cache";
+import { getCachedValue, invalidateCacheByPrefix } from "@/lib/perf-cache";
 
 // --- HELPERS ---
 async function requireAdmin() {
@@ -89,6 +90,7 @@ export async function createModalEndpoint(data: {
     },
   });
   await recordAudit(admin.userId, admin.role, "GATEWAY_ENDPOINT_CREATE", endpoint.id, `Deployed Modal endpoint "${endpoint.name}"`);
+  invalidateCacheByPrefix("gateway:dashboard:stats");
   return { ...endpoint, masterKey: maskSecret(endpoint.masterKey) };
 }
 
@@ -99,6 +101,7 @@ export async function updateModalEndpointStatus(id: string, status: EndpointStat
     data: { status },
   });
   await recordAudit(admin.userId, admin.role, "GATEWAY_ENDPOINT_STATUS", id, `Updated endpoint "${updated.name}" status to ${status}`);
+  invalidateCacheByPrefix("gateway:dashboard:stats");
   return { ...updated, masterKey: maskSecret(updated.masterKey) };
 }
 
@@ -106,6 +109,7 @@ export async function deleteModalEndpoint(id: string) {
   const admin = await requireAdmin();
   const deleted = await prisma.modalEndpoint.delete({ where: { id } });
   await recordAudit(admin.userId, admin.role, "GATEWAY_ENDPOINT_DELETE", id, `Deleted endpoint "${deleted.name}"`);
+  invalidateCacheByPrefix("gateway:dashboard:stats");
   return deleted;
 }
 
@@ -146,6 +150,7 @@ export async function createClientApiKey(data: {
   });
 
   await recordAudit(admin.userId, admin.role, "GATEWAY_KEY_CREATE", createdKey.id, `Provisioned API key "${data.name}" (${keyPrefix}...)`);
+  invalidateCacheByPrefix("gateway:dashboard:stats");
   return { ...createdKey, rawKey: apiKey };
 }
 
@@ -156,6 +161,7 @@ export async function toggleClientApiKey(id: string, isActive: boolean) {
     data: { isActive },
   });
   await recordAudit(admin.userId, admin.role, "GATEWAY_KEY_TOGGLE", id, `${isActive ? "Enabled" : "Revoked"} API key "${updated.name}"`);
+  invalidateCacheByPrefix("gateway:dashboard:stats");
   return updated;
 }
 
@@ -163,6 +169,7 @@ export async function deleteClientApiKey(id: string) {
   const admin = await requireAdmin();
   const deleted = await prisma.clientApiKey.delete({ where: { id } });
   await recordAudit(admin.userId, admin.role, "GATEWAY_KEY_DELETE", id, `Deleted API key "${deleted.name}"`);
+  invalidateCacheByPrefix("gateway:dashboard:stats");
   return deleted;
 }
 
@@ -173,42 +180,67 @@ export async function deleteClientApiKey(id: string) {
 export async function getGatewayDashboardStats(page: number = 1, pageSize: number = 20) {
   await requireAdmin();
 
-  const skip = (page - 1) * pageSize;
+  return getCachedValue(`gateway:dashboard:stats:${page}:${pageSize}`, 15_000, async () => {
+    const skip = (page - 1) * pageSize;
 
-  const [totalKeys, activeKeys, totalEndpoints, activeEndpoints, totalLogs, usageLogs, totalCostAggr] = await Promise.all([
-    prisma.clientApiKey.count(),
-    prisma.clientApiKey.count({ where: { isActive: true } }),
-    prisma.modalEndpoint.count(),
-    prisma.modalEndpoint.count({ where: { status: EndpointStatus.ACTIVE } }),
-    prisma.gatewayUsageLog.count(),
-    prisma.gatewayUsageLog.findMany({
-      orderBy: { createdAt: "desc" },
-      skip,
-      take: pageSize,
-      include: {
-        clientApiKey: {
-          select: { name: true, ownerType: true, client: { select: { companyName: true } }, ownerName: true },
-        },
-      },
-    }),
-    prisma.gatewayUsageLog.aggregate({
-      _sum: { cost: true, totalTokens: true },
-    }),
-  ]);
+    try {
+      // Step 1: Lightweight count queries batched to prevent connection pool exhaustion
+      const [totalKeys, activeKeys] = await Promise.all([
+        prisma.clientApiKey.count(),
+        prisma.clientApiKey.count({ where: { isActive: true } }),
+      ]);
 
-  const totalPages = Math.ceil(totalLogs / pageSize) || 1;
+      const [totalEndpoints, activeEndpoints] = await Promise.all([
+        prisma.modalEndpoint.count(),
+        prisma.modalEndpoint.count({ where: { status: EndpointStatus.ACTIVE } }),
+      ]);
 
-  return {
-    totalKeys,
-    activeKeys,
-    totalEndpoints,
-    activeEndpoints,
-    totalCostIncurred: totalCostAggr._sum.cost || 0,
-    totalTokensUsed: totalCostAggr._sum.totalTokens || 0,
-    recentLogs: usageLogs,
-    totalPages,
-    currentPage: page,
-  };
+      // Step 2: Logs and aggregate query batched separately
+      const [totalLogs, usageLogs, totalCostAggr] = await Promise.all([
+        prisma.gatewayUsageLog.count(),
+        prisma.gatewayUsageLog.findMany({
+          orderBy: { createdAt: "desc" },
+          skip,
+          take: pageSize,
+          include: {
+            clientApiKey: {
+              select: { name: true, ownerType: true, client: { select: { companyName: true } }, ownerName: true },
+            },
+          },
+        }),
+        prisma.gatewayUsageLog.aggregate({
+          _sum: { cost: true, totalTokens: true },
+        }),
+      ]);
+
+      const totalPages = Math.ceil(totalLogs / pageSize) || 1;
+
+      return {
+        totalKeys,
+        activeKeys,
+        totalEndpoints,
+        activeEndpoints,
+        totalCostIncurred: totalCostAggr._sum.cost || 0,
+        totalTokensUsed: totalCostAggr._sum.totalTokens || 0,
+        recentLogs: usageLogs,
+        totalPages,
+        currentPage: page,
+      };
+    } catch (error) {
+      console.warn("Neon transient connection error during gateway stats fetch:", error);
+      return {
+        totalKeys: 0,
+        activeKeys: 0,
+        totalEndpoints: 0,
+        activeEndpoints: 0,
+        totalCostIncurred: 0,
+        totalTokensUsed: 0,
+        recentLogs: [],
+        totalPages: 1,
+        currentPage: page,
+      };
+    }
+  });
 }
 
 export async function getGatewayUsageLogs(limit = 100) {

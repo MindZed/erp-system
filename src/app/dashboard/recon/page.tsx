@@ -5,8 +5,8 @@ import { getFieldRecons, getReconTemplates, getReconClusters } from "@/actions/r
 import ReconHubClient from "./components/ReconHubClient";
 
 export const metadata = {
-  title: "Field Recon • Ground Audit Suite | MindZed ERP",
-  description: "Mobile-first in-field ground survey and consultative tech audit engine.",
+  title: "Field Recon & Survey Engine | MindZed ERP",
+  description: "On-site technical evaluations, hardware telemetry audits, and automated diagnostic intake.",
 };
 
 export default async function ReconDashboardPage() {
@@ -18,70 +18,86 @@ export default async function ReconDashboardPage() {
 
   // Aggregate Key Stats
   const totalAudits = recons.length;
-  const hotLeads = recons.filter((r) => r.overallOpportunity >= 68).length;
-  const avgReadiness = totalAudits > 0
-    ? Math.round(recons.reduce((acc, r) => acc + (r.techReadinessScore || 0), 0) / totalAudits)
-    : 0;
+  const hotLeads = recons.filter((r) => (r.overallOpportunity || 0) >= 68).length;
+  const avgReadiness =
+    totalAudits > 0
+      ? Math.round(recons.reduce((acc, r) => acc + (r.techReadinessScore || 0), 0) / totalAudits)
+      : 0;
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-4 py-6 space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-white/10 pb-5">
-        <div>
-          <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20 inline-block mb-2">
-            Field Intelligence & Ground Surveys
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight">
-            Field Recon Hub
-          </h1>
-          <p className="text-xs text-white/60 mt-1">
-            Conduct 2-minute consultative audits door-to-door to diagnose operational bottlenecks and auto-generate CRM leads.
+    <div className="p-6 space-y-6 max-w-[1600px] mx-auto w-full">
+      {/* Title & Action Section */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight font-display">
+              Field Recon & Survey Engine
+            </h1>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-surface-card border border-border-subtle text-text-secondary text-[11px] font-mono">
+              <span className="w-1.5 h-1.5 rounded-full bg-status-success animate-pulse"></span>
+              NODE-TELEMETRY: ACTIVE
+            </span>
+          </div>
+          <div className="w-10 h-[3px] bg-action-red rounded-full"></div>
+          <p className="text-sm text-text-secondary pt-0.5">
+            On-site technical evaluations, hardware telemetry audits, and automated diagnostic intake.
           </p>
         </div>
 
-        {/* Primary Action Button */}
-        <Link
-          href="/dashboard/recon/new"
-          className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-red-500 hover:bg-red-600 text-white text-xs font-black uppercase tracking-wider transition-all shadow-xl shadow-red-500/25 flex items-center justify-center gap-2"
-        >
-          <span>🚀</span>
-          <span>Start Ground Audit</span>
-        </Link>
+        {/* Action Cluster */}
+        <div className="flex items-center gap-3 shrink-0">
+          <Link
+            href="/dashboard/recon/new"
+            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-action-red hover:bg-action-red-hover text-white transition-all text-sm font-semibold shadow-sm"
+          >
+            <span className="text-base font-bold">+</span>
+            <span>New Survey Visit</span>
+          </Link>
+        </div>
       </div>
 
-      {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-2xl bg-zGrey-1 border border-white/10 space-y-1">
-          <span className="text-[10px] font-black uppercase tracking-wider text-white/40">
-            Total Audits Completed
+      {/* 4-Metric Summary Bar */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="p-4 rounded-xl bg-surface-panel border border-border-subtle space-y-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+            Total Audits Conducted
           </span>
-          <div className="text-3xl font-black text-white font-mono">{totalAudits}</div>
-          <span className="text-[11px] text-white/50 block">Conducted in-field across clusters</span>
+          <div className="text-2xl font-bold text-white font-mono">{totalAudits}</div>
+          <span className="text-[11px] text-text-secondary block">Door-to-door diagnostic surveys</span>
         </div>
 
-        <div className="p-5 rounded-2xl bg-zGrey-1 border border-white/10 space-y-1">
-          <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">
-            🔥 High Priority Opportunities
+        <div className="p-4 rounded-xl bg-surface-panel border border-border-subtle space-y-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-action-red">
+            High Priority Targets
           </span>
-          <div className="text-3xl font-black text-amber-400 font-mono">{hotLeads}</div>
-          <span className="text-[11px] text-amber-300/60 block">Multiple operational pain points flagged</span>
+          <div className="text-2xl font-bold text-action-red font-mono">{hotLeads}</div>
+          <span className="text-[11px] text-text-secondary block">Critical operational bottlenecks flagged</span>
         </div>
 
-        <div className="p-5 rounded-2xl bg-zGrey-1 border border-white/10 space-y-1">
-          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400">
-            📑 Active Survey Forms (.md)
+        <div className="p-4 rounded-xl bg-surface-panel border border-border-subtle space-y-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-status-success">
+            Active Survey Forms (.md)
           </span>
-          <div className="text-3xl font-black text-white font-mono">
+          <div className="text-2xl font-bold text-white font-mono">
             {templates.length}
-            <span className="text-xs text-white/40 font-normal"> templates</span>
+            <span className="text-xs text-text-muted font-normal"> templates</span>
           </div>
-          <span className="text-[11px] text-emerald-300/70 block">
-            {avgReadiness > 0 ? `Avg Health Score: ${avgReadiness}/100` : "Ready for field deployment"}
+          <span className="text-[11px] text-text-secondary block">Field-ready dynamic schemas</span>
+        </div>
+
+        <div className="p-4 rounded-xl bg-surface-panel border border-border-subtle space-y-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wider text-status-info">
+            Avg Tech Readiness
           </span>
+          <div className="text-2xl font-bold text-status-info font-mono">
+            {avgReadiness}
+            <span className="text-xs text-text-muted font-normal"> / 100</span>
+          </div>
+          <span className="text-[11px] text-text-secondary block">Composite hardware & network health</span>
         </div>
       </div>
 
-      {/* Client Filter & Audits List View */}
+      {/* Split Master-Detail & Hub Client */}
       <ReconHubClient
         initialRecons={recons}
         initialTemplates={templates}
@@ -90,4 +106,3 @@ export default async function ReconDashboardPage() {
     </div>
   );
 }
-
