@@ -95,7 +95,7 @@ export default async function InvoiceDetailPage(props: any) {
   };
 
   return (
-    <div className="flex flex-col w-full pb-16 print:p-0 print:bg-white print:text-black">
+    <div className="w-full px-6 py-6 bg-[#060010] min-h-[calc(100vh-56px)] space-y-6 max-w-[1600px] mx-auto pb-16 print:p-0 print:bg-white print:text-black">
       {/* Top Internal Management Action Bar (Non-printable) */}
       <section className="py-3 mb-6 flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-border-subtle print:hidden">
         {/* Left Meta Group */}

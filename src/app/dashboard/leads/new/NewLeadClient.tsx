@@ -46,7 +46,7 @@ export default function NewLeadClient({
   }
 
   return (
-    <div className="p-6 md:p-8 max-w-4xl mx-auto w-full">
+    <div className="w-full px-6 py-6 bg-[#060010] min-h-[calc(100vh-56px)] max-w-4xl mx-auto pb-16">
       <div className="mb-8 flex items-center gap-4">
         <Link 
           href={defaultCategoryId ? `/dashboard/leads/categories/${defaultCategoryId}` : "/dashboard/leads"}

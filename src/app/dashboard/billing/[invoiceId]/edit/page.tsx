@@ -24,7 +24,7 @@ export default async function EditInvoicePage(props: any) {
   const availableTasks = await getAvailableTasksForInvoice(invoice.projectId, invoice.id);
 
   return (
-    <div className="p-4 md:p-8 min-h-screen text-white bg-transparent selection:bg-red-500/30 flex flex-col items-center">
+    <div className="w-full px-6 py-6 min-h-[calc(100vh-56px)] space-y-6 max-w-[1600px] mx-auto pb-16 text-white bg-transparent selection:bg-red-500/30 flex flex-col items-center">
       <div className="w-full max-w-4xl mb-10 flex flex-col md:flex-row justify-between items-start md:items-end border-b border-white/10 pb-6 gap-6">
         <div className="flex flex-col border-l-4 border-red-500 pl-6">
           <h1 className="inline-flex flex-wrap items-center gap-3 md:gap-5 text-4xl md:text-5xl font-black uppercase leading-none tracking-tighter text-white">

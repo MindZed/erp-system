@@ -23,7 +23,7 @@ export default async function ExpensesPage() {
   ]);
 
   return (
-    <div className="flex flex-col w-full pb-16 space-y-6">
+    <div className="w-full px-6 py-6 bg-[#060010] min-h-[calc(100vh-56px)] space-y-6 max-w-[1600px] mx-auto pb-16">
       {/* Top Level Editorial Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pt-1">
         <div className="flex flex-col">

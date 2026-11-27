@@ -184,7 +184,7 @@ export default function CategoryLeadsClient({ category, leads }: CategoryLeadsCl
   };
 
   return (
-    <div className="flex flex-col w-full pb-16 space-y-4">
+    <div className="w-full px-6 py-6 bg-[#060010] min-h-[calc(100vh-56px)] space-y-6 max-w-[1600px] mx-auto pb-16">
       {/* Dynamic Context Header */}
       <section className="w-full pt-1 pb-2">
         <div className="flex flex-col gap-3">
