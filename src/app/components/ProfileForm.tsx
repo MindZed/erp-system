@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { UserRole } from "@prisma/client";
 import { updateProfileDetails } from "@/actions/user.profile.actions";
-import { updatePassword } from "@/actions/auth/user.password.actions"; 
+import { updatePassword } from "@/actions/auth/user.password.actions";
 import { MindzedEyeOpen, MindzedEyeClosed } from "@/app/components/Svgs/svgs";
 import toast from "react-hot-toast";
 
@@ -28,13 +28,13 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
   const router = useRouter();
   const { update: updateSession } = useSession();
 
-  // --- ACTION STATE 1: PROFILE DETAILS ---
+  // Profile Details Action
   const [profileState, profileAction, isProfilePending] = useActionState(updateProfileDetails, {
     message: "",
     isSuccess: false,
   });
 
-  // --- ACTION STATE 2: PASSWORD SECURITY ---
+  // Password Security Action
   const [passState, passAction, isPassPending] = useActionState(updatePassword, {
     message: "",
     isSuccess: false,
@@ -43,7 +43,6 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
   const [showCurrentPass, setShowCurrentPass] = useState(false);
   const [showNewPass, setShowNewPass] = useState(false);
 
-  // LISTEN FOR PASSWORD UPDATE RESULTS
   useEffect(() => {
     if (passState.message) {
       if (passState.isSuccess) {
@@ -56,42 +55,70 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
     }
   }, [passState, router, updateSession]);
 
-  const inputClasses = "mt-2 block w-full px-4 py-4 border border-white/10 rounded-2xl text-white bg-black/40 backdrop-blur-md focus:border-red-500 focus:bg-white/5 outline-none transition-all placeholder:text-white/20 shadow-inner [color-scheme:dark]";
-  const labelClasses = "text-[12px] text-white/40 font-black uppercase tracking-[0.1em] ml-1";
+  useEffect(() => {
+    if (profileState.message) {
+      if (profileState.isSuccess) {
+        toast.success(profileState.message);
+        router.refresh();
+      } else {
+        toast.error(profileState.message);
+      }
+    }
+  }, [profileState, router]);
+
+  const inputClasses =
+    "w-full h-10 px-3.5 rounded-lg bg-[#0A0A0A] border border-border-subtle text-white placeholder:text-text-muted text-xs focus:outline-none focus:border-action-red focus:ring-1 focus:ring-action-red transition-colors";
+  const labelClasses = "block text-[12px] font-medium text-text-secondary mb-1.5";
 
   return (
-    <div className="space-y-8">
-      {/* --- SECTION 1: PROFESSIONAL IDENTITY --- */}
-      <div className="bg-[#131313]/80 backdrop-blur-xl p-8 md:p-10 rounded-[2.5rem] border border-white/5 shadow-2xl transition-all hover:border-white/10">
-        <form action={profileAction} className="space-y-6">
+    <div className="space-y-6">
+      {/* SECTION 1: PROFESSIONAL PROFILE DETAILS */}
+      <div className="bg-surface-panel p-6 sm:p-8 rounded-xl border border-border-subtle shadow-sm space-y-6">
+        <div className="border-b border-border-subtle pb-4">
+          <h3 className="font-display text-base font-semibold text-white">
+            Professional Profile Details
+          </h3>
+          <p className="text-xs text-text-secondary mt-0.5">
+            Update your professional bio, verified contact number, and skills catalog.
+          </p>
+        </div>
+
+        <form action={profileAction} className="space-y-4">
           <input type="hidden" name="userId" value={user.id} />
 
-          <div className="flex flex-col">
-            <label htmlFor="bio" className={labelClasses}>Professional Bio</label>
+          <div>
+            <label htmlFor="bio" className={labelClasses}>
+              Professional Biography
+            </label>
             <textarea
               id="bio"
               name="bio"
+              rows={3}
               defaultValue={user.bio || ""}
-              placeholder="Tell us about your professional journey..."
-              className={`${inputClasses} h-32 resize-none`}
+              placeholder="Summary of your role, focus areas, and technical expertise..."
+              className="w-full p-3 rounded-lg bg-[#0A0A0A] border border-border-subtle text-white placeholder:text-text-muted text-xs focus:outline-none focus:border-action-red focus:ring-1 focus:ring-action-red transition-colors resize-none"
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="flex flex-col">
-              <label htmlFor="mobile" className={labelClasses}>Mobile Number</label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="mobile" className={labelClasses}>
+                Contact Mobile Number
+              </label>
               <input
                 id="mobile"
                 name="mobile"
                 type="text"
                 defaultValue={user.mobile || ""}
-                placeholder="+91 XXXXX XXXXX"
+                placeholder="+91 98300 00000"
                 className={inputClasses}
               />
             </div>
 
-            <div className="flex flex-col">
-              <label htmlFor="cvUrl" className={labelClasses}>CV / Resume Link</label>
+            <div>
+              <label htmlFor="cvUrl" className={labelClasses}>
+                CV / Resume Link
+              </label>
               <input
                 id="cvUrl"
                 name="cvUrl"
@@ -103,135 +130,134 @@ export default function ProfileForm({ user, currentUserRole }: ProfileFormProps)
             </div>
           </div>
 
-          <div className="flex flex-col">
-            <label htmlFor="skills" className={labelClasses}>Skills & Expertise (Comma separated)</label>
+          <div>
+            <label htmlFor="skills" className={labelClasses}>
+              Skills & Expertise (Comma separated)
+            </label>
             <input
               id="skills"
               name="skills"
               type="text"
-              defaultValue={user.skills.join(", ")}
-              placeholder="React, Next.js, TypeScript..."
+              defaultValue={user.skills?.join(", ") || ""}
+              placeholder="e.g. Next.js, TypeScript, PostgreSQL, REST APIs"
               className={inputClasses}
             />
           </div>
 
-          {profileState.message && (
-            <p className={`text-[10px] font-black uppercase tracking-[0.2em] ${profileState.isSuccess ? "text-emerald-500 drop-shadow-[0_0_10px_rgba(16,185,129,0.3)]" : "text-red-500 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]"}`}>
-              {profileState.message}
-            </p>
-          )}
-
-          <div className="pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p
-              className="text-[11px] text-white/40 font-bold italic uppercase"
-              style={{ wordSpacing: "0.2em" }}
-            >
-              Sync profile details with central directory.
-            </p>
-
+          <div className="pt-4 border-t border-border-subtle flex flex-col sm:flex-row justify-between items-center gap-3">
+            <span className="text-[11px] text-text-muted">
+              Changes reflect across internal project teams and client deliverables.
+            </span>
             <button
               type="submit"
               disabled={isProfilePending}
-              className="w-full md:w-auto py-4 px-10 rounded-2xl font-black uppercase tracking-[0.2em] text-xs transition-all duration-300 text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 shadow-[0_0_15px_rgba(239,68,68,0.3)] hover:shadow-[0_0_25px_rgba(239,68,68,0.5)] hover:-translate-y-1 disabled:opacity-50 disabled:transform-none disabled:shadow-none"
-              style={{ wordSpacing: "0.3em" }}
+              className="w-full sm:w-auto h-9 px-5 rounded-lg bg-action-red hover:bg-action-red-hover text-white text-xs font-semibold transition-all shadow-sm disabled:opacity-50"
             >
-              {isProfilePending ? "Syncing..." : "Save Profile Details"}
+              {isProfilePending ? "Saving..." : "Save Profile Details"}
             </button>
-
           </div>
         </form>
       </div>
 
-      {/* --- SECTION 2: UPDATE PASSWORD --- */}
-      <div id="update-password" className={`bg-[#131313]/80 backdrop-blur-xl p-8 md:p-10 rounded-[2.5rem] border shadow-2xl relative overflow-hidden group transition-all ${user.mustChangePassword ? "border-red-500/60 shadow-[0_0_30px_rgba(239,68,68,0.2)]" : "border-white/5 hover:border-white/10"}`}>
-        <div className="flex items-center justify-between gap-4 mb-8 border-b border-white/10 pb-4">
-          <div className="flex items-center gap-4">
-            <div className="h-2 w-2 rounded-full bg-red-500 animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.5)]" />
-            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-white/80">
-              Update Password
+      {/* SECTION 2: PASSWORD SECURITY */}
+      <div
+        id="update-password"
+        className={`bg-surface-panel p-6 sm:p-8 rounded-xl border shadow-sm space-y-6 ${
+          user.mustChangePassword
+            ? "border-action-red shadow-action-red/10"
+            : "border-border-subtle"
+        }`}
+      >
+        <div className="flex items-center justify-between border-b border-border-subtle pb-4">
+          <div>
+            <h3 className="font-display text-base font-semibold text-white">
+              Account Password
             </h3>
+            <p className="text-xs text-text-secondary mt-0.5">
+              Ensure your account is protected with a strong, distinct password.
+            </p>
           </div>
           {user.mustChangePassword && (
-            <span className="text-[9px] font-black uppercase tracking-widest bg-red-500/20 text-red-400 border border-red-500/40 px-3 py-1 rounded-full">
-              Action Required
+            <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-action-red/15 text-action-red border border-action-red/30">
+              Password Reset Required
             </span>
           )}
         </div>
 
-        <form action={passAction} className="space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="md:col-span-2 relative group/item">
-              <label className={labelClasses}>Current Secret Key</label>
-              <div className="relative">
-                <input
-                  type={showCurrentPass ? "text" : "password"}
-                  name="currentPassword"
-                  required
-                  placeholder="Verify Existing Password"
-                  className={`${inputClasses} w-full pr-14`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowCurrentPass(!showCurrentPass)}
-                  className="absolute right-5 top-1/2 -translate-y-1/2 text-zGrey-3 hover:text-primaryRed transition-colors mt-1"
-                >
-                  {showCurrentPass ? <MindzedEyeOpen className="h-5 w-5" /> : <MindzedEyeClosed className="h-5 w-5" />}
-                </button>
-              </div>
+        <form action={passAction} className="space-y-4">
+          <div>
+            <label className={labelClasses}>Current Password</label>
+            <div className="relative">
+              <input
+                type={showCurrentPass ? "text" : "password"}
+                name="currentPassword"
+                required
+                placeholder="Enter current password"
+                className={`${inputClasses} pr-10`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowCurrentPass(!showCurrentPass)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-white transition-colors"
+              >
+                {showCurrentPass ? (
+                  <MindzedEyeOpen className="h-4 w-4" />
+                ) : (
+                  <MindzedEyeClosed className="h-4 w-4" />
+                )}
+              </button>
             </div>
+          </div>
 
-            <div className="relative group/item">
-              <label className={labelClasses}>New Secret Key</label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className={labelClasses}>New Password</label>
               <div className="relative">
                 <input
                   type={showNewPass ? "text" : "password"}
-                  name="newPassword" 
+                  name="newPassword"
                   required
-                  placeholder="Enter New Password"
-                  className={`${inputClasses} w-full pr-14`}
+                  placeholder="Minimum 8 characters"
+                  className={`${inputClasses} pr-10`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowNewPass(!showNewPass)}
-                  className="absolute right-5 top-1/2 -translate-y-1/2 text-zGrey-3 hover:text-primaryRed transition-colors mt-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-white transition-colors"
                 >
-                  {showNewPass ? <MindzedEyeOpen className="h-5 w-5" /> : <MindzedEyeClosed className="h-5 w-5" />}
+                  {showNewPass ? (
+                    <MindzedEyeOpen className="h-4 w-4" />
+                  ) : (
+                    <MindzedEyeClosed className="h-4 w-4" />
+                  )}
                 </button>
               </div>
             </div>
 
-            <div className="relative group/item">
-              <label className={labelClasses}>Verify New Secret</label>
+            <div>
+              <label className={labelClasses}>Confirm New Password</label>
               <div className="relative">
                 <input
                   type={showNewPass ? "text" : "password"}
-                  name="confirmNewPassword" 
+                  name="confirmNewPassword"
                   required
-                  placeholder="Confirm New Password"
-                  className={`${inputClasses} w-full pr-14`}
+                  placeholder="Re-enter new password"
+                  className={`${inputClasses} pr-10`}
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowNewPass(!showNewPass)}
-                  className="absolute right-5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition-colors mt-1"
-                >
-                  {showNewPass ? <MindzedEyeOpen className="h-5 w-5" /> : <MindzedEyeClosed className="h-5 w-5" />}
-                </button>
               </div>
             </div>
           </div>
 
-          <div className="pt-6 border-t border-white/10 flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-[9px] text-white/40 font-bold uppercase tracking-widest max-w-[200px] text-center md:text-left">
-              {isPassPending ? "Security synchronization in progress..." : "Authentication changes require valid current verification."}
-            </p>
+          <div className="pt-4 border-t border-border-subtle flex flex-col sm:flex-row justify-between items-center gap-3">
+            <span className="text-[11px] text-text-muted">
+              Use at least 8 characters with letters, numbers, and symbols.
+            </span>
             <button
               type="submit"
               disabled={isPassPending}
-              className="w-full md:w-auto py-4 px-10 rounded-2xl font-black uppercase tracking-[0.2em] text-xs transition-all duration-300 text-white bg-black/40 backdrop-blur-md border border-white/10 hover:border-red-500 hover:text-red-400 hover:bg-red-500/10 hover:shadow-[0_0_20px_rgba(239,68,68,0.2)] disabled:opacity-50 disabled:hover:border-white/10 disabled:hover:bg-black/40 disabled:hover:text-white disabled:hover:shadow-none"
-              style={{ wordSpacing: "0.3em" }}
+              className="w-full sm:w-auto h-9 px-5 rounded-lg bg-surface-card hover:bg-surface-elevated border border-border-strong text-white text-xs font-semibold transition-all shadow-sm disabled:opacity-50"
             >
-              {isPassPending ? "Processing..." : "Update Credentials"}
+              {isPassPending ? "Updating..." : "Update Password"}
             </button>
           </div>
         </form>
