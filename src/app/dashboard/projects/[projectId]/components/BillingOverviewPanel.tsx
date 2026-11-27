@@ -3,29 +3,21 @@
 import React from "react";
 import { InvoiceStatus } from "@prisma/client";
 import Link from "next/link";
-import HeroChip, { HeroChipColor } from "@/app/components/ui/HeroChip";
-import { formatCurrency } from "@/lib/currency";
-
-const invoiceColorMap: Record<string, HeroChipColor> = {
-  PAID: "success",
-  SENT: "accent",
-  OVERDUE: "danger",
-  DRAFT: "default",
-  PARTIALLY_PAID: "warning",
-  CANCELLED: "default",
-};
+import CurrencyValue from "@/app/components/ui/CurrencyValue";
 
 interface BillingOverviewPanelProps {
   invoices: any[];
   totalQuoted: number;
   totalUnbilled: number;
   currency?: string;
+  projectId?: string;
 }
 
 export default function BillingOverviewPanel({
   invoices,
   totalQuoted,
   currency = "INR",
+  projectId,
 }: BillingOverviewPanelProps) {
   let totalBilled = 0;
   let totalCollected = 0;
@@ -43,64 +35,119 @@ export default function BillingOverviewPanel({
   const billedPercentage = totalQuoted > 0 ? Math.min((totalBilled / totalQuoted) * 100, 100) : 0;
   const collectedPercentage = totalBilled > 0 ? Math.min((totalCollected / totalBilled) * 100, 100) : 0;
 
+  const formatDate = (date?: Date | null) => {
+    if (!date) return "---";
+    const d = new Date(date);
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    return `${day}-${month}-${year}`;
+  };
+
   return (
-    <div className="bg-[#131313]/80 backdrop-blur-xl border border-white/5 p-6 md:p-8 rounded-[2.5rem] shadow-2xl mb-10 mt-10 transition-all hover:border-white/10">
-      <div className="mb-8 flex items-center justify-between">
-        <h2 className="text-xl font-black uppercase tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-500 drop-shadow-[0_0_10px_rgba(52,211,153,0.3)]">
-          Financial Control Panel ({currency})
-        </h2>
+    <div className="bg-surface-card border border-border-subtle p-5 rounded-xl shadow-sm">
+      <div className="flex items-center justify-between pb-4 border-b border-border-subtle mb-5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-2 h-2 rounded-full bg-status-success" />
+          <h2 className="font-headline-sm text-headline-sm font-semibold text-text-primary">
+            Financial Ledger &amp; Invoices
+          </h2>
+          <span className="font-data-mono text-[11px] text-text-muted px-2 py-0.5 rounded bg-surface-panel border border-border-subtle">
+            {currency} Base
+          </span>
+        </div>
         <Link
-          href="/dashboard/billing/new"
-          className="text-[9px] font-black uppercase tracking-widest text-emerald-400 border border-emerald-500/30 bg-emerald-500/10 px-4 py-2 rounded-lg hover:bg-emerald-500/20 hover:text-white transition-all shadow-[0_0_10px_rgba(52,211,153,0.2)]"
+          href={`/dashboard/billing/new${projectId ? `?projectId=${projectId}` : ""}`}
+          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-surface-elevated hover:bg-surface-panel border border-border-subtle text-text-secondary hover:text-text-primary text-[12px] font-medium transition-colors"
         >
-          Dispatch Invoice
+          <span className="material-symbols-outlined text-[15px]">add</span>
+          <span>Create Invoice</span>
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-        <div className="bg-black/40 border border-white/5 p-6 rounded-2xl flex flex-col items-center text-center">
-          <span className="text-[10px] text-white/40 font-black uppercase tracking-widest mb-2">Total Quoted</span>
-          <span className="text-2xl font-mono font-black text-white">{formatCurrency(totalQuoted, currency)}</span>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5">
+        <div className="bg-surface-panel border border-border-subtle p-3.5 rounded-lg flex flex-col">
+          <span className="text-[10px] text-text-muted font-label-sm uppercase tracking-wider font-semibold mb-1">
+            Total Quoted
+          </span>
+          <span className="font-data-mono font-semibold text-lg text-text-primary">
+            <CurrencyValue value={totalQuoted} currency={currency} />
+          </span>
         </div>
-        <div className="bg-black/40 border border-white/5 p-6 rounded-2xl flex flex-col items-center text-center relative overflow-hidden">
-          <span className="text-[10px] text-white/40 font-black uppercase tracking-widest mb-2">Total Billed</span>
-          <span className="text-2xl font-mono font-black text-amber-400 drop-shadow-[0_0_10px_rgba(251,191,36,0.3)]">{formatCurrency(totalBilled, currency)}</span>
-          <div className="absolute bottom-0 left-0 h-1 bg-amber-400" style={{ width: `${billedPercentage}%` }} />
+
+        <div className="bg-surface-panel border border-border-subtle p-3.5 rounded-lg flex flex-col relative overflow-hidden">
+          <span className="text-[10px] text-text-muted font-label-sm uppercase tracking-wider font-semibold mb-1">
+            Total Billed
+          </span>
+          <span className="font-data-mono font-semibold text-lg text-text-primary">
+            <CurrencyValue value={totalBilled} currency={currency} />
+          </span>
+          <div className="w-full bg-surface-elevated h-1 rounded-full mt-2 overflow-hidden">
+            <div className="bg-action-red h-full rounded-full transition-all" style={{ width: `${billedPercentage}%` }} />
+          </div>
         </div>
-        <div className="bg-black/40 border border-white/5 p-6 rounded-2xl flex flex-col items-center text-center relative overflow-hidden">
-          <span className="text-[10px] text-white/40 font-black uppercase tracking-widest mb-2">Collected</span>
-          <span className="text-2xl font-mono font-black text-emerald-400 drop-shadow-[0_0_10px_rgba(52,211,153,0.3)]">{formatCurrency(totalCollected, currency)}</span>
-          <div className="absolute bottom-0 left-0 h-1 bg-emerald-400" style={{ width: `${collectedPercentage}%` }} />
+
+        <div className="bg-surface-panel border border-border-subtle p-3.5 rounded-lg flex flex-col relative overflow-hidden">
+          <span className="text-[10px] text-text-muted font-label-sm uppercase tracking-wider font-semibold mb-1">
+            Collected
+          </span>
+          <span className="font-data-mono font-semibold text-lg text-status-success">
+            <CurrencyValue value={totalCollected} currency={currency} />
+          </span>
+          <div className="w-full bg-surface-elevated h-1 rounded-full mt-2 overflow-hidden">
+            <div className="bg-status-success h-full rounded-full transition-all" style={{ width: `${collectedPercentage}%` }} />
+          </div>
         </div>
       </div>
 
       <div>
-        <h3 className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-4 border-b border-white/5 pb-2">Recent Dispatches</h3>
+        <h3 className="font-label-sm text-[10px] uppercase tracking-wider font-semibold text-text-muted mb-3">
+          Recent Invoices
+        </h3>
         {invoices.length === 0 ? (
-          <p className="text-[10px] text-white/30 uppercase font-black tracking-widest italic text-center py-6">No invoices have been dispatched for this project.</p>
+          <div className="p-6 text-center rounded-lg bg-surface-panel border border-border-subtle">
+            <p className="text-xs text-text-muted">No invoices generated for this project yet.</p>
+          </div>
         ) : (
-          <div className="space-y-3 max-h-60 overflow-y-auto custom-scrollbar pr-2">
-            {invoices
-              .slice()
-              .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-              .map((inv) => (
-                <div key={inv.id} className="flex justify-between items-center bg-black/40 hover:bg-white/5 border border-white/5 hover:border-white/10 p-4 rounded-xl transition-all">
-                  <div className="flex items-center gap-4">
-                    <span className="text-xs font-mono font-bold">{inv.invoiceNumber}</span>
-                    <HeroChip color={invoiceColorMap[inv.status] || "default"} variant="soft" size="sm">
-                      {inv.status}
-                    </HeroChip>
-                  </div>
-                  <div className="flex items-center gap-4">
-                    <span className="text-xs font-mono font-bold text-white/80">
-                      {formatCurrency(inv.totalAmount, inv.currency || currency)}
-                    </span>
-                    <Link href={`/dashboard/billing/${inv.id}`} className="text-[10px] font-black uppercase tracking-widest text-white/40 hover:text-white transition-colors">
-                      View
-                    </Link>
-                  </div>
+          <div className="divide-y divide-border-subtle border border-border-subtle rounded-lg overflow-hidden">
+            {invoices.slice(0, 4).map((inv) => (
+              <div
+                key={inv.id}
+                className="p-3 bg-surface-panel flex items-center justify-between text-xs hover:bg-surface-elevated transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <span className="font-data-mono text-text-primary font-medium">
+                    {inv.invoiceNumber || `INV-${inv.id.slice(-6).toUpperCase()}`}
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded text-[10px] font-semibold uppercase ${
+                      inv.status === "PAID"
+                        ? "text-status-success bg-status-success/10"
+                        : inv.status === "SENT"
+                        ? "text-status-info bg-status-info/10"
+                        : "text-text-muted bg-surface-card"
+                    }`}
+                  >
+                    {inv.status}
+                  </span>
                 </div>
-              ))}
+                <div className="flex items-center gap-3">
+                  <span className="font-data-mono text-text-muted text-[11px]">
+                    {formatDate(inv.createdAt)}
+                  </span>
+                  <span className="font-data-mono font-medium text-text-primary">
+                    <CurrencyValue value={inv.totalAmount} currency={currency} />
+                  </span>
+                  <Link
+                    href={`/dashboard/billing/${inv.id}`}
+                    className="text-text-muted hover:text-text-primary"
+                    title="View Invoice"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">launch</span>
+                  </Link>
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>

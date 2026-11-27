@@ -52,45 +52,47 @@ export default function TaskCreateModeSwitcher({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-end justify-between gap-6">
-        <div>
-          <p className="text-[10px] text-zGrey-3 font-black uppercase tracking-[0.2em]">Creation Mode</p>
-          <div className="mt-3 flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => updateMode("single")}
-              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
-                mode === "single"
-                  ? "bg-primaryRed/15 border-primaryRed/50 text-primaryRed"
-                  : "bg-zBlack border-zGrey-2 text-white hover:border-primaryRed hover:text-primaryRed"
+      {/* Segmented Mode Switcher */}
+      <div className="flex items-center justify-between gap-4">
+        <div className="inline-flex items-center p-1 bg-surface-card border border-border-subtle rounded-lg shadow-sm">
+          <button
+            type="button"
+            onClick={() => updateMode("single")}
+            className={`px-3.5 py-1.5 rounded text-xs font-medium transition-all flex items-center gap-1.5 ${
+              mode === "single"
+                ? "bg-surface-elevated text-text-primary shadow-sm"
+                : "text-text-muted hover:text-text-secondary"
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                mode === "single" ? "bg-action-red" : "bg-text-muted"
               }`}
-            >
-              Single
-            </button>
-            <button
-              type="button"
-              onClick={() => updateMode("bulk")}
-              className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest border transition-all ${
-                mode === "bulk"
-                  ? "bg-primaryRed/15 border-primaryRed/50 text-primaryRed"
-                  : "bg-zBlack border-zGrey-2 text-white hover:border-primaryRed hover:text-primaryRed"
-              }`}
-            >
-              Bulk
-            </button>
-          </div>
+            />
+            Single Task
+          </button>
+          <button
+            type="button"
+            onClick={() => updateMode("bulk")}
+            className={`px-3.5 py-1.5 rounded text-xs font-medium transition-all flex items-center gap-1.5 ${
+              mode === "bulk"
+                ? "bg-surface-elevated text-text-primary shadow-sm"
+                : "text-text-muted hover:text-text-secondary"
+            }`}
+          >
+            <span className="material-symbols-outlined text-[15px]">table_rows</span>
+            Bulk Entry
+          </button>
         </div>
 
-        <div className="text-right">
-          <p className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest">Target</p>
-          <p className="text-[11px] font-black uppercase tracking-widest text-white mt-1 truncate max-w-[380px]">
-            {projectName}
-          </p>
+        <div className="font-data-mono text-xs text-text-muted">
+          Project: <span className="text-text-primary font-medium">{projectName}</span>
         </div>
       </div>
 
       {mode === "single" ? (
-        <div className="bg-zGrey-1 w-full p-8 md:p-10 rounded-3xl border border-zGrey-2 shadow-2xl relative overflow-hidden">
+        <div className="w-full bg-surface-card border border-border-subtle rounded-xl p-6 sm:p-8 relative shadow-sm overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-[2px] bg-primary-container" />
           <TaskForm
             projectId={projectId}
             projectName={projectName}

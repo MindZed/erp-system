@@ -2,16 +2,17 @@ import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { UserRole, ProjectStatus, Priority } from "@prisma/client";
 import Link from "next/link";
-import { BasilAdd } from "@/app/components/Svgs/svgs";
-import ProjectNotificationBar from "./components/ProjectNotificationBar";
-import MindzedTableControls from "@/app/components/MindzedTableControls";
 import { redirect } from "next/navigation";
+import ProjectNotificationBar from "./components/ProjectNotificationBar";
 import ProjectTableClient from "./components/ProjectTableClient";
+import ProjectToolbarClient from "./components/ProjectToolbarClient";
+import CurrencyValue from "@/app/components/ui/CurrencyValue";
 
 interface ProjectListPageProps {
   searchParams: Promise<{
     status?: string;
     priority?: string;
+    currency?: string;
     search?: string;
     name?: string;
     message?: string;
@@ -20,7 +21,7 @@ interface ProjectListPageProps {
 }
 
 export default async function ProjectListPage({ searchParams }: ProjectListPageProps) {
-  const { status, priority, search, name, message, action } = await searchParams;
+  const { status, priority, currency, search, name, message, action } = await searchParams;
 
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
@@ -29,139 +30,263 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
   const userRole = (session.user as any).role as UserRole;
   const isManagerOrAdmin = userRole === UserRole.ADMIN || userRole === UserRole.MANAGER;
 
-  const whereClause: any = {
+  // Base scope for current user's visibility
+  const baseWhere: any = {
     isArchived: false,
-    AND: [
-      userRole === UserRole.EMPLOYEE
-        ? { tasks: { some: { members: { some: { userId } } } } }
-        : userRole === UserRole.MANAGER
-          ? { OR: [{ managerId: userId }, { tasks: { some: { members: { some: { userId } } } } }] }
-          : {},
-      priority ? { priority: priority as Priority } : {},
-      status ? { status: status as ProjectStatus } : {},
-      search ? {
-        OR: [
-          { name: { contains: search, mode: 'insensitive' } },
-          { client: { name: { contains: search, mode: 'insensitive' } } }
-        ]
-      } : {}
-    ]
+    ...(userRole === UserRole.EMPLOYEE
+      ? { tasks: { some: { members: { some: { userId } } } } }
+      : userRole === UserRole.MANAGER
+      ? { OR: [{ managerId: userId }, { tasks: { some: { members: { some: { userId } } } } }] }
+      : {}),
   };
 
-  const projects = await prisma.project.findMany({
-    where: whereClause,
-    orderBy: { createdAt: "desc" },
-    include: {
-      client: { select: { name: true } },
-      manager: { select: { name: true } },
-      tasks: {
-        where: { isArchived: false },
-        select: { price: true, invoiceId: true },
-      },
-    },
-  });
+  // Filtered scope
+  const filteredWhere: any = {
+    ...baseWhere,
+    AND: [
+      priority && priority !== "ALL" ? { priority: priority as Priority } : {},
+      status && status !== "ALL" ? { status: status as ProjectStatus } : {},
+      currency && currency !== "ALL" ? { currency } : {},
+      search
+        ? {
+            OR: [
+              { name: { contains: search, mode: "insensitive" } },
+              { client: { name: { contains: search, mode: "insensitive" } } },
+              { manager: { name: { contains: search, mode: "insensitive" } } },
+            ],
+          }
+        : {},
+    ],
+  };
 
-  const filterLabelClass = "inline-flex gap-2 text-[10px] text-white/40 font-black uppercase tracking-[0.2em] italic text-right min-w-[70px]";
+  // Fetch all active projects for aggregate metrics
+  const [allActiveProjects, filteredProjects] = await Promise.all([
+    prisma.project.findMany({
+      where: baseWhere,
+      select: {
+        id: true,
+        status: true,
+        priority: true,
+        budgetAmount: true,
+        currency: true,
+        tasks: {
+          where: { isArchived: false },
+          select: { price: true, invoiceId: true },
+        },
+      },
+    }),
+    prisma.project.findMany({
+      where: filteredWhere,
+      orderBy: { createdAt: "desc" },
+      include: {
+        client: { select: { name: true } },
+        manager: { select: { name: true } },
+        tasks: {
+          where: { isArchived: false },
+          select: { price: true, invoiceId: true },
+        },
+      },
+    }),
+  ]);
+
+  // Aggregate Metrics calculation
+  const totalActiveEngagements = allActiveProjects.length;
+  const inFlightCount = allActiveProjects.filter((p) => p.status === "ACTIVE").length;
+  const pendingCount = allActiveProjects.filter((p) => p.status === "PENDING").length;
+
+  const onScheduleCount = allActiveProjects.filter(
+    (p) => p.status === "ACTIVE" || p.status === "COMPLETED"
+  ).length;
+  const velocityRate = totalActiveEngagements > 0 ? Math.round((onScheduleCount / totalActiveEngagements) * 100) : 100;
+
+  const milestoneRiskCount = allActiveProjects.filter(
+    (p) => p.priority === "URGENT" || p.status === "DELAYED" || p.status === "ON_HOLD"
+  ).length;
+  const urgentCount = allActiveProjects.filter((p) => p.priority === "URGENT").length;
+  const delayedCount = allActiveProjects.filter((p) => p.status === "DELAYED" || p.status === "ON_HOLD").length;
+
+  const totalQuotedINR = allActiveProjects.reduce((sum, p) => {
+    const val = p.budgetAmount || p.tasks.reduce((tSum, t) => tSum + (t.price || 0), 0);
+    // Standard conversion estimate if currency differs
+    if (p.currency === "USD") return sum + val * 86.5;
+    if (p.currency === "EUR") return sum + val * 92.0;
+    return sum + val;
+  }, 0);
+
+  const totalQuotedUSD = Math.round(totalQuotedINR / 86.5);
+  const totalQuotedEUR = Math.round(totalQuotedINR / 92.0);
 
   return (
-    <div className="p-4 md:p-8 min-h-screen text-white bg-transparent selection:bg-red-500/30">
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-end mb-12 gap-6">
-        <div>
-          <h1 className="inline-flex gap-3 text-5xl md:text-6xl font-black uppercase tracking-tighter items-center">
-            Project <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">Action</span>
-            <span className="text-2xl text-white/30 ml-2 font-bold tracking-widest">({projects.length})</span>
-          </h1>
-
-          <p className="text-white/40 text-[10px] md:text-xs font-black uppercase tracking-[0.3em] mt-2">
-            Tactical Execution & Deliverable Tracking
-          </p>
-        </div>
-
-        {/* TOP ACTION GROUP */}
-        <div className="flex items-center gap-4">
-          {isManagerOrAdmin && (
-            <>
-              <Link 
-                href="/dashboard/projects/archive" 
-                className="bg-black/40 backdrop-blur-md border border-white/10 text-white/60 py-3.5 px-6 rounded-xl hover:bg-white/10 hover:border-white/30 hover:text-white transition-all font-black uppercase tracking-widest text-[10px] flex items-center gap-2"
-              >
-                View Archive
-              </Link>
-              <Link 
-                href="/dashboard/projects/new" 
-                className="bg-gradient-to-r from-red-600 to-rose-600 text-xs text-white py-3.5 px-6 rounded-xl hover:from-red-500 hover:to-rose-500 transition-all flex items-center justify-center gap-2 font-black uppercase tracking-[0.2em] shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_30px_rgba(239,68,68,0.6)] hover:-translate-y-1"
-              >
-                <BasilAdd className="h-5 w-5" /> Initialize Project
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* --- HORIZONTAL FILTER SECTION --- */}
-      <div className="flex flex-col xl:flex-row gap-8 mb-10 bg-[#131313]/80 backdrop-blur-xl p-6 rounded-[2rem] border border-white/5 justify-between">
-        {/* LEFT: SEARCH BAR */}
-        <div className="w-full xl:w-1/3 shrink-0">
-          <MindzedTableControls
-            placeholder="Search projects..."
-            filterKey="priority"
-            searchWidth="w-full"
-            options={[]}
-            showReset={true}
-          />
-        </div>
-
-        {/* RIGHT: FILTERS */}
-        <div className="flex flex-col sm:flex-row gap-6 xl:gap-8 w-full xl:w-auto items-start sm:items-end xl:justify-end">
-          <div className="flex flex-col sm:flex-row text-sm items-start sm:items-center gap-2 w-full sm:w-auto">
-            <span className={`${filterLabelClass}`}>Priority</span>
-            <MindzedTableControls
-              filterKey="priority"
-              hideSearch={true}
-              options={[
-                { label: "Urgent", value: "URGENT", colorClass: "text-red-500 bg-red-500/20 border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.2)]" },
-                { label: "High", value: "HIGH", colorClass: "text-orange-400 bg-orange-500/10 border-orange-500/30" },
-                { label: "Medium", value: "MEDIUM", colorClass: "text-blue-400 bg-blue-400/10 border-blue-400/30" },
-                { label: "Low", value: "LOW", colorClass: "text-white/40 bg-black/40 border-white/10" },
-              ]}
-            />
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 w-full sm:w-auto">
-            <span className={filterLabelClass}>Status</span>
-            <MindzedTableControls
-              filterKey="status"
-              hideSearch={true}
-              options={[
-                { label: "Active", value: "ACTIVE", colorClass: "text-blue-400 bg-blue-500/10 border-blue-500/30 shadow-[0_0_15px_rgba(59,130,246,0.2)]" },
-                { label: "On Hold", value: "ON_HOLD", colorClass: "text-amber-400 bg-amber-500/10 border-amber-500/30 shadow-[0_0_15px_rgba(245,158,11,0.2)]" },
-                { label: "Pending", value: "PENDING", colorClass: "text-white/40 bg-black/40 border-white/10" },
-                { label: "Completed", value: "COMPLETED", colorClass: "text-emerald-400 bg-emerald-500/10 border-emerald-500/30" },
-                { label: "Delayed", value: "DELAYED", colorClass: "text-orange-400 bg-orange-500/10 border-orange-500/30" },
-              ]}
-            />
-          </div>
-        </div>
-      </div>
-
+    <div className="p-4 md:p-8 min-h-screen text-text-primary bg-background selection:bg-primary-container selection:text-text-primary">
       <ProjectNotificationBar status={status} name={name} message={message} action={action} />
 
-      {/* TABLE SECTION */}
-      <div className="bg-[#131313]/80 backdrop-blur-xl shadow-2xl overflow-hidden rounded-[2rem] border border-white/5 transition-all duration-300 hover:border-white/10">
-        <table className="min-w-full divide-y divide-white/5">
-          <thead className="bg-black/40 text-white/40 uppercase tracking-[0.2em] text-[10px] font-black border-b border-white/10">
-            <tr>
-              <th className="px-6 py-5 text-left">Project</th>
-              <th className="px-6 py-5 text-left">Client / Lead</th>
-              <th className="px-6 py-5 text-center">Status</th>
-              <th className="px-6 py-5 text-center">Priority</th>
-              <th className="px-6 py-5 text-center">Progress</th>
-              {isManagerOrAdmin && <th className="px-6 py-5 text-right">Financials</th>}
-              <th className="px-6 py-5 text-center">Actions</th>
-            </tr>
-          </thead>
-          <ProjectTableClient projects={projects} isManagerOrAdmin={isManagerOrAdmin} />
-        </table>
+      <div className="max-w-[1600px] mx-auto space-y-6">
+        {/* PAGE HEADER BAND */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="flex flex-col">
+            <div className="flex items-center gap-3">
+              <h1 className="font-display text-[30px] font-semibold leading-none tracking-tight text-text-primary">
+                Projects Directory
+              </h1>
+              <span className="inline-flex items-center px-2 py-0.5 rounded bg-surface-card border border-border-subtle text-text-muted font-data-mono text-[11px] uppercase tracking-wider">
+                v2.0 Active Ledger
+              </span>
+            </div>
+            <div className="w-10 h-[3px] bg-primary-container mt-2.5 mb-2 rounded-full" />
+            <p className="font-body-md text-body-md text-text-secondary">
+              Manage agency client engagements, delivery milestones, and multi-currency billing budgets.
+            </p>
+          </div>
+
+          {/* Actions Toolbar */}
+          <div className="flex items-center gap-2.5 flex-wrap sm:flex-nowrap shrink-0">
+            <Link
+              href="/dashboard/projects/archive"
+              className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg bg-surface-elevated border border-border-subtle text-text-secondary hover:text-text-primary hover:border-border-strong text-[13px] font-medium transition-all shadow-sm"
+            >
+              <span className="material-symbols-outlined text-[17px] text-text-muted">archive</span>
+              <span>View Archive</span>
+            </Link>
+
+            <button
+              type="button"
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-surface-card hover:bg-surface-elevated border border-border-subtle text-text-secondary hover:text-text-primary text-[13px] font-medium transition-colors"
+            >
+              <span className="material-symbols-outlined text-[17px] text-text-muted">download</span>
+              <span>Export CSV</span>
+            </button>
+
+            {isManagerOrAdmin && (
+              <Link
+                href="/dashboard/projects/new"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-action-red hover:bg-action-red-hover text-text-primary text-[13px] font-semibold transition-all shadow-[0_2px_8px_rgba(228,0,20,0.35)] active:translate-y-px"
+              >
+                <span className="material-symbols-outlined text-[18px]">add</span>
+                <span>New Project</span>
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* UNIFIED METRIC / SUMMARY RAIL */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-surface-card rounded-xl border border-border-subtle divide-y sm:divide-y-0 sm:divide-x divide-border-subtle shadow-sm overflow-hidden">
+          {/* Metric 1 */}
+          <div className="p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-text-muted">
+              <span className="font-label-sm text-[11px] uppercase tracking-wider font-semibold">
+                Total Active Engagements
+              </span>
+              <span className="material-symbols-outlined text-[16px]">folder_open</span>
+            </div>
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="font-display font-semibold text-[26px] text-text-primary leading-none">
+                {totalActiveEngagements}
+              </span>
+              <span className="font-label-md text-label-md text-text-secondary font-medium">In Flight</span>
+            </div>
+            <div className="mt-2 text-text-muted font-body-sm text-[11px]">
+              {inFlightCount} active · {pendingCount} in planning
+            </div>
+          </div>
+
+          {/* Metric 2 */}
+          <div className="p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-text-muted">
+              <span className="font-label-sm text-[11px] uppercase tracking-wider font-semibold">
+                Delivery Cadence
+              </span>
+              <span className="material-symbols-outlined text-[16px] text-status-success">verified</span>
+            </div>
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="font-display font-semibold text-[26px] text-status-success leading-none">
+                {onScheduleCount}
+              </span>
+              <span className="font-label-md text-label-md text-status-success font-medium">On Schedule</span>
+            </div>
+            <div className="mt-2 text-text-muted font-body-sm text-[11px]">
+              {velocityRate}% aggregate on-time velocity
+            </div>
+          </div>
+
+          {/* Metric 3 */}
+          <div className="p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-text-muted">
+              <span className="font-label-sm text-[11px] uppercase tracking-wider font-semibold">
+                Milestone Risk
+              </span>
+              <span className="material-symbols-outlined text-[16px] text-status-warning">report_problem</span>
+            </div>
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="font-display font-semibold text-[26px] text-status-warning leading-none">
+                {milestoneRiskCount}
+              </span>
+              <span className="font-label-md text-label-md text-status-warning font-medium">Attention Required</span>
+            </div>
+            <div className="mt-2 text-text-muted font-body-sm text-[11px]">
+              {urgentCount} urgent priority · {delayedCount} blocked / hold
+            </div>
+          </div>
+
+          {/* Metric 4 */}
+          <div className="p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between text-text-muted">
+              <span className="font-label-sm text-[11px] uppercase tracking-wider font-semibold">
+                Total Quoted Value
+              </span>
+              <span className="material-symbols-outlined text-[16px] text-primary">account_balance_wallet</span>
+            </div>
+            <div className="mt-2 flex flex-col">
+              <div className="font-data-mono font-semibold text-[19px] text-text-primary tracking-tight">
+                <CurrencyValue value={totalQuotedINR} currency="INR" />
+              </div>
+              <div className="font-data-mono text-[12px] text-text-muted mt-0.5">
+                USD: <CurrencyValue value={totalQuotedUSD} currency="USD" /> · EUR:{" "}
+                <CurrencyValue value={totalQuotedEUR} currency="EUR" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* FILTER & SEARCH TOOLBAR DOCK */}
+        <ProjectToolbarClient
+          totalCount={allActiveProjects.length}
+          filteredCount={filteredProjects.length}
+        />
+
+        {/* HIGH-DENSITY ENTERPRISE DATA TABLE */}
+        <div className="bg-surface-panel rounded-xl border border-border-subtle shadow-xl overflow-hidden flex flex-col">
+          <div className="overflow-x-auto w-full">
+            <table className="w-full text-left border-collapse select-text">
+              <thead>
+                <tr className="h-10 bg-[#0A0A0A] text-text-muted font-label-sm text-[11px] uppercase tracking-wider border-b border-border-subtle">
+                  <th className="px-4 py-2 font-semibold">Project &amp; Code</th>
+                  <th className="px-4 py-2 font-semibold">Client &amp; Lead</th>
+                  <th className="px-4 py-2 font-semibold">Status</th>
+                  <th className="px-4 py-2 font-semibold">Priority</th>
+                  <th className="px-4 py-2 font-semibold min-w-[140px]">Progress</th>
+                  <th className="px-4 py-2 font-semibold text-right min-w-[190px]">Quoted vs Billed</th>
+                  <th className="px-4 py-2 font-semibold min-w-[110px]">Target Date</th>
+                  <th className="px-4 py-2 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <ProjectTableClient
+                projects={filteredProjects as any}
+                isManagerOrAdmin={isManagerOrAdmin}
+              />
+            </table>
+          </div>
+
+          {/* TABLE FOOTER */}
+          <div className="h-12 px-4 bg-[#0A0A0A] border-t border-border-subtle flex items-center justify-between text-text-muted text-[12px]">
+            <span>
+              Showing <span className="text-text-primary font-medium">{filteredProjects.length}</span> of{" "}
+              <span className="text-text-primary font-medium">{allActiveProjects.length}</span> active projects
+            </span>
+            <div className="font-data-mono text-[11px] text-text-muted">
+              MindZed Infinity ERP • Projects Ledger v2.0
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

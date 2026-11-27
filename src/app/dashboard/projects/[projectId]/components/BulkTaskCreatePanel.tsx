@@ -14,7 +14,7 @@ interface BulkTaskCreatePanelProps {
 const initialState = { message: "" };
 
 export default function BulkTaskCreatePanel({ projectId, assignees }: BulkTaskCreatePanelProps) {
-  const [state, dispatch] = useActionState(bulkCreateTasks.bind(null, projectId), initialState);
+  const [state, dispatch, isPending] = useActionState(bulkCreateTasks.bind(null, projectId), initialState);
   const [selectedAssignees, setSelectedAssignees] = useState<string[]>([]);
 
   useEffect(() => {
@@ -24,21 +24,21 @@ export default function BulkTaskCreatePanel({ projectId, assignees }: BulkTaskCr
   }, [state.message]);
 
   return (
-    <div id="bulk-init" className="bg-zGrey-1 border border-zGrey-2 rounded-2xl shadow-2xl overflow-hidden">
-      <div className="px-6 py-5 border-b border-zGrey-2 bg-zBlack/30">
-        <h3 className="text-sm font-black uppercase tracking-widest text-white">Bulk Task Initialization</h3>
-        <p className="text-[10px] text-zGrey-3 font-black uppercase tracking-widest mt-1">
-          One task per line. Optional: <span className="text-white font-mono">TASK | DD-MM-YYYY | DD-MM-YYYY</span>
+    <div id="bulk-init" className="bg-surface-card border border-border-subtle rounded-xl shadow-sm overflow-hidden">
+      <div className="px-6 py-4 border-b border-border-subtle bg-surface-panel/40">
+        <h3 className="text-sm font-semibold text-text-primary">Bulk Task Entry</h3>
+        <p className="text-[11px] text-text-muted mt-0.5">
+          One task per line. Optional format: <span className="text-text-primary font-mono">Task Name | YYYY-MM-DD | YYYY-MM-DD</span>
         </p>
       </div>
 
       <form action={dispatch} className="p-6 space-y-5">
         {state.message && (
           <div
-            className={`p-3 rounded-xl border text-[10px] font-black uppercase tracking-widest text-center ${
+            className={`p-3 rounded-lg border text-xs font-medium text-center ${
               state.message.startsWith("Error")
-                ? "bg-red-900/10 border-red-500/50 text-red-500"
-                : "bg-green-900/10 border-green-500/50 text-green-500"
+                ? "bg-status-danger/10 border-status-danger/30 text-status-danger"
+                : "bg-status-success/10 border-status-success/30 text-status-success"
             }`}
           >
             {state.message}
@@ -46,21 +46,29 @@ export default function BulkTaskCreatePanel({ projectId, assignees }: BulkTaskCr
         )}
 
         <div>
-          <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
-            Operators <span className="text-primaryRed">*</span>
+          <label className="block text-[11px] font-label-sm uppercase tracking-wider text-text-muted font-semibold mb-2">
+            Assign Team Members <span className="text-action-red">*</span>
           </label>
-          <div className="flex flex-wrap gap-2 mb-2 p-3 min-h-[50px] bg-zBlack border border-zGrey-2 rounded-xl">
+          <div className="flex flex-wrap gap-2 mb-2 p-3 min-h-[46px] bg-surface-panel border border-border-subtle rounded-lg">
             {selectedAssignees.length === 0 && (
-              <span className="text-xs text-zGrey-3 italic my-auto">No operators selected...</span>
+              <span className="text-xs text-text-muted italic my-auto">Select team members below...</span>
             )}
-            {selectedAssignees.map(id => {
-              const user = assignees.find(a => a.id === id);
+            {selectedAssignees.map((id) => {
+              const user = assignees.find((a) => a.id === id);
               if (!user) return null;
               return (
-                <div key={id} className="flex items-center gap-2 bg-primaryRed/20 border border-primaryRed/50 text-white px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider">
+                <div
+                  key={id}
+                  className="flex items-center gap-1.5 bg-primary-container/20 border border-action-red text-text-primary px-3 py-1 rounded-full text-xs font-medium"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-action-red" />
                   <span>{user.name}</span>
-                  <button type="button" onClick={() => setSelectedAssignees(prev => prev.filter(x => x !== id))} className="text-primaryRed hover:text-white transition-colors">
-                    <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M6 18L18 6M6 6l12 12"></path></svg>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAssignees((prev) => prev.filter((x) => x !== id))}
+                    className="text-text-muted hover:text-text-primary ml-1"
+                  >
+                    ×
                   </button>
                 </div>
               );
@@ -69,53 +77,48 @@ export default function BulkTaskCreatePanel({ projectId, assignees }: BulkTaskCr
           <div className="flex flex-wrap gap-2">
             {assignees.map((user) => {
               const isSelected = selectedAssignees.includes(user.id);
+              if (isSelected) return null;
               return (
                 <button
                   key={user.id}
                   type="button"
-                  onClick={() => setSelectedAssignees(prev => isSelected ? prev.filter(x => x !== user.id) : [...prev, user.id])}
-                  className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider transition-all border ${
-                    isSelected ? 'bg-primaryRed text-white border-primaryRed hidden' : 'bg-zBlack text-zGrey-3 border-zGrey-2 hover:border-primaryRed hover:text-primaryRed'
-                  }`}
+                  onClick={() => setSelectedAssignees((prev) => [...prev, user.id])}
+                  className="px-3 py-1 rounded-full text-xs font-medium transition-all border bg-surface-panel text-text-secondary border-border-subtle hover:text-text-primary hover:bg-surface-elevated"
                 >
                   + {user.name}
                 </button>
               );
             })}
           </div>
-          {/* Hidden inputs for form submission */}
-          {selectedAssignees.map(id => (
-            <input key={`hidden-${id}`} type="hidden" name="assignedUserIds" value={id} />
-          ))}
-          {selectedAssignees.length === 0 && (
-             <input type="hidden" name="assignedUserIds" value="" required />
-          )}
         </div>
+
+        {selectedAssignees.map((id) => (
+          <input key={id} type="hidden" name="assignedUserIds" value={id} />
+        ))}
 
         <div>
-          <label className="block text-[10px] font-black uppercase text-zGrey-3 tracking-widest mb-2">
-            Tasks <span className="text-primaryRed">*</span>
+          <label htmlFor="tasksText" className="block text-[11px] font-label-sm uppercase tracking-wider text-text-muted font-semibold mb-2">
+            Task List Lines
           </label>
           <textarea
-            name="bulkTasks"
-            required
-            rows={10}
-            className="w-full bg-zBlack border border-zGrey-2 rounded-xl px-4 py-3 text-white focus:border-primaryRed outline-none transition-colors text-sm font-mono"
-            placeholder={
-              "Design Database | 19-04-2026 | 22-04-2026\nBuild API | 23-04-2026 | 28-04-2026\nQA & Handover | 29-04-2026 | 02-05-2026"
-            }
+            id="tasksText"
+            name="tasksText"
+            rows={6}
+            placeholder={`Stripe Webhook Handler | 2026-12-01 | 2026-12-05\nRazorpay Settlement Sync | 2026-12-05 | 2026-12-10`}
+            className="w-full p-3 bg-surface-panel text-text-primary placeholder:text-text-muted font-mono text-xs rounded-lg border border-border-subtle focus:border-border-accent focus:outline-none transition-all resize-y"
           />
-          <p className="text-[9px] text-zGrey-3 font-bold uppercase tracking-widest mt-2">
-            Tip: You can also write just the task name on each line.
-          </p>
         </div>
 
-        <button
-          type="submit"
-          className="w-full py-3 rounded-xl font-black uppercase tracking-widest text-xs transition-all duration-300 text-white bg-primaryRed hover:bg-red-700 shadow-lg shadow-primaryRed/20"
-        >
-          Initialize Batch
-        </button>
+        <div className="flex justify-end pt-2">
+          <button
+            type="submit"
+            disabled={isPending}
+            className="h-9 px-5 rounded-lg bg-action-red hover:bg-action-red-hover text-text-primary text-xs font-semibold shadow-[0_2px_8px_rgba(228,0,20,0.35)] transition-all flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <span className="material-symbols-outlined text-[17px]">playlist_add</span>
+            <span>{isPending ? "Importing..." : "Import Bulk Deliverables"}</span>
+          </button>
+        </div>
       </form>
     </div>
   );

@@ -1,7 +1,6 @@
 import prisma from "@/lib/prisma";
 import Link from "next/link";
 import ProjectNotificationBar from "../components/ProjectNotificationBar";
-import { BasilAdd, MaterialSymbolsArrowBackRounded } from "@/app/components/Svgs/svgs";
 import { UserRole } from "@prisma/client";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
@@ -10,7 +9,8 @@ import TaskRowClient from "./components/TaskRowClient";
 import ProjectGanttChart from "./components/ProjectGanttChart";
 import BillingOverviewPanel from "./components/BillingOverviewPanel";
 import ExternalDependenciesPanel from "./components/ExternalDependenciesPanel";
-import { formatCurrency } from "@/lib/currency";
+import DeleteTargetButton from "@/app/components/crud/DeleteTargetButton";
+import CurrencyValue from "@/app/components/ui/CurrencyValue";
 
 export default async function ProjectDetailPage(props: any) {
   const { projectId } = await props.params;
@@ -25,29 +25,6 @@ export default async function ProjectDetailPage(props: any) {
   const userId = session.user.id;
   const userRole = (session.user as any).role as UserRole;
   const isManagerOrAdmin = userRole === UserRole.ADMIN || userRole === UserRole.MANAGER;
-
-  const projectStatusStyles: Record<string, string> = {
-    PENDING: "border-white/10 text-white/40 bg-black/40",
-    ACTIVE: "border-blue-500/30 text-blue-400 bg-blue-500/10 shadow-[0_0_10px_rgba(59,130,246,0.1)]",
-    COMPLETED: "border-emerald-500/30 text-emerald-400 bg-emerald-500/10 shadow-[0_0_10px_rgba(16,185,129,0.1)]",
-    ON_HOLD: "border-amber-500/30 text-amber-400 bg-amber-500/10 shadow-[0_0_10px_rgba(245,158,11,0.1)]",
-    DELAYED: "border-orange-500/30 text-orange-400 bg-orange-500/10 shadow-[0_0_10px_rgba(249,115,22,0.1)]",
-    CANCELLED: "border-red-500/30 text-red-400 bg-red-500/10 shadow-[0_0_10px_rgba(239,68,68,0.1)]",
-  };
-
-  const taskStatusStyles: Record<string, string> = {
-    PENDING: "border-white/10 text-white/40 bg-black/40",
-    IN_PROGRESS: "border-blue-500/30 text-blue-400 bg-blue-500/10 shadow-[0_0_10px_rgba(59,130,246,0.1)]",
-    COMPLETED: "border-emerald-500/30 text-emerald-400 bg-emerald-500/10 shadow-[0_0_10px_rgba(16,185,129,0.1)]",
-    ON_HOLD: "border-amber-500/30 text-amber-400 bg-amber-500/10 shadow-[0_0_10px_rgba(245,158,11,0.1)]",
-  };
-
-  const priorityColors: Record<string, string> = {
-    LOW: "text-white/40",
-    MEDIUM: "text-blue-400",
-    HIGH: "text-orange-400",
-    URGENT: "text-red-500 animate-pulse drop-shadow-[0_0_10px_rgba(239,68,68,0.4)]",
-  };
 
   const projectRaw = await prisma.project.findUnique({
     where: { id: projectId },
@@ -89,14 +66,29 @@ export default async function ProjectDetailPage(props: any) {
             where: { isArchived: false },
             orderBy: { createdAt: "asc" },
             select: {
-              id: true, name: true, description: true, status: true, endDate: true, updatedAt: true,
+              id: true,
+              name: true,
+              description: true,
+              status: true,
+              endDate: true,
+              updatedAt: true,
               assignedTo: { select: { id: true, name: true } },
               createdBy: { select: { id: true, name: true } },
             },
           },
         },
       },
-      invoices: true,
+      invoices: {
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          invoiceNumber: true,
+          status: true,
+          totalAmount: true,
+          amountPaid: true,
+          createdAt: true,
+        },
+      },
       externalDependencies: {
         where: { isArchived: false },
       },
@@ -107,10 +99,15 @@ export default async function ProjectDetailPage(props: any) {
 
   if (!project) {
     return (
-      <div className="p-8 text-red-500 bg-transparent min-h-screen selection:bg-red-500/30 flex flex-col items-center justify-center">
-        <h1 className="text-3xl font-black uppercase mb-4 tracking-widest drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">Error: Project Missing</h1>
-        <Link href="/dashboard/projects" className="text-white/40 hover:text-white transition-colors text-sm uppercase font-bold tracking-widest flex items-center gap-2 group">
-          <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" /> Back to Registry
+      <div className="p-8 bg-background min-h-screen text-text-primary flex flex-col items-center justify-center">
+        <h1 className="text-2xl font-display font-semibold mb-2">Project Not Found</h1>
+        <p className="text-text-muted text-sm mb-6">The requested project could not be located in the ledger.</p>
+        <Link
+          href="/dashboard/projects"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-elevated border border-border-subtle text-text-primary text-xs font-medium hover:border-border-strong transition-all"
+        >
+          <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+          <span>Back to Projects Directory</span>
         </Link>
       </div>
     );
@@ -118,243 +115,329 @@ export default async function ProjectDetailPage(props: any) {
 
   const canManageTasks = isManagerOrAdmin && !project.isArchived;
 
-  const employeeTasks = userRole === UserRole.EMPLOYEE
-    ? project.tasks.filter((task: any) =>
-        task.members.some((m: any) => m.user.id === userId) ||
-        task.subtasks.some((st: any) => st.assignedTo?.id === userId)
-      )
-    : project.tasks;
+  const employeeTasks =
+    userRole === UserRole.EMPLOYEE
+      ? project.tasks.filter(
+          (task: any) =>
+            task.members.some((m: any) => m.user.id === userId) ||
+            task.subtasks.some((st: any) => st.assignedTo?.id === userId)
+        )
+      : project.tasks;
 
   const displayedTasks = employeeTasks;
-  
-  const totalQuoted = project.budgetAmount || project.tasks.reduce((sum: number, t: any) => sum + (t.price || 0), 0);
-  const totalBilled = project.tasks.filter((t: any) => t.invoiceId).reduce((sum: number, t: any) => sum + (t.price || 0), 0);
-  const totalUnbilled = project.tasks.filter((t: any) => !t.invoiceId && t.price).reduce((sum: number, t: any) => sum + (t.price || 0), 0);
+
+  const totalQuoted =
+    project.budgetAmount ||
+    project.tasks.reduce((sum: number, t: any) => sum + (t.price || 0), 0);
+  const totalBilled = project.tasks
+    .filter((t: any) => t.invoiceId)
+    .reduce((sum: number, t: any) => sum + (t.price || 0), 0);
+  const totalUnbilled = project.tasks
+    .filter((t: any) => !t.invoiceId && t.price)
+    .reduce((sum: number, t: any) => sum + (t.price || 0), 0);
+
+  const formatDate = (date?: Date | null) => {
+    if (!date) return "---";
+    const d = new Date(date);
+    const day = String(d.getDate()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const year = d.getFullYear();
+    return `${day}-${month}-${year}`;
+  };
+
+  const getInitials = (name?: string | null) => {
+    if (!name) return "MZ";
+    const parts = name.trim().split(" ");
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+  };
+
+  const projectCode = `PRJ-MZ-${project.id.slice(-6).toUpperCase()}`;
 
   return (
-    <div className="p-4 md:p-8 bg-transparent min-h-screen text-white selection:bg-red-500/30">
+    <div className="p-4 md:p-8 bg-background min-h-screen text-text-primary selection:bg-primary-container selection:text-text-primary">
+      <ProjectNotificationBar status={status} name={name} message={message} action={action} />
 
-      <Link
-        href={project.isArchived ? "/dashboard/projects/archive" : "/dashboard/projects"}
-        className="flex items-center gap-2 text-white/40 hover:text-red-500 transition-all text-[10px] font-black uppercase tracking-widest mb-6 group w-fit"
-      >
-        <MaterialSymbolsArrowBackRounded className="h-4 group-hover:-translate-x-1 transition-transform" />
-        {project.isArchived ? "Back to Archives" : "Back to Directory"}
-      </Link>
-
-      {project.isArchived && (
-        <div className="mb-8 bg-red-500/10 border border-red-500/30 p-6 rounded-[2rem] flex flex-col md:flex-row items-start md:items-center justify-between shadow-[0_0_30px_rgba(239,68,68,0.15)] gap-4 backdrop-blur-xl">
-          <div className="flex items-start md:items-center gap-4">
-            <span className="text-3xl drop-shadow-[0_0_15px_rgba(239,68,68,0.4)]">⚠️</span>
-            <div>
-              <h2 className="text-red-500 font-black uppercase tracking-widest text-sm drop-shadow-[0_0_10px_rgba(239,68,68,0.2)]">Archived Perimeter</h2>
-              <p className="text-white/40 text-[10px] mt-1 font-mono uppercase tracking-widest">
-                Terminated <span className="text-white font-bold">{new Date(project.deletedAt).toLocaleDateString("en-GB")}</span>
-                {project.deleteReason && <> | RSN: <span className="text-red-400">&quot;{project.deleteReason}&quot;</span></>}
-              </p>
-            </div>
-          </div>
-          <div className="px-4 py-2 bg-red-500/20 border border-red-500/50 text-red-500 text-[10px] font-black rounded uppercase tracking-widest shadow-[0_0_15px_rgba(239,68,68,0.2)]">
-            Read Only
-          </div>
-        </div>
-      )}
-
-      {/* --- HEADER --- */}
-      <header className="mb-10 flex flex-col md:flex-row justify-between items-start gap-6">
-        <div>
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-rose-600 drop-shadow-[0_0_15px_rgba(239,68,68,0.3)]">
-            {project.name}
-          </h1>
-          <div className="flex flex-wrap items-center gap-3 mt-4">
-            <span className="h-0.5 w-8 bg-red-500/50" />
-            <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.2em]">
-              Client <span className="text-white italic ml-1">{project.client?.name ?? "Unknown"}</span>
-            </p>
-            <span className="h-0.5 w-4 bg-white/10" />
-            <p className="text-white/40 text-[10px] font-black uppercase tracking-[0.2em]">
-              PID <span className="text-white font-mono ml-1">{project.id.slice(-6)}</span>
-            </p>
-          </div>
-        </div>
-
-        <div className="bg-[#131313]/80 backdrop-blur-xl px-8 py-5 rounded-[2rem] border border-white/5 shadow-2xl text-center min-w-[140px]">
-          <span className="text-[9px] text-white/40 font-black uppercase block tracking-[0.2em] mb-2">Op Status</span>
-          <span className={`text-[10px] font-black uppercase tracking-widest px-3 py-1.5 rounded border ${projectStatusStyles[project.status]}`}>
-            {project.status.replace('_', ' ')}
-          </span>
-        </div>
-      </header>
-
-      {/* --- PROJECT OVERVIEW MASTER PANEL --- */}
-      <div className="bg-[#131313]/80 backdrop-blur-xl border border-white/5 p-6 md:p-8 rounded-[2.5rem] shadow-2xl mb-10 transition-all hover:border-white/10">
-
-        <div className="mb-6 flex items-center gap-3">
-          <h2 className="text-[10px] text-red-500 font-black uppercase tracking-[0.2em] drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]">Project Overview</h2>
-        </div>
-
-        {/* --- STATS ROW --- */}
-        <div className="flex flex-col md:flex-row bg-black/40 border border-white/10 rounded-2xl mb-8 divide-y md:divide-y-0 md:divide-x divide-white/5 overflow-hidden">
-          <div className="flex-1 py-4 px-6 hover:bg-white/5 transition-colors flex flex-col justify-center">
-            <span className="text-[10px] text-white/40 font-black uppercase tracking-widest mb-1">Lead / Manager</span>
-            <span className="text-sm font-bold text-white truncate">{project.manager?.name ?? "N/A"}</span>
-          </div>
-          <div className="flex-1 py-4 px-6 hover:bg-white/5 transition-colors flex flex-col justify-center">
-            <span className="text-[10px] text-white/40 font-black uppercase tracking-widest mb-1">Priority</span>
-            <span className={`text-sm font-bold tracking-wide ${priorityColors[project.priority]}`}>
-              {project.priority}
+      <div className="max-w-[1600px] mx-auto space-y-6">
+        {/* 1. BREADCRUMB & HEADER BANNER */}
+        <div className="flex flex-col space-y-3">
+          <div className="flex items-center gap-2 font-data-mono text-xs text-text-muted">
+            <Link href="/dashboard/projects" className="hover:text-text-secondary transition-colors">
+              Projects
+            </Link>
+            <span className="text-border-strong">/</span>
+            <span className="text-text-secondary">{project.client?.name ?? "Client"}</span>
+            <span className="text-border-strong">/</span>
+            <span className="text-primary font-medium tracking-tight">
+              {project.name} ({projectCode})
             </span>
           </div>
-          <div className="flex-1 py-4 px-6 hover:bg-white/5 transition-colors flex flex-col justify-center">
-            <span className="text-[10px] text-white/40 font-black uppercase tracking-widest mb-1">Timeline</span>
-            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-white">
-              <span>{project.startDate ? new Date(project.startDate).toLocaleDateString("en-GB") : "--"}</span>
-              <span className="text-red-500 font-normal">→</span>
-              <span>{project.endDate ? new Date(project.endDate).toLocaleDateString("en-GB") : "TBD"}</span>
+
+          <div className="flex flex-col xl:flex-row xl:items-start justify-between gap-6 pb-2">
+            {/* Left: Project Title & Metadata Pills */}
+            <div className="flex flex-col space-y-2.5">
+              <div>
+                <h1 className="font-display font-semibold text-[32px] text-text-primary tracking-tight leading-tight">
+                  {project.name}
+                </h1>
+                <div className="w-10 h-[3px] bg-primary-container rounded-full mt-2" />
+              </div>
+
+              {/* Metadata Pills Row */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {/* Client */}
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-card border border-border-subtle text-text-secondary text-xs">
+                  <span className="material-symbols-outlined text-[15px] text-text-muted">domain</span>
+                  <span>
+                    Client: <strong className="text-text-primary font-medium">{project.client?.name ?? "Unknown"}</strong>
+                  </span>
+                </div>
+
+                {/* Team Lead */}
+                <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-surface-card border border-border-subtle text-text-secondary text-xs">
+                  <div className="w-4 h-4 rounded-full bg-primary-container flex items-center justify-center text-[9px] font-mono text-text-primary font-bold">
+                    {getInitials(project.manager?.name)}
+                  </div>
+                  <span>
+                    Lead: <strong className="text-text-primary font-medium">{project.manager?.name ?? "Unassigned"}</strong>
+                  </span>
+                </div>
+
+                {/* Status Badge */}
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-status-success/10 border border-status-success/30 text-status-success text-xs font-semibold uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-status-success" />
+                  <span>{project.status.replace("_", " ")}</span>
+                </div>
+
+                {/* Priority */}
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-status-warning/10 border border-status-warning/30 text-status-warning text-xs font-semibold uppercase tracking-wider">
+                  <span className="w-1.5 h-1.5 rounded-full bg-status-warning" />
+                  <span>{project.priority} Priority</span>
+                </div>
+
+                {/* Currency Preference */}
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-card border border-border-subtle text-text-muted font-mono text-xs">
+                  <span className="material-symbols-outlined text-[14px]">currency_rupee</span>
+                  <span className="text-text-secondary">{project.currency || "INR"} Base</span>
+                </div>
+
+                {/* Target Completion */}
+                <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-card border border-border-subtle text-text-secondary font-mono text-xs">
+                  <span className="material-symbols-outlined text-[14px] text-text-muted">event</span>
+                  <span>
+                    Target: <strong className="text-text-primary">{formatDate(project.endDate)}</strong>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Action CTAs */}
+            <div className="flex items-center gap-2.5 shrink-0 pt-1">
+              {isManagerOrAdmin && (
+                <>
+                  <Link
+                    href={`/dashboard/projects/${project.id}/edit`}
+                    className="h-9 px-3.5 rounded-lg bg-surface-elevated hover:bg-surface-card border border-border-strong text-text-secondary hover:text-text-primary text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">tune</span>
+                    <span>Project Settings</span>
+                  </Link>
+
+                  <DeleteTargetButton
+                    targetId={project.id}
+                    target="project"
+                    targetName={project.name}
+                    className="h-9 px-3.5 rounded-lg bg-surface-elevated hover:bg-status-danger/10 border border-border-strong text-text-secondary hover:text-status-danger text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm"
+                  />
+                </>
+              )}
+
+              {canManageTasks && (
+                <Link
+                  href={`/dashboard/projects/${project.id}/new`}
+                  className="h-9 px-4 rounded-lg bg-action-red hover:bg-action-red-hover text-text-primary font-semibold text-xs flex items-center gap-1.5 shadow-[0_2px_8px_rgba(228,0,20,0.35)] transition-all active:translate-y-px"
+                >
+                  <span className="material-symbols-outlined text-[17px]">add</span>
+                  <span>New Task</span>
+                </Link>
+              )}
             </div>
           </div>
-          {isManagerOrAdmin && (
-            <div className="flex-1 py-4 px-6 hover:bg-white/5 transition-colors flex flex-col justify-center">
-              <span className="text-[10px] text-emerald-400 font-black uppercase tracking-widest mb-1">Financials ({project.currency || "INR"})</span>
-              <div className="flex justify-between items-center text-xs font-bold text-white mb-1">
-                <span>Quoted:</span>
-                <span className="font-mono">{formatCurrency(totalQuoted, project.currency || "INR")}</span>
-              </div>
-              <div className="flex justify-between items-center text-xs font-bold text-white/70">
-                <span>Unbilled:</span>
-                <span className="font-mono">{formatCurrency(totalUnbilled, project.currency || "INR")}</span>
-              </div>
+        </div>
+
+        {/* 2. OVERVIEW SUMMARY STRIP */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 bg-surface-card rounded-xl border border-border-subtle divide-y sm:divide-y-0 sm:divide-x divide-border-subtle shadow-sm overflow-hidden">
+          <div className="p-4 flex flex-col justify-between">
+            <span className="font-label-sm text-[11px] uppercase tracking-wider text-text-muted font-semibold">
+              Project Description
+            </span>
+            <p className="text-xs text-text-secondary mt-2 line-clamp-2">
+              {project.description || "No description provided for this engagement."}
+            </p>
+          </div>
+
+          <div className="p-4 flex flex-col justify-between">
+            <span className="font-label-sm text-[11px] uppercase tracking-wider text-text-muted font-semibold">
+              Delivery Progress
+            </span>
+            <div className="mt-2 flex items-baseline gap-2">
+              <span className="font-display font-semibold text-2xl text-text-primary">
+                {project.progress}%
+              </span>
+              <span className="font-data-mono text-xs text-text-muted">
+                {project.tasks.length} Deliverables
+              </span>
             </div>
-          )}
-          <div className="flex-1 py-4 px-6 hover:bg-white/5 transition-colors flex flex-col justify-center">
-            <div className="flex justify-between items-end mb-2">
-              <span className="text-[10px] text-white/40 font-black uppercase tracking-widest">Progress</span>
-              <span className="text-[10px] font-black text-white">{project.progress ?? 0}%</span>
-            </div>
-            <div className="w-full bg-black/40 border border-white/10 rounded-full h-1.5 overflow-hidden">
+            <div className="w-full bg-surface-elevated h-1.5 rounded-full mt-2 overflow-hidden">
               <div
-                className="bg-gradient-to-r from-red-600 to-rose-600 h-full transition-all duration-1000 ease-out shadow-[0_0_10px_rgba(239,68,68,0.5)]"
-                style={{ width: `${project.progress ?? 0}%` }}
+                className="bg-action-red h-full rounded-full transition-all"
+                style={{ width: `${project.progress}%` }}
               />
             </div>
           </div>
-        </div>
 
-        {/* --- DESCRIPTION BLOCK --- */}
-        <div className="bg-black/20 border border-white/5 p-6 rounded-2xl">
-          <span className="text-[10px] text-white/40 font-black uppercase tracking-widest block mb-3 font-mono">Objective Brief</span>
-          <p className="text-sm text-white/80 leading-relaxed font-medium">
-            {project.description || <span className="italic opacity-50">No objective brief provided.</span>}
-          </p>
-
-          {project.statusReason && (
-            <div className="mt-5 p-5 bg-black/40 border-l-2 border-red-500 rounded-r-xl shadow-[0_0_15px_rgba(239,68,68,0.05)]">
-              <span className="text-[9px] text-red-500 font-black uppercase tracking-[0.2em] block mb-2 drop-shadow-[0_0_10px_rgba(239,68,68,0.2)]">Status Remarks</span>
-              <p className="text-xs text-white/60 italic font-medium">&quot;{project.statusReason}&quot;</p>
+          <div className="p-4 flex flex-col justify-between">
+            <span className="font-label-sm text-[11px] uppercase tracking-wider text-text-muted font-semibold">
+              Execution Timeline
+            </span>
+            <div className="mt-2 font-data-mono text-xs text-text-primary flex items-center gap-1.5">
+              <span>{formatDate(project.startDate)}</span>
+              <span className="text-text-muted">→</span>
+              <span className="font-medium text-action-red">{formatDate(project.endDate)}</span>
             </div>
-          )}
-        </div>
-      </div>
+            <span className="text-[11px] text-text-muted mt-1">Milestone delivery schedule</span>
+          </div>
 
-      {isManagerOrAdmin && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          <BillingOverviewPanel
-            invoices={project.invoices}
-            totalQuoted={totalQuoted}
-            totalUnbilled={totalUnbilled}
-            currency={project.currency || "INR"}
-          />
-          <ExternalDependenciesPanel
-            projectId={project.id}
-            userRole={userRole}
-            dependencies={project.externalDependencies || []}
-          />
-        </div>
-      )}
-
-      {/* --- TIMELINE (GANTT) --- */}
-      <div className="mt-8 mb-12 relative z-10">
-        <ProjectGanttChart
-          tasks={displayedTasks}
-          projectStartDate={project.startDate}
-          projectEndDate={project.endDate}
-        />
-      </div>
-
-      <ProjectNotificationBar status={status} name={name} message={message} action={action} />
-
-      {/* --- TASK LIST HEADER --- */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-8 mt-16 border-b border-white/10 pb-6 gap-6">
-        <div>
-          <h2 className="text-3xl font-black uppercase tracking-tight text-white">
-            {userRole === UserRole.EMPLOYEE ? `My Assignments` : `Mission Tasks`}
-          </h2>
-          <p className="text-[10px] text-white/40 font-black uppercase tracking-widest mt-2">
-            Total Logs: <span className="text-red-500 drop-shadow-[0_0_10px_rgba(239,68,68,0.4)]">{displayedTasks.length}</span>
-          </p>
+          <div className="p-4 flex flex-col justify-between">
+            <span className="font-label-sm text-[11px] uppercase tracking-wider text-text-muted font-semibold">
+              Financial Status
+            </span>
+            <div className="mt-2 font-data-mono font-semibold text-lg text-text-primary">
+              <CurrencyValue value={totalQuoted} currency={project.currency || "INR"} />
+            </div>
+            <span className="text-[11px] text-status-success font-data-mono">
+              Billed: <CurrencyValue value={totalBilled} currency={project.currency || "INR"} />
+            </span>
+          </div>
         </div>
 
-        {canManageTasks && (
-          <div className="flex flex-wrap items-center gap-4">
-            <Link
-              href={`/dashboard/projects/${project.id}/new`}
-              className="bg-black/40 backdrop-blur-md border border-white/10 text-[10px] font-black uppercase tracking-widest text-white/80 py-3.5 px-6 rounded-xl hover:border-red-500/50 hover:bg-red-500/10 hover:text-red-400 transition-all flex items-center gap-2 shadow-[0_0_15px_rgba(0,0,0,0.2)]"
-            >
-              <BasilAdd className="h-4 w-4" /> Initialize Task
-            </Link>
-
-            <Link
-              href={`/dashboard/projects/${project.id}/new?mode=bulk`}
-              className="bg-black/40 backdrop-blur-md border border-white/10 text-[10px] font-black uppercase tracking-widest text-white/80 py-3.5 px-6 rounded-xl hover:border-white/30 hover:text-white transition-all shadow-[0_0_15px_rgba(0,0,0,0.2)]"
-            >
-              Bulk Initialize
-            </Link>
+        {/* 3. FINANCIAL LEDGER & DEPENDENCIES */}
+        {isManagerOrAdmin && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <BillingOverviewPanel
+              invoices={project.invoices}
+              totalQuoted={totalQuoted}
+              totalUnbilled={totalUnbilled}
+              currency={project.currency || "INR"}
+              projectId={project.id}
+            />
+            <ExternalDependenciesPanel
+              projectId={project.id}
+              userRole={userRole}
+              dependencies={project.externalDependencies || []}
+            />
           </div>
         )}
-      </div>
 
-      {/* --- TASK TABLE --- */}
-      <div className="bg-[#131313]/80 backdrop-blur-xl border border-white/5 shadow-2xl overflow-hidden rounded-[2rem]">
-        {displayedTasks.length === 0 ? (
-          <p className="p-12 text-center text-white/40 text-[10px] font-black uppercase tracking-widest italic">
-            {userRole === UserRole.EMPLOYEE
-              ? "No active assignments detected."
-              : "No tasks initialized for this project."}
-          </p>
-        ) : (
-          <table className="min-w-full">
-            <thead className="bg-black/40 text-[10px] text-white/40 uppercase font-black tracking-widest border-b border-white/10">
-              <tr>
-                <th className="px-6 py-5 text-left">Task Designation</th>
-                <th className="px-6 py-5 text-left">Operators</th>
-                <th className="px-6 py-5 text-left">Condition</th>
-                {isManagerOrAdmin && <th className="px-6 py-5 text-left">Billing ({project.currency || "INR"})</th>}
-                <th className="px-6 py-5 text-left">Author</th>
-                <th className="px-6 py-5 text-left">Last Sync</th>
-                <th className="px-6 py-5 text-center">Execute</th>
-              </tr>
-            </thead>
+        {/* 4. DELIVERY TIMELINE / GANTT */}
+        <section className="bg-surface-card border border-border-subtle rounded-xl p-5 shadow-sm">
+          <div className="flex items-center justify-between pb-4 border-b border-border-subtle mb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-2 h-2 rounded-full bg-primary-container" />
+              <h2 className="font-headline-sm text-headline-sm font-semibold text-text-primary">
+                Delivery Milestones &amp; Timeline
+              </h2>
+              <span className="px-2 py-0.5 rounded bg-surface-panel border border-border-subtle text-text-muted font-mono text-xs">
+                {project.progress}% Completed
+              </span>
+            </div>
+          </div>
+          <ProjectGanttChart
+            tasks={displayedTasks}
+            projectStartDate={project.startDate}
+            projectEndDate={project.endDate}
+          />
+        </section>
 
-            {/* We don't wrap with motion.tbody here because TaskRowClient returns motion.tr and handles its own variants, or we can use AnimatePresence inside TaskRowClient. Actually, we should probably stagger it but since we used direct variants without stagger parent, let's keep it simple for now, the spring animations will work. */}
-            <tbody className="divide-y divide-white/5">
-              {displayedTasks.map((task: any) => (
-                <TaskRowClient
-                  key={task.id}
-                  task={{
-                    ...task,
-                    assignedUsers: task.members.map((m: any) => m.user),
-                  }}
-                  projectId={project.id}
-                  userId={userId}
-                  userRole={userRole}
-                  isManagerOrAdmin={isManagerOrAdmin && !project.isArchived}
-                  taskStatusStyles={taskStatusStyles}
-                  currency={project.currency || "INR"}
-                />
-              ))}
-            </tbody>
-          </table>
-        )}
+        {/* 5. TASK LIST TABLE */}
+        <div className="bg-surface-panel rounded-xl border border-border-subtle shadow-xl overflow-hidden flex flex-col">
+          <div className="p-4 bg-[#0A0A0A] border-b border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <h2 className="font-display font-semibold text-lg text-text-primary">
+                Deliverable Tasks
+              </h2>
+              <span className="px-2 py-0.5 rounded bg-surface-card border border-border-subtle text-text-muted font-data-mono text-xs">
+                {displayedTasks.length} Tasks
+              </span>
+            </div>
+
+            {canManageTasks && (
+              <div className="flex items-center gap-2">
+                <Link
+                  href={`/dashboard/projects/${project.id}/new?mode=bulk`}
+                  className="h-8 px-3 rounded-lg bg-surface-elevated hover:bg-surface-card border border-border-subtle text-text-secondary hover:text-text-primary text-xs font-medium flex items-center gap-1.5 transition-colors"
+                >
+                  <span className="material-symbols-outlined text-[15px]">table_rows</span>
+                  <span>Bulk Entry</span>
+                </Link>
+
+                <Link
+                  href={`/dashboard/projects/${project.id}/new`}
+                  className="h-8 px-3 rounded-lg bg-action-red hover:bg-action-red-hover text-text-primary text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm"
+                >
+                  <span className="material-symbols-outlined text-[16px]">add</span>
+                  <span>New Task</span>
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <div className="overflow-x-auto w-full">
+            {displayedTasks.length === 0 ? (
+              <div className="p-16 text-center">
+                <span className="material-symbols-outlined text-[36px] text-text-muted mb-2">task_alt</span>
+                <p className="text-sm font-medium text-text-primary">No tasks assigned yet</p>
+                <p className="text-xs text-text-muted mt-1">
+                  Add deliverables to this project to track delivery milestones and billing.
+                </p>
+              </div>
+            ) : (
+              <table className="w-full text-left border-collapse select-text">
+                <thead>
+                  <tr className="h-10 bg-[#0A0A0A] text-text-muted font-label-sm text-[11px] uppercase tracking-wider border-b border-border-subtle">
+                    <th className="px-5 py-2 font-semibold">Task &amp; Deliverable</th>
+                    <th className="px-4 py-2 font-semibold">Assigned Team Members</th>
+                    <th className="px-4 py-2 font-semibold">Status</th>
+                    {isManagerOrAdmin && (
+                      <th className="px-4 py-2 font-semibold">
+                        Billing ({project.currency || "INR"})
+                      </th>
+                    )}
+                    <th className="px-4 py-2 font-semibold">Author</th>
+                    <th className="px-4 py-2 font-semibold">Target / Updated</th>
+                    <th className="px-4 py-2 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {displayedTasks.map((task: any) => (
+                    <TaskRowClient
+                      key={task.id}
+                      task={{
+                        ...task,
+                        assignedUsers: task.members.map((m: any) => m.user),
+                      }}
+                      projectId={project.id}
+                      userId={userId}
+                      userRole={userRole}
+                      isManagerOrAdmin={isManagerOrAdmin && !project.isArchived}
+                      currency={project.currency || "INR"}
+                    />
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

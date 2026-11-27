@@ -6,7 +6,7 @@ import { restoreProject } from "@/actions/project/project.actions";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
-export default function RestoreProjectButton({ projectId }: { projectId: string }) {
+export default function RestoreProjectButton({ projectId, projectName }: { projectId: string; projectName?: string }) {
   const [isPending, setIsPending] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const router = useRouter();
@@ -47,44 +47,52 @@ export default function RestoreProjectButton({ projectId }: { projectId: string 
       <button
         onClick={() => setShowConfirm(true)}
         disabled={isPending}
-        className="text-xs bg-green-600/20 text-green-400 border border-green-600/50 px-3 py-1 rounded hover:bg-green-600 hover:text-white transition disabled:opacity-50"
+        type="button"
+        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-status-success/10 text-status-success hover:bg-status-success/20 border border-status-success/30 transition-all font-label-sm text-[12px] font-semibold shadow-sm disabled:opacity-50"
       >
-        {isPending ? "Restoring..." : "Restore"}
+        <span className="material-symbols-outlined text-[16px]">unarchive</span>
+        <span>{isPending ? "Restoring..." : "Restore Project"}</span>
       </button>
 
       {showConfirm && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-[9999] p-4">
           <div
             ref={modalRef}
-            className="bg-[#131313] border border-green-900/60 p-8 rounded-2xl shadow-[0_0_50px_rgba(22,163,74,0.15)] max-w-md w-full relative overflow-hidden"
+            className="bg-surface-card border border-border-subtle p-6 sm:p-8 rounded-2xl shadow-2xl max-w-md w-full relative overflow-hidden"
           >
-            <h2 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-green-600 uppercase tracking-tight mb-4 drop-shadow-[0_0_10px_rgba(22,163,74,0.3)] text-center">
-              Restore Project
-            </h2>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-status-success/10 text-status-success flex items-center justify-center border border-status-success/20">
+                <span className="material-symbols-outlined text-[22px]">unarchive</span>
+              </div>
+              <div>
+                <h3 className="font-display font-semibold text-lg text-text-primary">
+                  Restore Project
+                </h3>
+                <p className="text-xs text-text-muted">Return project to active directory</p>
+              </div>
+            </div>
 
-            <p className="text-white/60 text-sm leading-relaxed tracking-wide text-center">
-              Are you sure you want to restore this project to the active list?
-              <br />
-              <span className="text-green-400 font-semibold italic mt-2 block">
-                It will be visible to all assigned personnel again.
-              </span>
+            <p className="text-sm text-text-secondary leading-relaxed mb-6">
+              Are you sure you want to restore{" "}
+              <strong className="text-text-primary font-semibold">{projectName || "this project"}</strong>? All associated deliverables, milestones, and billing records will be returned to active operations.
             </p>
 
-            <div className="flex gap-4 mt-8">
+            <div className="flex items-center justify-end gap-3 pt-2">
               <button
+                type="button"
                 onClick={closeModal}
                 disabled={isPending}
-                className="flex-1 px-6 py-4 rounded-2xl bg-white/10 text-white/70 text-[10px] font-black uppercase tracking-[0.2em] hover:bg-white/20 hover:text-white transition-all"
+                className="px-4 py-2 rounded-lg bg-surface-elevated text-text-secondary hover:text-text-primary border border-border-subtle text-xs font-medium transition-colors"
               >
                 Cancel
               </button>
-
               <button
-                disabled={isPending}
+                type="button"
                 onClick={handleRestore}
-                className="flex-1 px-6 py-4 rounded-2xl text-[10px] font-black uppercase tracking-[0.2em] transition-all duration-300 bg-gradient-to-r from-green-600 to-green-800 hover:from-green-500 hover:to-green-700 text-white shadow-[0_0_20px_rgba(22,163,74,0.4)] hover:-translate-y-0.5"
+                disabled={isPending}
+                className="px-4 py-2 rounded-lg bg-status-success text-text-inverted text-xs font-semibold hover:opacity-90 transition-opacity shadow-sm"
               >
-                {isPending ? "Restoring..." : "Yes, Restore"}
+                {isPending ? "Restoring..." : "Confirm Restore"}
               </button>
             </div>
           </div>

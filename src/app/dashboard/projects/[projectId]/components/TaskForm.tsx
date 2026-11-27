@@ -4,8 +4,8 @@ import { useActionState, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { createTask, updateTask } from "@/actions/project/project.actions";
 import { TaskStatus } from "@prisma/client";
-import HeroDateRangePicker from "@/app/components/ui/HeroDateRangePicker";
-import HeroSelect from "@/app/components/ui/HeroSelect";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 interface TaskFormProps {
   projectId: string;
@@ -14,7 +14,6 @@ interface TaskFormProps {
   currentUserId: string;
   projectStartDate?: Date | null;
   projectEndDate?: Date | null;
-
   initialTask?: {
     id: string;
     name: string;
@@ -34,238 +33,266 @@ export default function TaskForm({
   projectId,
   projectName,
   assignees = [],
-  currentUserId,
   projectStartDate,
   projectEndDate,
   initialTask,
 }: TaskFormProps) {
   const isEdit = !!initialTask;
+  const router = useRouter();
 
   const actionHandler = isEdit
     ? updateTask.bind(null, initialTask!.id, projectId)
     : createTask.bind(null, projectId);
 
-  const [state, dispatch] = useActionState(actionHandler, initialState);
-  const [selectedAssignees, setSelectedAssignees] = useState<string[]>(initialTask?.assignedUserIds || []);
-  const today = new Date().toISOString().split("T")[0];
+  const [state, dispatch, isPending] = useActionState(actionHandler, initialState);
+  const [selectedAssignees, setSelectedAssignees] = useState<string[]>(
+    initialTask?.assignedUserIds || []
+  );
+  const [isBillable, setIsBillable] = useState<boolean>(
+    initialTask?.price !== undefined && initialTask?.price !== null ? initialTask.price > 0 : true
+  );
 
   useEffect(() => {
     if (state.message) {
-      if (state.message.startsWith("Error")) toast.error(state.message);
-      else toast.success(state.message);
+      if (state.message.startsWith("Error")) {
+        toast.error(state.message);
+      } else {
+        toast.success(state.message);
+        router.push(`/dashboard/projects/${projectId}`);
+      }
     }
-  }, [state.message]);
+  }, [state.message, projectId, router]);
 
-  const minProjectDate = projectStartDate
+  const toggleAssignee = (id: string) => {
+    setSelectedAssignees((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const minDate = projectStartDate
     ? new Date(projectStartDate).toISOString().split("T")[0]
     : undefined;
-  const maxProjectDate = projectEndDate
+  const maxDate = projectEndDate
     ? new Date(projectEndDate).toISOString().split("T")[0]
     : undefined;
 
-  const inputClasses = `
-    mt-1 w-full bg-black/40 backdrop-blur-md border border-white/10 rounded-2xl py-4 pl-5 pr-5 text-sm text-white font-bold
-    focus:border-red-500 outline-none transition-all placeholder:text-white/20 hover:border-white/20 focus:bg-white/5 focus:shadow-[0_0_15px_rgba(239,68,68,0.2)]
-    [color-scheme:dark]
-    [&::-webkit-calendar-picker-indicator]:absolute 
-    [&::-webkit-calendar-picker-indicator]:right-0
-    [&::-webkit-calendar-picker-indicator]:w-full
-    [&::-webkit-calendar-picker-indicator]:h-full
-    [&::-webkit-calendar-picker-indicator]:opacity-0 
-    [&::-webkit-calendar-picker-indicator]:cursor-pointer
-    [&::-webkit-calendar-picker-indicator]:z-10
-  `;
-
-  const labelClasses = "block text-[10px] font-black uppercase text-white/40 tracking-widest mb-2";
-
   return (
-    <form action={dispatch} className="space-y-6 w-full">
-      <div className="flex flex-col items-center justify-center mb-10 text-center">
-        <h2 className="text-2xl md:text-3xl font-black uppercase tracking-widest text-white">
-          {isEdit ? "Reconfigure Task" : "Task Initialization"}
-        </h2>
-        <div className="flex items-center gap-3 mt-3">
-          <span className="h-0.5 w-6 bg-red-500 rounded-full"></span>
-          <p className="text-[10px] text-white/40 font-black uppercase tracking-widest">
-            Operation: <span className="text-white italic">{projectName}</span>
-          </p>
-          <span className="h-0.5 w-6 bg-red-500 rounded-full"></span>
-        </div>
-      </div>
+    <form action={dispatch} className="space-y-8">
+      {/* Hidden Assignee Inputs */}
+      {selectedAssignees.map((uid) => (
+        <input key={uid} type="hidden" name="assignedUserIds" value={uid} />
+      ))}
 
-      {state.message && (
-        <div
-          className={`p-4 mb-8 text-center rounded-2xl border text-[10px] font-black uppercase tracking-widest ${
-            state.message.startsWith("Error")
-              ? "bg-red-500/10 border-red-500/50 text-red-500 shadow-[0_0_15px_rgba(239,68,68,0.2)]"
-              : "bg-emerald-500/10 border-emerald-500/50 text-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.2)]"
-          }`}
-        >
+      {state.message && state.message.startsWith("Error") && (
+        <div className="p-3.5 rounded-lg bg-status-danger/10 border border-status-danger/30 text-status-danger text-xs font-medium">
           {state.message}
         </div>
       )}
 
-      <div>
-        <label className={labelClasses}>
-          Designation <span className="text-red-500">*</span>
-        </label>
-        <input
-          type="text"
-          name="name"
-          required
-          defaultValue={initialTask?.name || ""}
-          className={inputClasses}
-          placeholder="ENTER TASK TITLE"
-        />
+      {/* Section 1: Identification & Scope */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between pb-2 border-b border-border-subtle">
+          <span className="font-label-sm text-[11px] text-text-muted uppercase tracking-wider font-semibold">
+            01 / Identification &amp; Scope
+          </span>
+          <span className="font-data-mono text-[10px] text-text-muted bg-surface-panel px-2 py-0.5 rounded border border-border-subtle">
+            {isEdit ? "TASK_REVISION" : "NEW_DELIVERABLE"}
+          </span>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="name" className="block font-label-md text-xs text-text-secondary">
+            Task Deliverable Name <span className="text-action-red">*</span>
+          </label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            required
+            defaultValue={initialTask?.name || ""}
+            placeholder="e.g., Stripe & Razorpay Billing Reconciliation Engine"
+            className="w-full h-10 px-3.5 bg-surface-panel text-text-primary placeholder:text-text-muted font-body-md text-xs rounded-lg border border-border-subtle focus:border-border-accent focus:outline-none transition-all"
+          />
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="description" className="block font-label-md text-xs text-text-secondary">
+            Requirements &amp; Acceptance Criteria
+          </label>
+          <textarea
+            id="description"
+            name="description"
+            rows={3}
+            defaultValue={initialTask?.description || ""}
+            placeholder="Define milestone objectives, payload specifications, edge conditions, or testing requirements..."
+            className="w-full p-3 bg-surface-panel text-text-primary placeholder:text-text-muted font-body-md text-xs rounded-lg border border-border-subtle focus:border-border-accent focus:outline-none transition-all resize-y"
+          />
+        </div>
       </div>
 
-      <div>
-        <label className={labelClasses}>
-          Objective Brief
-        </label>
-        <textarea
-          name="description"
-          rows={3}
-          defaultValue={initialTask?.description || ""}
-          className={`${inputClasses} min-h-[100px]`}
-          placeholder="BRIEF TASK DETAILS..."
-        />
-      </div>
+      {/* Section 2: Assigned Team Members (Oval Bubble Chips) */}
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 pb-2 border-b border-border-subtle">
+          <label className="block font-label-sm text-[11px] text-text-muted uppercase tracking-wider font-semibold">
+            02 / Assigned Team Members
+          </label>
+          <span className="text-[11px] text-text-muted">
+            Click team members to toggle allocation. Active state displays crimson indicator.
+          </span>
+        </div>
 
-      <div>
-        <label className={labelClasses}>
-          Assign Members <span className="text-red-500">*</span>
-        </label>
-        
-        <div className="flex flex-wrap gap-2 mb-3 p-3 min-h-[50px] bg-black/40 border border-white/10 rounded-2xl backdrop-blur-md">
-          {selectedAssignees.length === 0 && (
-            <span className="text-xs text-white/20 italic my-auto px-2">No operators selected...</span>
-          )}
-          {selectedAssignees.map(id => {
-            const user = assignees.find(a => a.id === id);
-            if (!user) return null;
-            return (
-              <div key={id} className="flex items-center gap-2 bg-red-500/20 border border-red-500/50 text-white px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider shadow-[0_0_10px_rgba(239,68,68,0.2)]">
-                <span>{user.name}</span>
-                <button type="button" onClick={() => setSelectedAssignees(prev => prev.filter(x => x !== id))} className="text-red-400 hover:text-white transition-colors">
-                  <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M6 18L18 6M6 6l12 12"></path></svg>
+        <div className="p-3 bg-surface-panel rounded-lg border border-border-subtle flex flex-wrap items-center gap-2">
+          {assignees.length === 0 ? (
+            <p className="text-xs text-text-muted py-2">No team members available for allocation.</p>
+          ) : (
+            assignees.map((assignee) => {
+              const isSelected = selectedAssignees.includes(assignee.id);
+              return (
+                <button
+                  key={assignee.id}
+                  type="button"
+                  onClick={() => toggleAssignee(assignee.id)}
+                  className={`group rounded-full px-3.5 py-1.5 text-xs font-medium flex items-center gap-2 transition-all border ${
+                    isSelected
+                      ? "bg-primary-container/20 text-text-primary border-action-red shadow-sm"
+                      : "bg-surface-card text-text-secondary hover:text-text-primary hover:bg-surface-elevated border-border-subtle"
+                  }`}
+                >
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                      isSelected ? "bg-action-red" : "bg-text-muted"
+                    }`}
+                  />
+                  <span>
+                    {assignee.name}{" "}
+                    <span className="text-text-muted font-normal text-[10px]">
+                      | {assignee.role}
+                    </span>
+                  </span>
+                  {isSelected && (
+                    <span className="material-symbols-outlined text-[13px] text-text-muted group-hover:text-text-primary">
+                      close
+                    </span>
+                  )}
                 </button>
-              </div>
-            );
-          })}
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* Section 3: Execution Schedule */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between pb-2 border-b border-border-subtle">
+          <label className="block font-label-sm text-[11px] text-text-muted uppercase tracking-wider font-semibold">
+            03 / Execution Schedule
+          </label>
+          <span className="font-data-mono text-[11px] text-action-red font-medium">
+            Within project window
+          </span>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {assignees.map((user) => {
-            const isSelected = selectedAssignees.includes(user.id);
-            return (
-              <button
-                key={user.id}
-                type="button"
-                onClick={() => setSelectedAssignees(prev => isSelected ? prev.filter(x => x !== user.id) : [...prev, user.id])}
-                className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider transition-all border ${
-                  isSelected ? 'hidden' : 'bg-black/40 text-white/40 border-white/10 hover:border-red-500 hover:text-red-500 hover:bg-red-500/10'
-                }`}
-              >
-                + {user.name}
-              </button>
-            );
-          })}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-1.5">
+            <label htmlFor="startDate" className="block font-label-md text-xs text-text-secondary">
+              Start Date
+            </label>
+            <div className="relative flex items-center">
+              <span className="material-symbols-outlined absolute left-3 text-[16px] text-text-muted pointer-events-none">
+                calendar_today
+              </span>
+              <input
+                id="startDate"
+                name="startDate"
+                type="date"
+                min={minDate}
+                max={maxDate}
+                defaultValue={initialTask?.startDate || ""}
+                className="w-full h-10 pl-9 pr-3 bg-surface-panel text-text-primary font-mono text-xs rounded-lg border border-border-subtle focus:border-border-accent focus:outline-none transition-all [color-scheme:dark]"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="endDate" className="block font-label-md text-xs text-text-secondary">
+              Due Date / Milestone Cutoff
+            </label>
+            <div className="relative flex items-center">
+              <span className="material-symbols-outlined absolute left-3 text-[16px] text-text-muted pointer-events-none">
+                event_available
+              </span>
+              <input
+                id="endDate"
+                name="endDate"
+                type="date"
+                min={minDate}
+                max={maxDate}
+                defaultValue={initialTask?.endDate || ""}
+                className="w-full h-10 pl-9 pr-3 bg-surface-panel text-text-primary font-mono text-xs rounded-lg border border-border-subtle focus:border-border-accent focus:outline-none transition-all [color-scheme:dark]"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Section 4: Billing & Financial Valuation */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between pb-2 border-b border-border-subtle">
+          <label className="block font-label-sm text-[11px] text-text-muted uppercase tracking-wider font-semibold">
+            04 / Financial Valuation &amp; Ledger Allocation
+          </label>
+          <label className="inline-flex items-center gap-2 cursor-pointer">
+            <span className="text-xs text-text-secondary">Billable Item:</span>
+            <input
+              type="checkbox"
+              checked={isBillable}
+              onChange={(e) => setIsBillable(e.target.checked)}
+              className="accent-action-red rounded"
+            />
+          </label>
         </div>
 
-        {/* Hidden inputs for form submission */}
-        {selectedAssignees.map(id => (
-          <input key={`hidden-${id}`} type="hidden" name="assignedUserIds" value={id} />
-        ))}
-        {selectedAssignees.length === 0 && (
-           <input type="hidden" name="assignedUserIds" value="" required />
+        {isBillable && (
+          <div className="space-y-1.5 max-w-sm">
+            <label htmlFor="price" className="block font-label-md text-xs text-text-secondary">
+              Billable Deliverable Price
+            </label>
+            <div className="relative flex items-center">
+              <span className="material-symbols-outlined absolute left-3 text-[16px] text-text-muted pointer-events-none">
+                payments
+              </span>
+              <input
+                id="price"
+                name="price"
+                type="number"
+                step="0.01"
+                min="0"
+                defaultValue={initialTask?.price ?? ""}
+                placeholder="0.00"
+                className="w-full h-10 pl-9 pr-3 bg-surface-panel text-text-primary font-mono text-xs rounded-lg border border-border-subtle focus:border-border-accent focus:outline-none transition-all"
+              />
+            </div>
+          </div>
         )}
       </div>
 
-      <HeroDateRangePicker
-        startName="startDate"
-        endName="endDate"
-        label="Task Execution Window (Commencement → Deadline)"
-        defaultStart={
-          initialTask?.startDate
-            ? new Date(initialTask.startDate).toISOString().split("T")[0]
-            : ""
-        }
-        defaultEnd={
-          initialTask?.endDate
-            ? new Date(initialTask.endDate).toISOString().split("T")[0]
-            : ""
-        }
-        minValue={minProjectDate}
-        maxValue={maxProjectDate}
-      />
-
-      <div className="group">
-        <label className={labelClasses}>
-          Task Price (₹) <span className="opacity-50 lowercase font-normal">(Billing Amount)</span>
-        </label>
-        <div className="relative">
-          <span className="absolute left-4 top-4 text-white/40 font-bold">₹</span>
-          <input
-            type="number"
-            name="price"
-            step="0.01"
-            min="0"
-            defaultValue={initialTask?.price ?? ""}
-            className={`${inputClasses} pl-8`}
-            placeholder="e.g., 15000"
-          />
-        </div>
-      </div>
-
-      {(minProjectDate || maxProjectDate) && (
-        <p className="text-[9px] text-red-500 font-bold uppercase tracking-widest mt-2 text-center drop-shadow-[0_0_10px_rgba(239,68,68,0.2)]">
-          Valid Operation Window:{" "}
-          {minProjectDate
-            ? new Date(minProjectDate).toLocaleDateString("en-GB")
-            : "Any"}{" "}
-          TO{" "}
-          {maxProjectDate
-            ? new Date(maxProjectDate).toLocaleDateString("en-GB")
-            : "Any"}
-        </p>
-      )}
-
-      {isEdit && (
-        <div className="border-t border-white/10 pt-6 mt-6 space-y-6">
-          <HeroSelect
-            name="status"
-            label="Op Status"
-            isRequired
-            placeholder="Select Status"
-            defaultValue={initialTask?.status || TaskStatus.PENDING}
-            options={Object.values(TaskStatus).map((status) => ({
-              value: status,
-              label: status.replace("_", " "),
-            }))}
-          />
-
-          <div>
-            <label className={labelClasses}>
-              Status Remarks
-            </label>
-            <textarea
-              name="statusReason"
-              rows={2}
-              defaultValue={initialTask?.statusReason || ""}
-              placeholder="REASON FOR CURRENT STATUS..."
-              className={inputClasses}
-            />
-          </div>
-        </div>
-      )}
-
-      <div className="pt-6 mt-4">
+      {/* Actions Footer */}
+      <div className="flex items-center justify-end gap-3 pt-4 border-t border-border-subtle">
+        <Link
+          href={`/dashboard/projects/${projectId}`}
+          className="h-9 px-4 rounded-lg bg-surface-elevated hover:bg-surface-card border border-border-subtle text-text-secondary hover:text-text-primary text-xs font-medium transition-colors flex items-center justify-center"
+        >
+          Cancel
+        </Link>
         <button
           type="submit"
-          className="w-full py-5 rounded-2xl font-black uppercase tracking-[0.3em] text-xs transition-all duration-300 text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:shadow-[0_0_30px_rgba(239,68,68,0.6)] hover:-translate-y-1 cursor-pointer"
+          disabled={isPending}
+          className="h-9 px-5 rounded-lg bg-action-red hover:bg-action-red-hover text-text-primary text-xs font-semibold shadow-[0_2px_8px_rgba(228,0,20,0.35)] transition-all flex items-center justify-center gap-1.5 disabled:opacity-50"
         >
-          {isEdit ? "Update Parameters" : "Initialize Task"}
+          <span className="material-symbols-outlined text-[17px]">
+            {isEdit ? "check" : "add"}
+          </span>
+          <span>{isPending ? "Saving..." : isEdit ? "Update Deliverable" : "Create Task Deliverable"}</span>
         </button>
       </div>
     </form>
