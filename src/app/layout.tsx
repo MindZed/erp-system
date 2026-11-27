@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import AuthProvider from "./components/AuthProvider";
 import localFont from "next/font/local";
-import { Sora } from "next/font/google";
+import { Sora, JetBrains_Mono } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { NavigationProgressBarProvider } from "./components/ui/NavigationProgressBar";
 import ScrollbarManager from "./components/ui/ScrollbarManager";
@@ -22,8 +22,15 @@ const sora = Sora({
   weight: ["300", "400", "500", "600", "700"],
 });
 
-export const metadata = {
-  title: "MindZed Infinity",
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+  weight: ["400", "500", "600", "700"],
+});
+
+export const metadata: Metadata = {
+  title: "MindZed Infinity ERP",
   description: "Enterprise Resource Planning System",
   icons: {
     icon: "/favicon.ico",
@@ -38,11 +45,22 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark" data-theme="dark">
-      <body className={`${clashDisplay.className} ${sora.variable} ${clashDisplay.variable}`}>
+      <head>
+        <link
+          rel="preload"
+          href="/fonts/material-symbols-outlined.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+      </head>
+      <body
+        className={`${clashDisplay.variable} ${sora.variable} ${jetbrainsMono.variable} bg-[#060010] text-[#FFFFFF] font-body antialiased selection:bg-[#B33030] selection:text-white`}
+      >
         <ScrollbarManager />
         <AuthProvider>
           <NavigationProgressBarProvider>
-            <div className="min-h-screen">{children}</div>
+            <div className="min-h-screen bg-[#060010]">{children}</div>
           </NavigationProgressBarProvider>
         </AuthProvider>
 
@@ -51,16 +69,17 @@ export default function RootLayout({
           position="bottom-left"
           toastOptions={{
             style: {
-              background: "#18181b",
-              color: "#f4f4f5",
+              background: "#141220",
+              color: "#FFFFFF",
+              border: "1px solid rgba(255, 255, 255, 0.08)",
               borderRadius: "8px",
-              fontSize: "0.9rem",
+              fontSize: "0.85rem",
             },
             success: {
-              iconTheme: { primary: "#22c55e", secondary: "#18181b" },
+              iconTheme: { primary: "#00D294", secondary: "#141220" },
             },
             error: {
-              iconTheme: { primary: "#ef4444", secondary: "#18181b" },
+              iconTheme: { primary: "#FB2C36", secondary: "#141220" },
             },
           }}
         />

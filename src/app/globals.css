@@ -1,53 +1,115 @@
 /* src/app/globals.css */
 
+@font-face {
+  font-family: 'Material Symbols Outlined';
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url('/fonts/material-symbols-outlined.woff2') format('woff2');
+}
+
 @import "tailwindcss";
 @import "@heroui/styles";
 
 :root {
   --foreground: #ffffff;
-  --background: #151515;
+  --background: #060010;
 }
 
 .dark, [data-theme="dark"] {
-  --accent: #dc2626;
+  --accent: #E40014;
   --accent-foreground: #ffffff;
-  --danger: #ef4444;
+  --danger: #FB2C36;
   --danger-foreground: #ffffff;
-  --focus: #ef4444;
+  --focus: #E40014;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  /* Custom fonts */
+  /* Surface & Canvas Tokens */
+  --color-canvas: #060010;
+  --color-canvas-alt: #0A0A0A;
+  --color-surface-panel: #0F0D18;
+  --color-surface-card: #141220;
+  --color-surface-elevated: #1B1829;
+  --color-surface-inverted: #E7E7E7;
+
+  /* Typography Colors */
+  --color-text-primary: #FFFFFF;
+  --color-text-secondary: #B8B8C2;
+  --color-text-muted: #7A7889;
+  --color-text-inverted: #0A0A0A;
+
+  /* Crimson & Action Brand Accents */
+  --color-primary: #ffb3ad;
+  --color-primary-container: #b33030;
+  --color-primaryRed: #b33030;
+  --color-action-red: #E40014;
+  --color-action-red-hover: #FB2C36;
+  --color-crimson-dark: #7F1D1D;
+
+  /* Hairline Borders */
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-strong: rgba(255, 255, 255, 0.16);
+  --color-border-accent: rgba(179, 48, 48, 0.45);
+
+  /* Operational Status Colors */
+  --color-status-success: #00D294;
+  --color-status-warning: #FCBB00;
+  --color-status-danger: #FB2C36;
+  --color-status-info: #54A2FF;
+
+  /* Fonts */
+  --font-display: var(--font-clash-display), sans-serif;
+  --font-body: var(--font-sora), sans-serif;
+  --font-mono: var(--font-jetbrains-mono), monospace;
+  --font-data-mono: var(--font-jetbrains-mono), monospace;
   --font-clash-display: var(--font-clash-display), sans-serif;
   --font-sora: var(--font-sora), sans-serif;
-
-  /* Custom Colors */
-  --color-primaryRed: #b33030;
-  --color-zGrey-1: #1F2022;
-  --color-zGrey-2: #28292B;
-  --color-zGrey-3: #B9B9B9;
-  --color-zBlack: #151515;
-  --color-active: #0ACF83;
-
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-clash-display), sans-serif;
-}
-
-.font-sora {
+  background: #060010;
+  color: #FFFFFF;
   font-family: var(--font-sora), sans-serif;
 }
 
+.font-display,
 .font-clash {
   font-family: var(--font-clash-display), sans-serif;
 }
 
+.font-body,
+.font-sora {
+  font-family: var(--font-sora), sans-serif;
+}
+
+.font-mono,
+.font-data-mono {
+  font-family: var(--font-jetbrains-mono), monospace;
+  font-feature-settings: "tnum" on, "lnum" on;
+}
+
+/* Material Symbols Icon Font Definition */
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined' !important;
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  vertical-align: middle;
+  font-feature-settings: 'liga' 1;
+  -webkit-font-feature-settings: 'liga';
+  -webkit-font-smoothing: antialiased;
+}
 
 /* Inverts the calendar icon in dark inputs */
 input[type="date"]::-webkit-calendar-picker-indicator {
@@ -74,7 +136,7 @@ input::-ms-clear {
   transform: scale(0.8);
 }
 
-/* Universal Auto-Hiding Glowing Red ERP Scrollbar (scoped without * selector) */
+/* Universal Auto-Hiding Glowing Red ERP Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -90,8 +152,8 @@ input::-ms-clear {
 }
 
 html.is-scrolling ::-webkit-scrollbar-thumb {
-  background: #ff0000;
-  box-shadow: 0 0 10px rgba(255, 0, 0, 0.9), 0 0 18px rgba(255, 0, 0, 0.65);
+  background: #E40014;
+  box-shadow: 0 0 10px rgba(228, 0, 20, 0.6);
 }
 
 ::-webkit-scrollbar-thumb:hover,
@@ -108,7 +170,7 @@ body {
 
 html.is-scrolling,
 html.is-scrolling body {
-  scrollbar-color: #ff0000 transparent;
+  scrollbar-color: #E40014 transparent;
 }
 
 /* HeroUI Select Dropdown Indicator Size Lock */
@@ -145,4 +207,3 @@ html.is-scrolling body {
 .select__trigger [data-slot="list-box-item-indicator"] {
   display: none !important;
 }
-

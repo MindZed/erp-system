@@ -14,7 +14,7 @@ interface QuickNavItem {
 }
 
 const QUICK_ROUTES: QuickNavItem[] = [
-  { id: "nav-dash", label: "Command Dashboard", subtitle: "Overview & Metrics", href: "/dashboard" },
+  { id: "nav-dash", label: "Dashboard", subtitle: "Overview & Metrics", href: "/dashboard" },
   {
     id: "nav-projects",
     label: "Active Projects",
