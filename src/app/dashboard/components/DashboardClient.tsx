@@ -643,15 +643,6 @@ export default function DashboardClient({ data }: DashboardClientProps) {
             <div className="space-y-2">
               <div>
                 <div className="flex justify-between text-xs font-mono text-[11px] mb-1">
-                  <span className="text-text-secondary">WhatsApp Channel (Meta API)</span>
-                  <span className="text-text-primary font-semibold">18 / 20 Sent (90%)</span>
-                </div>
-                <div className="w-full h-1.5 rounded-full bg-surface-panel overflow-hidden border border-border-subtle">
-                  <div className="h-full bg-status-warning rounded-full" style={{ width: "90%" }}></div>
-                </div>
-              </div>
-              <div>
-                <div className="flex justify-between text-xs font-mono text-[11px] mb-1">
                   <span className="text-text-secondary">Cold Email Infrastructure (Resend)</span>
                   <span className="text-text-primary font-semibold">14 / 20 Sent (70%)</span>
                 </div>

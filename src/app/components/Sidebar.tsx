@@ -52,7 +52,6 @@ const navSections: NavSection[] = [
       { name: "Audit Trail", href: "/dashboard/admin/logs", icon: "timeline", requiredRole: UserRole.ADMIN },
       { name: "Security Center", href: "/dashboard/admin/security", icon: "shield_lock", requiredRole: UserRole.ADMIN },
       { name: "AI Gateway", href: "/dashboard/admin/gateway", icon: "memory", requiredRole: UserRole.ADMIN },
-      { name: "WhatsApp Manager", href: "/dashboard/admin/whatsapp", icon: "chat", requiredRole: UserRole.ADMIN },
     ],
   },
 ];

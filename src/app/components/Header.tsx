@@ -107,9 +107,6 @@ export default function Header({ userId, userName, userRole }: HeaderProps) {
     if (pathname.startsWith("/dashboard/admin/gateway")) {
       return { section: "Administration", current: "AI Gateway" };
     }
-    if (pathname.startsWith("/dashboard/admin/whatsapp")) {
-      return { section: "Administration", current: "WhatsApp Manager" };
-    }
     if (pathname.startsWith("/dashboard/profile")) {
       return { section: "Account", current: "Profile & Security" };
     }

@@ -69,9 +69,9 @@ export default function GatewayDashboardClient({ stats }: { stats: any }) {
             </span>
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="font-mono text-[30px] font-semibold text-white tracking-tight">
-                {stats.activeKeys}
+                {stats?.activeKeys ?? 0}
               </span>
-              <span className="font-mono text-xs text-text-muted">/ {stats.totalKeys} keys</span>
+              <span className="font-mono text-xs text-text-muted">/ {stats?.totalKeys ?? 0} keys</span>
             </div>
             <span className="text-xs text-text-secondary mt-1">Authorized client API keys</span>
           </div>
@@ -82,9 +82,9 @@ export default function GatewayDashboardClient({ stats }: { stats: any }) {
             </span>
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="font-mono text-[30px] font-semibold text-status-success tracking-tight">
-                {stats.activeEndpoints}
+                {stats?.activeEndpoints ?? 0}
               </span>
-              <span className="font-mono text-xs text-text-muted">/ {stats.totalEndpoints} active</span>
+              <span className="font-mono text-xs text-text-muted">/ {stats?.totalEndpoints ?? 0} active</span>
             </div>
             <span className="text-xs text-text-secondary mt-1">Provider inference backends</span>
           </div>
@@ -95,7 +95,7 @@ export default function GatewayDashboardClient({ stats }: { stats: any }) {
             </span>
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="font-mono text-[30px] font-semibold text-status-warning tracking-tight">
-                {stats.totalTokensUsed.toLocaleString()}
+                {(stats?.totalTokensUsed ?? 0).toLocaleString()}
               </span>
               <span className="font-mono text-xs text-text-muted">tokens</span>
             </div>
@@ -108,7 +108,7 @@ export default function GatewayDashboardClient({ stats }: { stats: any }) {
             </span>
             <div className="mt-2.5 flex items-baseline gap-2">
               <span className="font-mono text-[26px] font-bold text-white tracking-tight">
-                ${stats.totalCostIncurred.toFixed(4)}
+                ${(stats?.totalCostIncurred ?? 0).toFixed(4)}
               </span>
               <span className="font-mono text-xs text-action-red font-semibold">USD</span>
             </div>
@@ -138,7 +138,7 @@ export default function GatewayDashboardClient({ stats }: { stats: any }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-border-subtle/40 text-xs font-mono">
-              {stats.recentLogs.map((log: any) => (
+              {(stats?.recentLogs || []).map((log: any) => (
                 <tr key={log.id} className="bg-surface-panel hover:bg-surface-card transition-colors">
                   <td className="py-3 px-5 text-text-secondary whitespace-nowrap">
                     {formatIsoDate(log.createdAt)}
@@ -166,7 +166,7 @@ export default function GatewayDashboardClient({ stats }: { stats: any }) {
                   </td>
                 </tr>
               ))}
-              {stats.recentLogs.length === 0 && (
+              {(!stats?.recentLogs || stats.recentLogs.length === 0) && (
                 <tr>
                   <td colSpan={7} className="py-16 text-center text-text-muted text-xs font-mono">
                     No gateway inference calls recorded yet.

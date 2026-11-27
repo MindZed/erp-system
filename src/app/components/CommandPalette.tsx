@@ -52,9 +52,16 @@ const QUICK_ROUTES: QuickNavItem[] = [
   {
     id: "nav-campaigns",
     label: "Outreach Campaigns",
-    subtitle: "Resend & WhatsApp Sequences",
+    subtitle: "Cold Email & Lead Sequences",
     href: "/dashboard/leads/campaigns",
     roles: [UserRole.ADMIN, UserRole.MANAGER],
+  },
+  {
+    id: "nav-gateway",
+    label: "AI Gateway & Model Routing",
+    subtitle: "GPU Pricing & API Keys",
+    href: "/dashboard/admin/gateway",
+    roles: [UserRole.ADMIN],
   },
   {
     id: "nav-users",
