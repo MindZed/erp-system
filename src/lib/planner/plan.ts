@@ -55,6 +55,8 @@ export function validate(plan: Plan, existing: string[] = []) {
     }
   }
   dates(plan);
+  if (!existing.length && plan.name.trim().toLowerCase() === "untitled project")
+    errors.add("Give the project a descriptive name before approving.");
   let allocated = 0;
   plan.tasks.forEach((t, i) => {
     const key = t.name.trim().toLowerCase();

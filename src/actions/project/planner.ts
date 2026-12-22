@@ -158,7 +158,7 @@ export async function generateProjectPlan(
         }),
         brief,
         project: {
-          name: base.name,
+          name: targetId || prior ? base.name : undefined,
           start: base.start,
           end: base.end,
           budget: base.budget,

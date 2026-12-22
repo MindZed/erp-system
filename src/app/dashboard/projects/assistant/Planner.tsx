@@ -449,7 +449,7 @@ export default function Planner({
       {active && (
         <>
           <h2 className="text-xl font-semibold text-white">
-            {p.tasks.length} tasks ·{" "}
+            {p.tasks.length} {p.tasks.length === 1 ? "task" : "tasks"} ·{" "}
             {p.tasks.reduce((s, t) => s + (t.hours || 0), 0)} hours ·{" "}
             {p.currency}{" "}
             {p.tasks
