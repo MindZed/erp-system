@@ -59,6 +59,10 @@ export default async function ProjectDetailPage(props: any) {
           endDate: true,
           updatedAt: true,
           price: true,
+          estimatedHours: true,
+          plannedAmount: true,
+          milestone: { select: { name: true } },
+          prerequisites: { select: { prerequisite: { select: { name: true, status: true } } } },
           invoiceId: true,
           members: { select: { user: { select: { id: true, name: true } } } },
           createdBy: { select: { id: true, name: true } },
@@ -359,6 +363,21 @@ export default async function ProjectDetailPage(props: any) {
           />
         </section>
 
+        {(userRole === UserRole.ADMIN || userId === project.manager.id) && projectRaw?.tasks.some(t => t.milestone) && (
+          <details className="p-5 rounded-xl border border-border-subtle bg-surface-card">
+            <summary className="cursor-pointer font-semibold">Delivery plan · Milestones and estimates</summary>
+            {projectRaw.tasks.filter(t => t.milestone).map(t => (
+              <div key={t.id} className="mt-4 pt-3 border-t border-white/10 text-sm">
+                <p className="text-text-muted">{t.milestone?.name}</p>
+                <Link className="hover:underline" href={`/dashboard/projects/${project.id}/${t.id}`}>{t.name}</Link>
+                {t.estimatedHours !== null && <span> · {t.estimatedHours}h</span>}
+                {t.plannedAmount !== null && <span> · {project.currency} {t.plannedAmount.toLocaleString()} planned</span>}
+                {t.prerequisites.map(({ prerequisite: dep }) => <p key={dep.name} className="text-text-muted">Depends on {dep.name} · {dep.status}</p>)}
+              </div>
+            ))}
+          </details>
+        )}
+
         {/* 5. TASK LIST TABLE */}
         <div className="bg-surface-panel rounded-xl border border-border-subtle shadow-xl overflow-hidden flex flex-col">
           <div className="p-4 bg-[#0A0A0A] border-b border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -372,7 +391,10 @@ export default async function ProjectDetailPage(props: any) {
             </div>
 
             {canManageTasks && (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                {(userRole === UserRole.ADMIN || userId === project.manager.id) && !["COMPLETED","CANCELLED"].includes(project.status) && (
+                  <Link href={`/dashboard/projects/assistant?project=${project.id}`} className="h-8 px-3 inline-flex items-center rounded-lg border border-red-400/30 bg-red-500/10 text-xs text-red-200">Generate tasks with AI</Link>
+                )}
                 <Link
                   href={`/dashboard/projects/${project.id}/new?mode=bulk`}
                   className="h-8 px-3 rounded-lg bg-surface-elevated hover:bg-surface-card border border-border-subtle text-text-secondary hover:text-text-primary text-xs font-medium flex items-center gap-1.5 transition-colors"

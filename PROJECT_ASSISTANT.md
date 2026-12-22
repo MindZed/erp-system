@@ -1,0 +1,15 @@
+# Project assistant rollout
+
+The assistant uses the existing Next.js server and PostgreSQL. Deploy the database change **before** deploying the new app. Prisma can select the new Task columns even outside the assistant.
+
+Heroku runs scripts/release-planner.cjs automatically after build and before web startup. The transaction checks the schema and skips an installed migration. For manual deployments follow step 1.
+
+1. Back up the destination and check migration history and schema drift. The existing migration folders alone don't describe the current ERP. On a staging copy matching the pre-assistant schema, apply [the additive migration](prisma/migrations/20261223000000_project_assistant/migration.sql) once via your migration process. For installations managed manually, use psql with ON_ERROR_STOP and a single transaction for this file. Don't reset or blindly replay historical migrations. Repeat against production only after staging checks.
+2. Set server-only GEMINI_API_KEY. PROJECT_AI_MODEL defaults to gemini-3.5-flash-lite. Confirm active paid billing and permission to send customer data before real use. The server sends selected project context, user-entered content, team aliases, job metadata, workload counts and optional file bytes to Gemini. Files are forwarded inline and not saved by the assistant. Drafts and generated text are persisted. Usage costs are estimates for the default model only. Each account is limited to 30 logged responses per rolling hour.
+3. Run npm ci and npm run build. Open Projects → Create with AI as an admin or manager. Choose an active client, active manager and team. Paste a fictional brief or choose a template. Use the displayed P1, P2 codes for explicit assignments. Upload at most one PDF or audio file (8 MB). Inspect dates, allocations and owners. Save, resume and approve. Check the delivery plan, employee assignments, notifications and task detail. Existing projects support adding new work only. Task dependencies are planning information and do not block status changes.
+4. Production npm start runs the daily briefing at 09:00 IST with same-day catch-up after restart. Set PROJECT_REMINDERS=off to disable this timer. For an optional external scheduler instead, configure CRON_SECRET and schedule an authenticated POST to /api/cron/project-briefing with Authorization header Bearer followed by the secret. Example schedule 03:30 UTC daily (09:00 India). Managers see their own projects, admins see all, employees receive due-soon or overdue task reminders. One in-app notification per recipient per India calendar day. No email or WhatsApp is sent.
+5. Check AIUsageLog for token counts and AuditLog for AI_PLAN_APPROVED. Roll back application code first if needed and retain new columns and tables for recovery.
+
+## Isolated checks
+
+Run node --test scripts/test-planner.cjs for validation. Database integration tests run only when DATABASE_URL equals postgresql://planner@127.0.0.1:54993/postgres. Use a disposable PostgreSQL instance initialized with the current schema. Tests insert fictional records and mock Gemini. Never point tests at a customer database.

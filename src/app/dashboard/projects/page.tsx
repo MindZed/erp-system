@@ -156,6 +156,7 @@ export default async function ProjectListPage({ searchParams }: ProjectListPageP
               <span>Export CSV</span>
             </button>
 
+            {isManagerOrAdmin && <Link href="/dashboard/projects/assistant" className="inline-flex items-center gap-2 h-9 px-3 rounded-lg border border-red-400/30 bg-red-500/10 text-sm text-red-200"><span className="material-symbols-outlined text-base">auto_awesome</span>Create with AI</Link>}
             {isManagerOrAdmin && (
               <Link
                 href="/dashboard/projects/new"

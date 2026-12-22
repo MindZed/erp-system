@@ -1,6 +1,8 @@
 import { createServer } from "http";
 import { parse } from "url";
 import next from "next";
+import prisma from "./src/lib/prisma";
+import { dailyBriefing } from "./src/lib/planner/briefing";
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "localhost";
@@ -27,6 +29,24 @@ app.prepare().then(async () => {
     })
     .listen(port, () => {
       console.log(`> Ready on http://${hostname}:${port}`);
+      if (!dev && process.env.PROJECT_REMINDERS !== "off") {
+        let completed = "";
+        const tick = async () => {
+          const now = new Date();
+          const local = new Date(now.getTime() + 330 * 60000).toISOString();
+          const day = local.slice(0, 10);
+          if (local.slice(11, 16) < "09:00" || completed === day) return;
+          try {
+            const rows = await dailyBriefing(prisma, now);
+            completed = day;
+            console.log("Daily project notifications created", rows.length);
+          } catch {
+            console.error("Project briefing failed, retrying in one minute");
+          }
+        };
+        void tick();
+        setInterval(tick, 60000).unref();
+      }
 
       // Auto-start WhatsApp once the HTTP server is up and listening.
       // In dev, Next.js hot reloads frequently which can cause Baileys conflicts,

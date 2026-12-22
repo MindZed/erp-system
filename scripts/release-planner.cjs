@@ -1,0 +1,41 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- standalone CommonJS script */
+// Run only this reviewed migration. Historical migration folders do not match production.
+const { PrismaClient } = require("@prisma/client");
+const { readFileSync } = require("node:fs");
+const db = new PrismaClient();
+const sql = readFileSync(
+  "prisma/migrations/20261223000000_project_assistant/migration.sql",
+  "utf8",
+);
+async function migrate(tx) {
+  await tx.$executeRawUnsafe("SET LOCAL lock_timeout = '5s'");
+  await tx.$executeRawUnsafe("SELECT pg_advisory_xact_lock(2026122300)");
+  const [state] =
+    await tx.$queryRaw`SELECT to_regclass('"AIProjectDraft"') IS NOT NULL AS installed`;
+  if (!state.installed) {
+    const commands = sql
+      .replace(/^--.*$/gm, "")
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (
+      commands.length !== 14 ||
+      commands.some(
+        (s) =>
+          !/^CREATE (UNIQUE INDEX|INDEX|TABLE) |^ALTER TABLE "\w+" ADD (COLUMN|CONSTRAINT) /.test(
+            s,
+          ),
+      )
+    )
+      throw new Error("Unexpected migration");
+    for (const command of commands) await tx.$executeRawUnsafe(command);
+  }
+  await tx.$queryRaw`SELECT t."plannedAmount", t."estimatedHours", t."milestoneId", m.id, d."taskId", a.revision, u.model, p.brief FROM "Task" t, "ProjectMilestone" m, "TaskDependency" d, "AIProjectDraft" a, "AIUsageLog" u, "ProjectTemplate" p LIMIT 0`;
+}
+db.$transaction(migrate, { timeout: 60000 })
+  .then(() => console.log("Project assistant schema verified"))
+  .catch((e) => {
+    console.error("Project assistant migration failed", e.code, e.meta?.code);
+    process.exitCode = 1;
+  })
+  .finally(() => db.$disconnect());

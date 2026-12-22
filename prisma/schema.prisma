@@ -148,6 +148,7 @@ enum ClientStatus {
 // ----------------------------------------------------
 
 model Project {
+  milestones ProjectMilestone[]
   id          String  @id @default(cuid())
   name        String  @unique
   description String?
@@ -215,6 +216,12 @@ enum Priority {
 }
 
 model Task {
+  estimatedHours Float?
+  plannedAmount Float?
+  milestoneId String?
+  milestone ProjectMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  prerequisites TaskDependency[] @relation("Dependent")
+  successors TaskDependency[] @relation("Prerequisite")
   id          String  @id @default(cuid())
   name        String
   description String?
@@ -266,6 +273,54 @@ enum TaskStatus {
   IN_PROGRESS
   COMPLETED
   ON_HOLD
+}
+
+model TaskDependency {
+  taskId String
+  prerequisiteId String
+  task Task @relation("Dependent", fields: [taskId], references: [id], onDelete: Cascade)
+  prerequisite Task @relation("Prerequisite", fields: [prerequisiteId], references: [id], onDelete: Cascade)
+  @@id([taskId, prerequisiteId])
+}
+
+model ProjectMilestone {
+  id String @id @default(cuid())
+  projectId String
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name String
+  tasks Task[]
+  @@unique([projectId, name])
+}
+
+model AIProjectDraft {
+  id String @id @default(cuid())
+  userId String
+  targetId String?
+  plan Json
+  revision Int @default(1)
+  approvedProjectId String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId, targetId])
+}
+
+model AIUsageLog {
+  id String @id @default(cuid())
+  userId String
+  model String
+  inputTokens Int
+  outputTokens Int
+  costUsd Float?
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+}
+
+model ProjectTemplate {
+  id String @id @default(cuid())
+  userId String
+  name String
+  brief String
+  @@unique([userId, name])
 }
 
 model TaskMember {
