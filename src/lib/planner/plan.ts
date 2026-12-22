@@ -76,5 +76,7 @@ export function validate(plan: Plan, existing: string[] = []) {
   });
   if (plan.budget !== null && allocated > Math.round(plan.budget * 100))
     errors.add("Allocations exceed budget.");
+  if (plan.budget === null && allocated > 0)
+    errors.add("Enter a project budget before allocating funds.");
   return [...errors];
 }

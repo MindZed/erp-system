@@ -334,7 +334,7 @@ export default function Planner({
           />
           <Field
             disabled={!!target}
-            title={target ? "Remaining budget" : "Budget (optional)"}
+            title={target ? "Remaining budget" : "Budget for allocations"}
             type="number"
             value={p.budget}
             onChange={(v) => update({ budget: num(v) })}

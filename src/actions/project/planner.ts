@@ -196,7 +196,7 @@ export async function generateProjectPlan(
       ...candidate,
       start: base.start || candidate.start,
       end: base.end || candidate.end,
-      budget: base.budget ?? candidate.budget,
+      budget: base.budget,
       ...fixed,
     });
     if (form.has("section")) {
@@ -213,6 +213,9 @@ export async function generateProjectPlan(
           i === index ? candidate.tasks[i] : t,
         ),
       };
+    }
+    if (plan.budget === null) {
+      for (const task of plan.tasks) task.allocation = null;
     }
     return persist(uid, targetId, plan, source);
   });

@@ -47,6 +47,7 @@ const plan = {
 after(() => db.$disconnect());
 test("dates, dependencies, owner, duplicate, budget", () => {
   assert.deepEqual(validate(schema.parse(plan)), []);
+  assert.ok(validate({ ...plan, budget: null }).length);
   for (const patch of [
     { after: [2] },
     { owner: "P2" },
