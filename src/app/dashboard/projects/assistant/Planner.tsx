@@ -107,10 +107,10 @@ export default function Planner({
   const update = (part: Partial<Plan>) => set({ ...p, ...part });
   const errors = validate(p, o.existing);
   const staff = o.people.filter(
-    (u) => u.role === "EMPLOYEE" || u.id === p.managerId,
+    (u) => u.role !== "MANAGER" || u.id === p.managerId,
   );
   const team = staff.filter((u) => p.team.includes(u.id));
-  const managers = o.people.filter((u) => u.role === "MANAGER");
+  const managers = o.people.filter((u) => u.role !== "EMPLOYEE");
   const active = draft && { ...draft, plan: p };
   function open(d?: Draft) {
     setDraft(d);
@@ -272,7 +272,9 @@ export default function Planner({
                   update({
                     managerId: e.target.value,
                     team: [
-                      ...p.team.filter((id) => id !== p.managerId),
+                      ...p.team.filter(
+                        (id) => id !== p.managerId && id !== e.target.value,
+                      ),
                       e.target.value,
                     ].filter(Boolean),
                   })

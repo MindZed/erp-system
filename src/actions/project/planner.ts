@@ -18,11 +18,17 @@ import {
 } from "@/lib/planner/store";
 import { generate, PlannerError } from "@/lib/planner/gemini";
 
-async function run<T>(fn: (uid: string) => Promise<T>) {
+async function run<T>(
+  fn: (uid: string, workspace: "ADMIN" | "MANAGER") => Promise<T>,
+) {
   try {
-    const uid = (await auth())?.user?.id;
-    check(uid, "Sign in again.");
-    return { ok: true as const, data: await fn(uid) };
+    const user = (await auth())?.user;
+    const uid = user?.id;
+    check(
+      uid && user && (user.role === "ADMIN" || user.role === "MANAGER"),
+      "Manager or admin workspace required.",
+    );
+    return { ok: true as const, data: await fn(uid, user.role) };
   } catch (e) {
     const message =
       e instanceof InputError || e instanceof PlannerError
@@ -37,15 +43,15 @@ async function run<T>(fn: (uid: string) => Promise<T>) {
 }
 
 export async function plannerOptions(targetId: string | null) {
-  return run(async (uid) => {
-    const ctx = await access(prisma, uid, targetId);
+  return run(async (uid, workspace) => {
+    const ctx = await access(prisma, uid, targetId, workspace);
     const [clients, people, templates, drafts] = await Promise.all([
       prisma.client.findMany({
         where: { status: "ACTIVE", isArchived: false },
         select: { id: true, name: true, preferredCurrency: true },
       }),
       prisma.user.findMany({
-        where: { isActive: true, role: { in: ["MANAGER", "EMPLOYEE"] } },
+        where: { isActive: true },
         select: { id: true, name: true, designation: true, role: true },
       }),
       prisma.projectTemplate.findMany({ where: { userId: uid } }),
@@ -69,8 +75,8 @@ export async function plannerOptions(targetId: string | null) {
   });
 }
 export async function saveTemplate(name: string, brief: string) {
-  return run(async (uid) => {
-    await access(prisma, uid, null);
+  return run(async (uid, workspace) => {
+    await access(prisma, uid, null, workspace);
     const data = {
       userId: uid,
       name: z.string().trim().min(1).max(80).parse(name),
@@ -107,9 +113,9 @@ async function persist(
 }
 
 export async function saveProjectDraft(targetId: string | null, draft: Draft) {
-  return run(async (uid) => {
+  return run(async (uid, workspace) => {
     const plan = schema.parse(draft.plan);
-    await eligibility(prisma, uid, targetId, plan);
+    await eligibility(prisma, uid, targetId, plan, workspace);
     return persist(uid, targetId, plan, draft);
   });
 }
@@ -119,7 +125,7 @@ export async function generateProjectPlan(
   form: FormData,
   source?: Draft,
 ) {
-  return run(async (uid) => {
+  return run(async (uid, workspace) => {
     const brief = z.string().trim().max(20000).parse(form.get("brief"));
     const file = form.get("file");
     check(
@@ -135,6 +141,7 @@ export async function generateProjectPlan(
       uid,
       targetId,
       { ...base, tasks: [] },
+      workspace,
     );
     const team = base.team;
     const counts = await prisma.taskMember.groupBy({
@@ -222,8 +229,8 @@ export async function generateProjectPlan(
 }
 
 export async function discardProjectDraft(id: string, revision: number) {
-  return run(async (uid) => {
-    await access(prisma, uid, null);
+  return run(async (uid, workspace) => {
+    await access(prisma, uid, null, workspace);
     const d = await prisma.aIProjectDraft.deleteMany({
       where: {
         id: z.string().parse(id),
@@ -237,13 +244,14 @@ export async function discardProjectDraft(id: string, revision: number) {
 }
 
 export async function approveProjectPlan(id: string, revision: number) {
-  return run(async (uid) => {
-    await access(prisma, uid, null);
+  return run(async (uid, workspace) => {
+    await access(prisma, uid, null, workspace);
     const { projectId, notifications } = await approve(
       prisma,
       uid,
       z.string().parse(id),
       z.number().int().parse(revision),
+      workspace,
     );
     invalidateDashboardCache();
     revalidatePath("/dashboard/projects", "layout");

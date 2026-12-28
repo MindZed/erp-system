@@ -28,6 +28,7 @@ export const authConfig = {
       if (session.user) {
         session.user.id = token.id as string;
         session.user.role = token.role as UserRole;
+        session.user.accountRole = (token.accountRole ?? token.role) as UserRole;
         session.user.isActive = Boolean(token.isActive ?? true);
         session.user.mustChangePassword = Boolean(token.mustChangePassword ?? false);
       }

@@ -4,7 +4,7 @@ import { UserRole } from "@prisma/client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
-import { signOut } from "next-auth/react";
+import { signOut, useSession } from "next-auth/react";
 import { pusherClient } from "@/lib/pusher";
 import {
   getUnreadNotifications,
@@ -21,6 +21,31 @@ interface HeaderProps {
 }
 
 export default function Header({ userId, userName, userRole, userEmail }: HeaderProps) {
+  const { data: session, update } = useSession();
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState(false);
+  useEffect(() => {
+    function syncWorkspace(event: StorageEvent) {
+      if (event.key === "workspace:" + userId) window.location.replace("/dashboard");
+    }
+    window.addEventListener("storage", syncWorkspace);
+    return () => window.removeEventListener("storage", syncWorkspace);
+  }, [userId]);
+
+  async function switchWorkspace(workspace: UserRole) {
+    setSwitching(true);
+    setSwitchError(false);
+    try {
+      const next = await update({ workspace });
+      if (next?.user.role !== workspace) throw new Error("Workspace unavailable");
+      try { localStorage.setItem("workspace:" + userId, String(Date.now())); }
+      catch { /* Storage can be unavailable in private windows. */ }
+      window.location.replace("/dashboard");
+    } catch {
+      setSwitchError(true);
+      setSwitching(false);
+    }
+  }
   const { isCollapsed, toggleCollapse } = useSidebar();
   const pathname = usePathname();
   const router = useRouter();
@@ -318,6 +343,22 @@ export default function Header({ userId, userName, userRole, userEmail }: Header
             {/* Profile Dropdown Menu */}
             {showProfileMenu && (
               <div className="absolute right-0 mt-2 w-48 bg-surface-card border border-border-subtle rounded-xl shadow-2xl p-1.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                {session?.user.accountRole === UserRole.ADMIN && !session.user.mustChangePassword && (
+                  <div className="border-b border-white/10 pb-2 mb-1">
+                    <p className="px-3 py-2 text-xs text-text-muted">Switch workspace</p>
+                    {Object.values(UserRole).map(role => (
+                      <button key={role} type="button" aria-pressed={role === userRole}
+                        disabled={switching || role === userRole}
+                        onClick={() => switchWorkspace(role)}
+                        className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm hover:bg-surface-elevated aria-pressed:bg-red-500/10 aria-pressed:text-red-300">
+                        {role[0] + role.slice(1).toLowerCase()}
+                        {role === userRole && <span aria-hidden>✓</span>}
+                      </button>
+                    ))}
+                    {switching && <p role="status" className="p-2 text-xs">Switching…</p>}
+                    {switchError && <p role="alert" className="p-2 text-xs">Could not switch. Refresh and try again.</p>}
+                  </div>
+                )}
                 <Link
                   href="/dashboard/profile"
                   onClick={() => setShowProfileMenu(false)}

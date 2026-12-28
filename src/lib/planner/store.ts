@@ -1,3 +1,4 @@
+import type { UserRole } from "@prisma/client";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { schema, validate, type Plan } from "./plan";
 
@@ -12,6 +13,7 @@ export async function access(
   db: Prisma.TransactionClient,
   userId: string,
   targetId: string | null,
+  workspace?: UserRole,
 ) {
   check(
     targetId === null || (typeof targetId === "string" && targetId.length > 0),
@@ -25,13 +27,18 @@ export async function access(
     user && ["ADMIN", "MANAGER"].includes(user.role),
     "Admin or project manager access required.",
   );
+  const role = workspace ?? user.role;
+  check(
+    role === user.role || (user.role === "ADMIN" && role === "MANAGER"),
+    "Workspace unavailable.",
+  );
   const project = targetId
     ? await db.project.findFirst({
         where: {
           id: targetId,
           isArchived: false,
           status: { notIn: ["COMPLETED", "CANCELLED"] },
-          ...(user.role === "MANAGER" ? { managerId: userId } : {}),
+          ...(role === "MANAGER" ? { managerId: userId } : {}),
         },
         select: {
           name: true,
@@ -70,7 +77,7 @@ export async function access(
           ),
   };
   return {
-    role: user.role,
+    role,
     fixed,
     existing: project?.tasks.map((t) => t.name) ?? [],
   };
@@ -81,8 +88,9 @@ export async function eligibility(
   userId: string,
   targetId: string | null,
   p: Plan,
+  workspace?: UserRole,
 ) {
-  const ctx = await access(db, userId, targetId);
+  const ctx = await access(db, userId, targetId, workspace);
   if (ctx.fixed) {
     check(
       ctx.fixed.managerId === p.managerId &&
@@ -108,13 +116,13 @@ export async function eligibility(
     select: { id: true, role: true, department: true, designation: true },
   });
   check(
-    staff.some((u) => u.id === p.managerId && u.role === "MANAGER"),
+    staff.some((u) => u.id === p.managerId && u.role !== "EMPLOYEE"),
     "Select an active manager.",
   );
   check(
     p.team.every((id) =>
       staff.some(
-        (u) => u.id === id && (u.role === "EMPLOYEE" || u.id === p.managerId),
+        (u) => u.id === id && (u.role !== "MANAGER" || u.id === p.managerId),
       ),
     ),
     "Reselect eligible staff.",
@@ -127,6 +135,7 @@ export async function approve(
   userId: string,
   id: string,
   revision: number,
+  workspace?: UserRole,
 ) {
   return db.$transaction(
     async (tx) => {
@@ -147,6 +156,7 @@ export async function approve(
         userId,
         draft.targetId,
         p,
+        workspace,
       );
       const errors = validate(p, existing);
       check(!errors.length, errors.join(" "));

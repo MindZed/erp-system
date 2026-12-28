@@ -41,7 +41,7 @@ export default async function DashboardLayout({
 
   const userName = dbUser?.name || session.user.name || session.user.email || "";
   const userEmail = dbUser?.email || session.user.email || "";
-  const userRole = (dbUser?.role || (session.user as any).role || UserRole.ADMIN) as UserRole;
+  const userRole = session.user.role ?? UserRole.EMPLOYEE;
   const mustChangePassword = dbUser?.mustChangePassword ?? false;
 
   // 2. Persistent Dynamic App Shell Architecture (Collapsible Rail)

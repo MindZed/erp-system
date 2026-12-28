@@ -193,7 +193,7 @@ export async function getProjectFormInitData() {
       orderBy: { name: "asc" },
     }),
     prisma.user.findMany({
-      where: { role: "MANAGER", isActive: true },
+      where: { role: { in: ["MANAGER","ADMIN"] }, isActive: true },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
     }),
@@ -246,8 +246,8 @@ export async function createProject(
       prisma.client.findUnique({ where: { id: clientId }, select: { preferredCurrency: true } }),
     ]);
 
-    if (!manager || manager.role !== UserRole.MANAGER || !manager.isActive) {
-      return { message: "Error: Only active MANAGER users can be assigned." };
+    if (!manager || (manager.role !== UserRole.MANAGER && manager.role !== UserRole.ADMIN) || !manager.isActive) {
+      return { message: "Error: Choose an active manager or admin." };
     }
 
     const currency = currencyRaw || client?.preferredCurrency || "INR";
@@ -337,6 +337,10 @@ export async function updateProject(
     if (currentUserRole === UserRole.MANAGER && existingProject.managerId !== currentUserId) {
       return { message: "Error: Unauthorized update." };
     }
+
+    if (!(await prisma.user.count({ where: {
+      id: managerId, isActive: true, role: { in: [UserRole.MANAGER, UserRole.ADMIN] },
+    } }))) return { message: "Error: Choose an active manager or admin." };
 
     if (status === ProjectStatus.COMPLETED) {
       const pendingTasks = await prisma.task.count({
@@ -552,7 +556,7 @@ export async function getTaskFormInitData(projectId: string) {
     where: {
       isActive: true,
       OR: [
-        { role: UserRole.EMPLOYEE },
+        { role: { in: [UserRole.EMPLOYEE, UserRole.ADMIN] } },
         { id: project.managerId },
       ],
     },
@@ -617,7 +621,7 @@ export async function createTask(
 
     if (assignedUserIds.length > 0) {
       const allowedUsers = await prisma.user.findMany({
-        where: { isActive: true, OR: [{ role: UserRole.EMPLOYEE }, { id: project.managerId }] },
+        where: { isActive: true, OR: [{ role: { in: [UserRole.EMPLOYEE, UserRole.ADMIN] } }, { id: project.managerId }] },
         select: { id: true },
       });
       const allowedIds = new Set(allowedUsers.map((u) => u.id));
@@ -700,8 +704,17 @@ export async function updateTask(
 
     const project = await prisma.project.findUnique({
       where: { id: projectId },
-      select: { startDate: true, endDate: true }, 
+      select: { startDate: true, endDate: true, managerId: true },
     });
+
+    if (!project || !(await prisma.task.count({ where: { id: taskId, projectId } })))
+      return { message: "Error: Task not found in this project." };
+    const eligible = await prisma.user.count({ where: {
+      id: { in: assignedUserIds }, isActive: true,
+      OR: [{ role: { in: [UserRole.EMPLOYEE, UserRole.ADMIN] } }, { id: project.managerId }],
+    } });
+    if (eligible !== new Set(assignedUserIds).size)
+      return { message: "Error: Select active team members." };
 
     if (project) {
       const pStart = project.startDate ? new Date(project.startDate).setHours(0,0,0,0) : null;
@@ -1120,7 +1133,7 @@ export async function bulkCreateTasks(
     if (!project) return { message: "Error: Project not found." };
 
     const allowedUsers = await prisma.user.findMany({
-      where: { isActive: true, OR: [{ role: UserRole.EMPLOYEE }, { id: project.managerId }] },
+      where: { isActive: true, OR: [{ role: { in: [UserRole.EMPLOYEE, UserRole.ADMIN] } }, { id: project.managerId }] },
       select: { id: true },
     });
     const allowedIds = new Set(allowedUsers.map((u) => u.id));

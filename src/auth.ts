@@ -112,21 +112,31 @@ export const authOptions: NextAuthConfig = {
 
   callbacks: {
     ...authConfig.callbacks,
-    async jwt({ token, user, trigger }) {
+    async jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id as string;
         token.role = (user as any).role as UserRole;
+        token.accountRole = token.role;
         token.isActive = (user as any).isActive ?? true;
         token.mustChangePassword = (user as any).mustChangePassword ?? false;
-      } else if (token?.id && (trigger === "update" || typeof token.isActive === "undefined")) {
+      } else if (token?.id) {
         const dbUser = await prisma.user.findUnique({
           where: { id: token.id as string },
           select: { role: true, isActive: true, mustChangePassword: true },
         });
-        if (dbUser) {
-          token.role = dbUser.role;
-          token.isActive = dbUser.isActive;
-          token.mustChangePassword = dbUser.mustChangePassword;
+        if (!dbUser?.isActive) return null;
+        const previous = token.role;
+        const requested = trigger === "update" ? session?.workspace : undefined;
+        token.accountRole = dbUser.role;
+        token.isActive = dbUser.isActive;
+        token.mustChangePassword = dbUser.mustChangePassword;
+        const allowed = dbUser.role === UserRole.ADMIN && !dbUser.mustChangePassword;
+        const selected = Object.values(UserRole).includes(requested) ? requested : previous;
+        token.role = allowed && Object.values(UserRole).includes(selected)
+          ? selected : dbUser.role;
+        if (allowed && requested && token.role !== previous) {
+          await recordAudit(token.id as string, previous as string, "WORKSPACE_SWITCH", "SESSION",
+            String(previous) + " → " + token.role);
         }
       }
       return token;

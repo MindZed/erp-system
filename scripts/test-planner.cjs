@@ -122,6 +122,50 @@ test(
     await assert.rejects(approve(db, manager.id, d.id, 3));
     const result = await approve(db, manager.id, d.id, 1);
     const id = result.projectId;
+    const founder = await db.user.create({ data: { role: "ADMIN" } });
+    const colleague = await db.user.create({ data: { role: "ADMIN" } });
+    await assert.rejects(access(db, manager.id, null, "ADMIN"));
+    await assert.rejects(access(db, employee.id, null, "MANAGER"));
+    await assert.rejects(access(db, founder.id, id, "MANAGER"));
+    assert.equal((await access(db, founder.id, id, "ADMIN")).role, "ADMIN");
+    const own = await db.aIProjectDraft.create({
+      data: {
+        userId: founder.id,
+        plan: {
+          ...data,
+          name: randomUUID(),
+          managerId: founder.id,
+          team: [founder.id, colleague.id],
+          tasks: [
+            {
+              ...task,
+              owner: founder.id,
+              subtasks: [{ ...work, owner: colleague.id }],
+            },
+          ],
+        },
+      },
+    });
+    await assert.rejects(approve(db, founder.id, own.id, 1, "EMPLOYEE"));
+    const created = await approve(db, founder.id, own.id, 1, "MANAGER");
+    assert.equal(
+      await db.taskMember.count({
+        where: { task: { projectId: created.projectId } },
+      }),
+      2,
+    );
+    assert.equal(
+      (await db.user.findUniqueOrThrow({ where: { id: founder.id } })).role,
+      "ADMIN",
+    );
+    assert.equal(
+      (
+        await db.auditLog.findFirstOrThrow({
+          where: { targetId: created.projectId },
+        })
+      ).userRole,
+      "MANAGER",
+    );
     assert.equal((await approve(db, manager.id, d.id, 1)).projectId, id);
     await assert.rejects(access(db, other.id, id));
     assert.equal(await db.task.count({ where: { projectId: id } }), 2);

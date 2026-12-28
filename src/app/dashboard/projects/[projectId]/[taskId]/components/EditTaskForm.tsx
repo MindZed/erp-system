@@ -135,7 +135,6 @@ export default function EditTaskForm({
 
         <div className="flex flex-wrap gap-2">
           {(allUsers as UserData[])
-            .filter((u) => u.role === UserRole.MANAGER || u.role === UserRole.EMPLOYEE)
             .map((user) => {
             const isSelected = selectedAssignees.includes(user.id);
             return (

@@ -50,7 +50,7 @@ export default async function NewTaskPage(props: any) {
   const users = await prisma.user.findMany({
     where: {
       OR: [
-        { role: UserRole.EMPLOYEE },
+        { role: { in: [UserRole.EMPLOYEE, UserRole.ADMIN] } },
         { id: project.managerId },
       ],
     },

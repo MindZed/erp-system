@@ -62,7 +62,7 @@ export default async function EditTaskPage({ params }: EditTaskPageProps) {
   const users = await prisma.user.findMany({
     where: {
       OR: [
-        { role: UserRole.EMPLOYEE },
+        { role: { in: [UserRole.EMPLOYEE, UserRole.ADMIN] } },
         { id: task.project.managerId },
       ],
     },

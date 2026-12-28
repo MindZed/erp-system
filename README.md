@@ -33,6 +33,14 @@ The application is structured as a full-stack Next.js application utilizing the 
 
 ## 🔐 3. Role-Based Access Control (RBAC)
 
+### Switching workspaces
+
+Admins can open the profile menu and choose **Admin**, **Manager** or **Employee**. Save edits first. Switching returns all tabs sharing the login to the dashboard. Fresh sign-ins start in the account's permanent role. Regular managers and employees keep their existing permissions.
+
+An admin can lead a project, assign tasks to themselves or other admins, and use Employee mode to see personal assignments. Manual and AI planning use the same account IDs. For example, switch to Manager to create a project, assign yourself a task, then switch to Employee to open it from your task queue.
+
+The server checks the permanent account role before accepting a workspace. Session permissions follow the active workspace. Changes are logged as `WORKSPACE_SWITCH`. The switch does not create a separate identity for approvals. Notifications and scheduled summaries stay attached to the account.
+
 The system enforces strict RBAC at both the UI rendering level and the Server Action (mutation) level. The `isManagerOrAdmin()` utility found in `/src/lib/rbac.ts` is a critical gatekeeper.
 
 ### **ADMIN**
