@@ -29,6 +29,7 @@ export default function InvoiceDetailActions({
   const [isProcessing, setIsProcessing] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState(Math.max(0, totalAmount - amountPaid));
+  const [receiptKey,setReceiptKey]=useState("");
   const [paymentMethod, setPaymentMethod] = useState("BANK_TRANSFER");
   const [paymentReference, setPaymentReference] = useState("");
   const [showVoidModal, setShowVoidModal] = useState(false);
@@ -76,14 +77,14 @@ export default function InvoiceDetailActions({
       toast.error("Amount must be greater than 0");
       return;
     }
-    if (paymentAmount > totalAmount - amountPaid + 0.01) {
+    if (paymentAmount > balanceDue) {
       toast.error("Amount cannot exceed the balance due");
       return;
     }
 
     setIsProcessing(true);
     try {
-      const res = await recordPayment(invoiceId, paymentAmount, paymentMethod, paymentReference);
+      const res = await recordPayment(invoiceId, paymentAmount, paymentMethod, paymentReference,undefined,receiptKey);
       if (res.success) {
         toast.success(res.message);
         setShowPaymentModal(false);
@@ -99,19 +100,15 @@ export default function InvoiceDetailActions({
     }
   };
 
-  const balanceDue = Math.max(0, totalAmount - amountPaid);
+  const balanceDue = Math.max(0, Math.round(totalAmount*100)-Math.round(amountPaid*100))/100;
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-3 print:hidden">
-        <button
-          onClick={() => window.print()}
-          className="px-5 py-3 bg-white/10 hover:bg-white/20 text-white text-xs font-black uppercase tracking-widest rounded-xl transition-all"
-        >
-          Print / PDF
-        </button>
+        <a href={"/api/billing/"+invoiceId+"/pdf"} target="_blank" rel="noopener" className="px-4 py-3 rounded-lg bg-white/10 text-sm">Print / Open A4</a>
+        <a href={"/api/billing/"+invoiceId+"/pdf?download"} className="px-4 py-3 rounded-lg bg-white/10 text-sm">Download PDF</a>
 
-        {status !== InvoiceStatus.CANCELLED && (
+        {status === InvoiceStatus.DRAFT && (
           <Link
             href={`/dashboard/billing/${invoiceId}/edit`}
             className="px-5 py-3 bg-white/5 hover:bg-white/15 text-white/80 hover:text-white border border-white/10 text-xs font-black uppercase tracking-widest rounded-xl transition-all"
@@ -126,21 +123,21 @@ export default function InvoiceDetailActions({
             disabled={isProcessing}
             className="px-5 py-3 bg-blue-500/20 hover:bg-blue-500 text-blue-400 hover:text-white border border-blue-500/50 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-[0_0_15px_rgba(59,130,246,0.2)] disabled:opacity-50"
           >
-            Mark as Sent
+            Issue invoice
           </button>
         )}
 
         {(status === InvoiceStatus.SENT || status === InvoiceStatus.PARTIALLY_PAID || status === InvoiceStatus.OVERDUE) && balanceDue > 0 && (
           <button
-            onClick={() => setShowPaymentModal(true)}
+            onClick={() => {setPaymentAmount(balanceDue);setReceiptKey(crypto.randomUUID());setShowPaymentModal(true)}}
             disabled={isProcessing}
             className="px-5 py-3 bg-emerald-500/20 hover:bg-emerald-500 text-emerald-400 hover:text-white border border-emerald-500/50 text-xs font-black uppercase tracking-widest rounded-xl transition-all shadow-[0_0_15px_rgba(16,185,129,0.2)] disabled:opacity-50"
           >
-            Log Payment Receipt
+            Record payment
           </button>
         )}
 
-        {status !== InvoiceStatus.CANCELLED && (
+        {status !== InvoiceStatus.CANCELLED && amountPaid===0 && status!==InvoiceStatus.PAID && (
           <button
             onClick={() => setShowVoidModal(true)}
             disabled={isProcessing}

@@ -534,6 +534,7 @@ export async function fetchDashboardData() {
               "status",
               "totalAmount",
               "amountPaid",
+              "dueDate",
               COALESCE("baseTotalAmount", "totalAmount" * COALESCE("exchangeRateToBase", 1)) AS base_total,
               COALESCE("paidAt", "updatedAt") AS effective_paid_at
             FROM "Invoice"
@@ -566,7 +567,7 @@ export async function fetchDashboardData() {
               ), 0)::float8 AS outstanding_inr,
               COALESCE(SUM(
                 CASE
-                  WHEN "status" = 'OVERDUE' THEN
+                  WHEN "status" IN ('SENT', 'PARTIALLY_PAID', 'OVERDUE') AND "dueDate" < (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Kolkata')::date THEN
                     GREATEST(0, base_total - base_total * (CASE WHEN "totalAmount" > 0 THEN LEAST(1, "amountPaid" / "totalAmount") ELSE 0 END))
                   ELSE 0
                 END

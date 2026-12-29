@@ -671,6 +671,7 @@ model InvoiceSequence {
 }
 
 model Invoice {
+  documents InvoiceDocument[]
   id            String        @id @default(cuid())
   invoiceNumber String        @unique    // "MZ-INV-2026-0042"
   
@@ -731,6 +732,18 @@ model Invoice {
   @@index([projectId])
   @@index([status, createdAt])
   @@map("Invoice")
+}
+
+model InvoiceDocument {
+  id String @id
+  invoiceId String
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+  snapshot Json
+  state String
+  objectKey String?
+  checksum String?
+  createdAt DateTime @default(now())
+  @@index([invoiceId, createdAt])
 }
 
 model InvoicePayment {

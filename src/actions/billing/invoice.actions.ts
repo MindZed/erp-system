@@ -1,11 +1,23 @@
 "use server";
 
+import { after } from "next/server";
+import { capture } from "@/lib/billing/documents";
+import { archivePending } from "@/lib/billing/archive";
+import { settle } from "@/lib/billing/payment";
+import { indiaDay } from "@/lib/billing/status";
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { UserRole, InvoiceStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { convertCurrencyToBase, parseFxRates, formatCurrency } from "@/lib/currency";
-import { createInvoiceSchema, recordPaymentSchema } from "@/lib/validations/schemas";
+import {
+  convertCurrencyToBase,
+  parseFxRates,
+  formatCurrency,
+} from "@/lib/currency";
+import {
+  createInvoiceSchema,
+  recordPaymentSchema,
+} from "@/lib/validations/schemas";
 import { invalidateDashboardCache } from "@/lib/perf-cache";
 
 async function checkBillingAuth() {
@@ -14,7 +26,9 @@ async function checkBillingAuth() {
 
   const role = (session.user as any).role as UserRole;
   if (role !== UserRole.ADMIN && role !== UserRole.MANAGER) {
-    throw new Error("Access Denied: Only Admins and Managers can manage billing.");
+    throw new Error(
+      "Access Denied: Only Admins and Managers can manage billing.",
+    );
   }
 
   return { userId: session.user.id!, role };
@@ -25,40 +39,16 @@ async function checkBillingAuth() {
  * Uses InvoiceSequence table with upsert + atomic increment, seeded from existing records if new.
  */
 async function generateAtomicInvoiceNumber(tx: any): Promise<string> {
-  const year = new Date().getFullYear();
-  const prefix = `MZ-INV-${year}-`;
-
-  const existingSeq = await tx.invoiceSequence.findUnique({ where: { year } });
-
-  let nextNum: number;
-  if (!existingSeq) {
-    // Seed sequence safely from any existing invoices for this year
-    const existingInvoices = await tx.invoice.findMany({
-      where: { invoiceNumber: { startsWith: prefix } },
-      select: { invoiceNumber: true },
-    });
-    let maxExisting = 0;
-    for (const inv of existingInvoices) {
-      const n = parseInt(inv.invoiceNumber.replace(prefix, ""), 10);
-      if (!Number.isNaN(n) && n > maxExisting) maxExisting = n;
-    }
-    const created = await tx.invoiceSequence.create({
-      data: { year, lastNumber: maxExisting + 1 },
-    });
-    nextNum = created.lastNumber;
-  } else {
-    const updated = await tx.invoiceSequence.update({
-      where: { year },
-      data: { lastNumber: { increment: 1 } },
-    });
-    nextNum = updated.lastNumber;
-  }
-
-  return `${prefix}${nextNum.toString().padStart(4, "0")}`;
-}
-
-export async function generateInvoiceNumber(): Promise<string> {
-  return prisma.$transaction((tx) => generateAtomicInvoiceNumber(tx));
+  const day = indiaDay();
+  const year = Number(day.slice(0, 4)) - (Number(day.slice(5, 7)) < 4 ? 1 : 0);
+  const prefix =
+    "MZ/" + String(year).slice(-2) + "-" + String(year + 1).slice(-2) + "/";
+  const seq = await tx.invoiceSequence.upsert({
+    where: { year },
+    create: { year, lastNumber: 1 },
+    update: { lastNumber: { increment: 1 } },
+  });
+  return prefix + String(seq.lastNumber).padStart(4, "0");
 }
 
 export type CreateInvoiceInput = {
@@ -75,7 +65,11 @@ export type CreateInvoiceInput = {
   dueDate?: string;
   notes?: string;
   discountAmount?: number;
-  customLineItems?: { description: string; quantity: number; unitPrice: number }[];
+  customLineItems?: {
+    description: string;
+    quantity: number;
+    unitPrice: number;
+  }[];
 };
 
 export async function createInvoice(input: CreateInvoiceInput) {
@@ -89,22 +83,39 @@ export async function createInvoice(input: CreateInvoiceInput) {
     });
 
     if (!parsed.success) {
-      return { success: false, message: parsed.error.issues[0]?.message || "Invalid invoice input." };
+      return {
+        success: false,
+        message: parsed.error.issues[0]?.message || "Invalid invoice input.",
+      };
     }
 
     const data = parsed.data;
 
+    if (
+      !(await prisma.project.count({
+        where: { id: data.projectId, clientId: data.clientId },
+      }))
+    )
+      throw Error("Invalid client or project.");
     const tasks = await prisma.task.findMany({
-      where: { id: { in: data.taskIds }, invoiceId: null, isArchived: false },
+      where: {
+        id: { in: data.taskIds },
+        projectId: data.projectId,
+        invoiceId: null,
+        isArchived: false,
+      },
       select: { id: true, price: true },
     });
 
+    if (tasks.length !== data.taskIds.length)
+      throw Error("Task list changed. Refresh and try again.");
     let subtotal = tasks.reduce((sum, t) => sum + (t.price || 0), 0);
 
     if (data.customLineItems?.length) {
       subtotal += data.customLineItems.reduce(
-        (sum, item) => sum + item.quantity * item.unitPrice,
-        0
+        (sum, item) =>
+          sum + Number((item.quantity * item.unitPrice).toFixed(2)),
+        0,
       );
     }
 
@@ -127,7 +138,9 @@ export async function createInvoice(input: CreateInvoiceInput) {
       igstAmount = Number(((taxableAmount * igstRate) / 100).toFixed(2));
     }
 
-    const totalAmount = Number((taxableAmount + cgstAmount + sgstAmount + igstAmount).toFixed(2));
+    const totalAmount = Number(
+      (taxableAmount + cgstAmount + sgstAmount + igstAmount).toFixed(2),
+    );
 
     const settings = await prisma.agencySettings.findFirst();
     const fxRates = parseFxRates(settings?.fxRates);
@@ -135,7 +148,7 @@ export async function createInvoice(input: CreateInvoiceInput) {
       totalAmount,
       data.currency,
       fxRates,
-      data.exchangeRateToBase
+      data.exchangeRateToBase,
     );
 
     const invoice = await prisma.$transaction(async (tx) => {
@@ -161,6 +174,7 @@ export async function createInvoice(input: CreateInvoiceInput) {
           igstAmount,
           totalAmount,
           status: InvoiceStatus.DRAFT,
+          issueDate: new Date(indiaDay()),
           dueDate: data.dueDate ? new Date(data.dueDate) : null,
           notes: data.notes || null,
           lineItems: {
@@ -176,10 +190,12 @@ export async function createInvoice(input: CreateInvoiceInput) {
       });
 
       if (tasks.length > 0) {
-        await tx.task.updateMany({
-          where: { id: { in: tasks.map((t) => t.id) } },
+        const claimed = await tx.task.updateMany({
+          where: { id: { in: tasks.map((t) => t.id) }, invoiceId: null },
           data: { invoiceId: newInvoice.id },
         });
+        if (claimed.count !== tasks.length)
+          throw Error("Task already invoiced.");
       }
 
       await tx.auditLog.create({
@@ -199,10 +215,17 @@ export async function createInvoice(input: CreateInvoiceInput) {
     revalidatePath("/dashboard/billing");
     revalidatePath(`/dashboard/projects/${data.projectId}`);
 
-    return { success: true, message: "Invoice created successfully.", invoiceId: invoice.id };
+    return {
+      success: true,
+      message: "Invoice created successfully.",
+      invoiceId: invoice.id,
+    };
   } catch (error: any) {
     console.error("CREATE_INVOICE_ERROR", error);
-    return { success: false, message: error.message || "Failed to create invoice." };
+    return {
+      success: false,
+      message: error.message || "Failed to create invoice.",
+    };
   }
 }
 
@@ -212,6 +235,7 @@ export async function getAllInvoices() {
 
     return await prisma.invoice.findMany({
       include: {
+        payments: { select: { amount: true, paymentDate: true } },
         client: { select: { name: true, isArchived: true } },
         project: { select: { name: true } },
       },
@@ -234,6 +258,10 @@ export async function getInvoiceById(id: string) {
         project: true,
         tasks: true,
         lineItems: true,
+        documents: {
+          select: { id: true, state: true, createdAt: true, objectKey: true },
+          orderBy: { createdAt: "desc" },
+        },
         payments: { orderBy: { paymentDate: "desc" } },
       },
     });
@@ -247,24 +275,29 @@ export async function updateInvoiceStatus(id: string, status: InvoiceStatus) {
   try {
     const { userId, role } = await checkBillingAuth();
 
-    const invoice = await prisma.invoice.update({
-      where: { id },
-      data: {
-        status,
-        ...(status === InvoiceStatus.PAID ? { paidAt: new Date() } : {}),
+    if (status !== InvoiceStatus.SENT)
+      throw Error("Use receipts to settle an invoice.");
+    const invoice = await prisma.$transaction(
+      async (tx) => {
+        const row = await tx.invoice.update({
+          where: { id, status: "DRAFT", amountPaid: 0, totalAmount: { gt: 0 } },
+          data: { status },
+        });
+        await capture(tx, id);
+        await tx.auditLog.create({
+          data: {
+            userId,
+            userRole: role,
+            action: "INVOICE_ISSUED",
+            targetId: id,
+            details: row.invoiceNumber,
+          },
+        });
+        return row;
       },
-    });
-
-    await prisma.auditLog.create({
-      data: {
-        userId,
-        userRole: role,
-        action: "INVOICE_STATUS_UPDATE",
-        targetId: id,
-        details: `Updated invoice ${invoice.invoiceNumber} status to ${status}.`,
-      },
-    });
-
+      { timeout: 15000 },
+    );
+    after(() => archivePending(id));
     invalidateDashboardCache();
     revalidatePath(`/dashboard/billing/${id}`);
     revalidatePath("/dashboard/billing");
@@ -273,7 +306,10 @@ export async function updateInvoiceStatus(id: string, status: InvoiceStatus) {
     return { success: true, message: `Invoice marked as ${status}.` };
   } catch (error: any) {
     console.error("UPDATE_INVOICE_STATUS_ERROR", error);
-    return { success: false, message: error.message || "Failed to update invoice status." };
+    return {
+      success: false,
+      message: error.message || "Failed to update invoice status.",
+    };
   }
 }
 
@@ -301,7 +337,10 @@ export async function getUnbilledTasks(projectId: string) {
   }
 }
 
-export async function getAvailableTasksForInvoice(projectId: string, invoiceId?: string) {
+export async function getAvailableTasksForInvoice(
+  projectId: string,
+  invoiceId?: string,
+) {
   try {
     await checkBillingAuth();
     return await prisma.task.findMany({
@@ -330,7 +369,11 @@ export type UpdateInvoiceInput = {
   invoiceId: string;
   clientId: string;
   taskIds: string[];
-  customLineItems?: { description: string; quantity: number; unitPrice: number }[];
+  customLineItems?: {
+    description: string;
+    quantity: number;
+    unitPrice: number;
+  }[];
   discountAmount?: number;
   currency?: string;
   exchangeRateToBase?: number;
@@ -357,17 +400,32 @@ export async function updateInvoice(input: UpdateInvoiceInput) {
       return { success: false, message: "Invoice not found." };
     }
 
+    if (existingInvoice.status !== "DRAFT" || existingInvoice.amountPaid > 0)
+      throw Error("Only unpaid drafts can be edited.");
+    const valid = createInvoiceSchema.safeParse({
+      ...input,
+      projectId: existingInvoice.projectId,
+      currency: input.currency || existingInvoice.currency,
+    });
+    if (!valid.success) throw Error(valid.error.issues[0].message);
     const tasks = await prisma.task.findMany({
-      where: { id: { in: input.taskIds } },
+      where: {
+        id: { in: input.taskIds },
+        projectId: existingInvoice.projectId,
+        isArchived: false,
+        OR: [{ invoiceId: null }, { invoiceId: input.invoiceId }],
+      },
       select: { id: true, price: true },
     });
 
+    if (tasks.length !== input.taskIds.length) throw Error("Invalid tasks.");
     let subtotal = tasks.reduce((sum, t) => sum + (t.price || 0), 0);
 
     if (input.customLineItems?.length) {
       subtotal += input.customLineItems.reduce(
-        (sum, item) => sum + item.quantity * item.unitPrice,
-        0
+        (sum, item) =>
+          sum + Number((item.quantity * item.unitPrice).toFixed(2)),
+        0,
       );
     }
 
@@ -380,7 +438,9 @@ export async function updateInvoice(input: UpdateInvoiceInput) {
     const cgstRate = input.cgstRate ?? 9;
     const sgstRate = input.sgstRate ?? 9;
     const igstRate = input.igstRate ?? 18;
-    const effectiveTaxType = input.gstEnabled ? input.taxType || "CGST_SGST" : "NONE";
+    const effectiveTaxType = input.gstEnabled
+      ? input.taxType || "CGST_SGST"
+      : "NONE";
 
     if (effectiveTaxType === "CGST_SGST") {
       cgstAmount = Number(((taxableAmount * cgstRate) / 100).toFixed(2));
@@ -389,7 +449,9 @@ export async function updateInvoice(input: UpdateInvoiceInput) {
       igstAmount = Number(((taxableAmount * igstRate) / 100).toFixed(2));
     }
 
-    const totalAmount = Number((taxableAmount + cgstAmount + sgstAmount + igstAmount).toFixed(2));
+    const totalAmount = Number(
+      (taxableAmount + cgstAmount + sgstAmount + igstAmount).toFixed(2),
+    );
     const currency = input.currency || existingInvoice.currency || "INR";
 
     const settings = await prisma.agencySettings.findFirst();
@@ -398,29 +460,38 @@ export async function updateInvoice(input: UpdateInvoiceInput) {
       totalAmount,
       currency,
       fxRates,
-      input.exchangeRateToBase
+      input.exchangeRateToBase,
     );
 
-    let newStatus = input.status || existingInvoice.status;
-    const balanceDue = totalAmount - existingInvoice.amountPaid;
-    if (existingInvoice.amountPaid > 0 && newStatus !== InvoiceStatus.CANCELLED) {
-      newStatus = balanceDue <= 0 ? InvoiceStatus.PAID : InvoiceStatus.PARTIALLY_PAID;
-    }
-
     await prisma.$transaction(async (tx) => {
+      await tx.invoice.update({
+        where: {
+          id: input.invoiceId,
+          status: "DRAFT",
+          updatedAt: existingInvoice.updatedAt,
+        },
+        data: { status: "DRAFT" },
+      });
       await tx.task.updateMany({
         where: { invoiceId: input.invoiceId, id: { notIn: input.taskIds } },
         data: { invoiceId: null },
       });
 
       if (input.taskIds.length > 0) {
-        await tx.task.updateMany({
-          where: { id: { in: input.taskIds } },
+        const claimed = await tx.task.updateMany({
+          where: {
+            id: { in: input.taskIds },
+            OR: [{ invoiceId: null }, { invoiceId: input.invoiceId }],
+          },
           data: { invoiceId: input.invoiceId },
         });
+        if (claimed.count !== input.taskIds.length)
+          throw Error("Task already invoiced.");
       }
 
-      await tx.invoiceLineItem.deleteMany({ where: { invoiceId: input.invoiceId } });
+      await tx.invoiceLineItem.deleteMany({
+        where: { invoiceId: input.invoiceId },
+      });
 
       if (input.customLineItems?.length) {
         await tx.invoiceLineItem.createMany({
@@ -452,7 +523,7 @@ export async function updateInvoice(input: UpdateInvoiceInput) {
           sgstAmount,
           igstAmount,
           totalAmount,
-          status: newStatus,
+          status: "DRAFT",
           dueDate: input.dueDate ? new Date(input.dueDate) : null,
           notes: input.notes || null,
         },
@@ -476,7 +547,10 @@ export async function updateInvoice(input: UpdateInvoiceInput) {
     return { success: true, message: "Invoice updated successfully." };
   } catch (error: any) {
     console.error("UPDATE_INVOICE_ERROR", error);
-    return { success: false, message: error.message || "Failed to update invoice." };
+    return {
+      success: false,
+      message: error.message || "Failed to update invoice.",
+    };
   }
 }
 
@@ -484,31 +558,39 @@ export async function updateInvoice(input: UpdateInvoiceInput) {
  * NON-DESTRUCTIVE VOID / CANCEL INVOICE (Zero Hard Deletion)
  * Preserves sequential invoice number & ledger history while unlinking tasks if DRAFT.
  */
-export async function deleteInvoice(id: string, reason: string = "Voided by Management") {
+export async function deleteInvoice(
+  id: string,
+  reason: string = "Voided by Management",
+) {
   try {
     const { userId, role } = await checkBillingAuth();
 
     const invoice = await prisma.invoice.findUnique({ where: { id } });
     if (!invoice) return { success: false, message: "Invoice not found." };
+    if (invoice.amountPaid > 0 || invoice.status === "PAID")
+      return {
+        success: false,
+        message: "Invoices with receipts cannot be voided.",
+      };
     if (invoice.status === InvoiceStatus.CANCELLED) {
       return { success: false, message: "Invoice is already cancelled." };
     }
 
     await prisma.$transaction(async (tx) => {
+      await tx.invoice.update({
+        where: { id, amountPaid: 0, updatedAt: invoice.updatedAt },
+        data: {
+          status: "CANCELLED",
+          cancelReason: reason,
+          cancelledAt: new Date(),
+          cancelledBy: userId,
+        },
+      });
+      await capture(tx, id);
       // Release tasks back to unbilled queue so they can be re-invoiced cleanly
       await tx.task.updateMany({
         where: { invoiceId: id },
         data: { invoiceId: null },
-      });
-
-      await tx.invoice.update({
-        where: { id },
-        data: {
-          status: InvoiceStatus.CANCELLED,
-          cancelledAt: new Date(),
-          cancelledBy: userId,
-          cancelReason: reason,
-        },
       });
 
       await tx.auditLog.create({
@@ -526,10 +608,17 @@ export async function deleteInvoice(id: string, reason: string = "Voided by Mana
     revalidatePath(`/dashboard/billing/${id}`);
     revalidatePath(`/dashboard/projects/${invoice.projectId}`);
 
-    return { success: true, message: `Invoice ${invoice.invoiceNumber} voided (preserved in ledger).` };
+    after(() => archivePending(id));
+    return {
+      success: true,
+      message: `Invoice ${invoice.invoiceNumber} voided (preserved in ledger).`,
+    };
   } catch (error: any) {
     console.error("VOID_INVOICE_ERROR", error);
-    return { success: false, message: error.message || "Failed to void invoice." };
+    return {
+      success: false,
+      message: error.message || "Failed to void invoice.",
+    };
   }
 }
 
@@ -538,7 +627,8 @@ export async function recordPayment(
   amount: number,
   method: string = "BANK_TRANSFER",
   reference?: string,
-  notes?: string
+  notes?: string,
+  key?: string,
 ) {
   try {
     const { userId, role } = await checkBillingAuth();
@@ -551,52 +641,17 @@ export async function recordPayment(
       notes,
     });
     if (!parsed.success) {
-      return { success: false, message: parsed.error.issues[0]?.message || "Invalid payment data." };
+      return {
+        success: false,
+        message: parsed.error.issues[0]?.message || "Invalid payment data.",
+      };
     }
 
-    const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId } });
-    if (!invoice) return { success: false, message: "Invoice not found." };
-
-    const newAmountPaid = Number((invoice.amountPaid + amount).toFixed(2));
-    const balanceDue = Number((invoice.totalAmount - newAmountPaid).toFixed(2));
-
-    let newStatus = invoice.status;
-    if (balanceDue <= 0) {
-      newStatus = InvoiceStatus.PAID;
-    } else if (newAmountPaid > 0) {
-      newStatus = InvoiceStatus.PARTIALLY_PAID;
-    }
-
-    await prisma.$transaction([
-      prisma.invoicePayment.create({
-        data: {
-          invoiceId,
-          amount,
-          method,
-          reference: reference || null,
-          notes: notes || null,
-          recordedBy: userId,
-        },
-      }),
-      prisma.invoice.update({
-        where: { id: invoiceId },
-        data: {
-          amountPaid: newAmountPaid,
-          status: newStatus,
-          ...(newStatus === InvoiceStatus.PAID && !invoice.paidAt ? { paidAt: new Date() } : {}),
-        },
-      }),
-      prisma.auditLog.create({
-        data: {
-          userId,
-          userRole: role,
-          action: "INVOICE_PAYMENT",
-          targetId: invoiceId,
-          details: `Recorded payment of ${formatCurrency(amount, invoice.currency)} (${method}${reference ? ` • Ref: ${reference}` : ""}) for ${invoice.invoiceNumber}. Balance: ${formatCurrency(Math.max(0, balanceDue), invoice.currency)}.`,
-        },
-      }),
-    ]);
-
+    if (!key || !/^[a-f0-9-]{36}$/.test(key))
+      throw Error("Missing receipt identifier. Reload the invoice.");
+    const invoice = await settle(prisma, parsed.data, key, userId, role);
+    after(() => archivePending(invoiceId));
+    invalidateDashboardCache();
     revalidatePath(`/dashboard/billing/${invoiceId}`);
     revalidatePath("/dashboard/billing");
     revalidatePath(`/dashboard/projects/${invoice.projectId}`);
@@ -604,6 +659,9 @@ export async function recordPayment(
     return { success: true, message: "Payment recorded successfully." };
   } catch (error: any) {
     console.error("RECORD_PAYMENT_ERROR", error);
-    return { success: false, message: error.message || "Failed to record payment." };
+    return {
+      success: false,
+      message: error.message || "Failed to record payment.",
+    };
   }
 }

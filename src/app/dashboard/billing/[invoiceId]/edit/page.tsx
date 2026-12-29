@@ -20,6 +20,7 @@ export default async function EditInvoicePage(props: any) {
 
   const invoice = await getInvoiceById(invoiceId);
   if (!invoice) notFound();
+  if(invoice.status!=="DRAFT") redirect("/dashboard/billing/"+invoice.id);
 
   const availableTasks = await getAvailableTasksForInvoice(invoice.projectId, invoice.id);
 

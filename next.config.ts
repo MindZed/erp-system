@@ -12,7 +12,8 @@ const nextConfig: NextConfig = {
   },
   productionBrowserSourceMaps: false,
   output: "standalone", // CRITICAL: This is required for Docker deployments
-  serverExternalPackages: ["@whiskeysockets/baileys", "ws", "qrcode"],
+  serverExternalPackages: ["@whiskeysockets/baileys", "ws", "qrcode", "pdfkit", "@aws-sdk/client-s3"],
+  outputFileTracingIncludes: { "/api/billing/*/pdf": ["./node_modules/@expo-google-fonts/inter/**/*.ttf", "./node_modules/pdfkit/js/data/*"] },
   experimental: {
     optimizePackageImports: [
       "@heroui/react",

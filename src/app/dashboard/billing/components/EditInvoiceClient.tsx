@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { updateInvoice } from "@/actions/billing/invoice.actions";
 import { BasilAdd, MdiDeleteOutline } from "@/app/components/Svgs/svgs";
-import { InvoiceStatus } from "@prisma/client";
 import HeroSelect from "@/app/components/ui/HeroSelect";
 import HeroDatePicker from "@/app/components/ui/HeroDatePicker";
 import { CURRENCY_OPTIONS, formatCurrency, getCurrencySymbol } from "@/lib/currency";
@@ -46,7 +45,6 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
   const [cgstRate, setCgstRate] = useState<number>(invoice.cgstRate ?? 9);
   const [sgstRate, setSgstRate] = useState<number>(invoice.sgstRate ?? 9);
   const [igstRate, setIgstRate] = useState<number>(invoice.igstRate ?? 18);
-  const [status, setStatus] = useState<InvoiceStatus>(invoice.status || InvoiceStatus.DRAFT);
   const [dueDate, setDueDate] = useState<string>(
     invoice.dueDate ? new Date(invoice.dueDate).toISOString().split("T")[0] : ""
   );
@@ -138,7 +136,7 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
         igstRate,
         dueDate: dueDate || undefined,
         notes,
-        status,
+
       });
 
       if (res.success) {
@@ -189,17 +187,7 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
               options={CURRENCY_OPTIONS}
             />
           </div>
-          <div className="w-44">
-            <HeroSelect
-              label="Invoice Status"
-              value={status}
-              onChange={(val: any) => setStatus((typeof val === "string" ? val : val?.target?.value) as InvoiceStatus)}
-              options={Object.values(InvoiceStatus).map((st) => ({
-                value: st,
-                label: st,
-              }))}
-            />
-          </div>
+
         </div>
       </div>
 

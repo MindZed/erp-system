@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { InvoiceStatus } from "@prisma/client";
+import {indiaDay,paymentState} from "@/lib/billing/status";
 import CurrencyValue from "@/app/components/ui/CurrencyValue";
 
 interface InvoiceSummaryCardsProps {
@@ -17,10 +17,7 @@ export default function InvoiceSummaryCards({
   invoices,
   expenseMetrics,
 }: InvoiceSummaryCardsProps) {
-  const now = new Date();
-  const currentMonth = now.getMonth();
-  const currentYear = now.getFullYear();
-
+  const month=indiaDay().slice(0,7);
   let totalRevenueInr = 0;
   let outstandingInr = 0;
   let overdueInr = 0;
@@ -32,35 +29,14 @@ export default function InvoiceSummaryCards({
     const baseAmt =
       inv.baseTotalAmount ?? inv.totalAmount * (inv.exchangeRateToBase || 1);
 
-    if (inv.status === InvoiceStatus.PAID) {
-      totalRevenueInr += baseAmt;
-      const paidDate = inv.paidAt
-        ? new Date(inv.paidAt)
-        : new Date(inv.updatedAt);
-      if (
-        paidDate.getMonth() === currentMonth &&
-        paidDate.getFullYear() === currentYear
-      ) {
-        collectedThisMonthInr += baseAmt;
-      }
-    } else if (
-      inv.status === InvoiceStatus.SENT ||
-      inv.status === InvoiceStatus.OVERDUE ||
-      inv.status === InvoiceStatus.PARTIALLY_PAID
-    ) {
-      const ratio =
-        inv.totalAmount > 0
-          ? Math.max(0, inv.totalAmount - (inv.amountPaid || 0)) /
-            inv.totalAmount
-          : 1;
-      const baseBalance = baseAmt * ratio;
-      outstandingInr += baseBalance;
-      pendingCount += 1;
-
-      if (inv.status === InvoiceStatus.OVERDUE) {
-        overdueInr += baseBalance;
-        overdueCount += 1;
-      }
+    const state=paymentState(inv);
+    if(["DRAFT","CANCELLED"].includes(state.code))return;
+    const rate=inv.totalAmount>0?baseAmt/inv.totalAmount:1;
+    totalRevenueInr+=inv.amountPaid*rate;
+    for(const p of inv.payments??[])if(indiaDay(new Date(p.paymentDate)).startsWith(month))collectedThisMonthInr+=p.amount*rate;
+    if(state.balance>0){
+      outstandingInr+=state.balance*rate;pendingCount++;
+      if(state.code==="OVERDUE"){overdueInr+=state.balance*rate;overdueCount++}
     }
   });
 

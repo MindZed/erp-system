@@ -30,6 +30,28 @@ async function migrate(tx) {
       throw new Error("Unexpected migration");
     for (const command of commands) await tx.$executeRawUnsafe(command);
   }
+  const [billing] =
+    await tx.$queryRaw`SELECT to_regclass('"InvoiceDocument"') IS NOT NULL AS installed`;
+  if (!billing.installed) {
+    const migration = readFileSync(
+      "prisma/migrations/20261229000000_invoice_documents/migration.sql",
+      "utf8",
+    );
+    for (const statement of migration
+      .replace(/^--.*$/gm, "")
+      .split(";")
+      .map((x) => x.trim())
+      .filter(Boolean)) {
+      if (
+        !/^(CREATE TABLE "InvoiceDocument"|CREATE INDEX "InvoiceDocument_|ALTER TABLE "InvoiceDocument" ADD CONSTRAINT)/.test(
+          statement,
+        )
+      )
+        throw new Error("Unexpected invoice migration");
+      await tx.$executeRawUnsafe(statement);
+    }
+  }
+  await tx.$queryRaw`SELECT "invoiceId",snapshot,"objectKey",checksum,state FROM "InvoiceDocument" LIMIT 0`;
   await tx.$queryRaw`SELECT t."plannedAmount", t."estimatedHours", t."milestoneId", m.id, d."taskId", a.revision, u.model, p.brief FROM "Task" t, "ProjectMilestone" m, "TaskDependency" d, "AIProjectDraft" a, "AIUsageLog" u, "ProjectTemplate" p LIMIT 0`;
 }
 db.$transaction(migrate, { timeout: 60000 })

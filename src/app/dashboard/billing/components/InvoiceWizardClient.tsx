@@ -1,5 +1,6 @@
 "use client";
 
+import {dayAfter} from "@/lib/billing/status";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -36,7 +37,7 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
   const [cgstRate, setCgstRate] = useState(9);
   const [sgstRate, setSgstRate] = useState(9);
   const [igstRate, setIgstRate] = useState(18);
-  const [dueDate, setDueDate] = useState("");
+  const [dueDate, setDueDate] = useState(()=>dayAfter(15));
   const [notes, setNotes] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -403,6 +404,7 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
                   value={dueDate}
                   onChange={(val) => setDueDate(val)}
                 />
+                <div className="flex gap-3 mt-2 text-sm">{[0,7,15].map(n=><button key={n} type="button" onClick={()=>setDueDate(dayAfter(n))}>{n?n+" days":"Today"}</button>)}</div>
               </div>
               <div className="md:col-span-2">
                 <label className={labelClasses}>Invoice Notes / Terms</label>

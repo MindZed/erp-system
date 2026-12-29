@@ -3,7 +3,8 @@
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { InvoiceStatus } from "@prisma/client";
+import PaymentBadge from "./PaymentBadge";
+import {paymentState} from "@/lib/billing/status";
 import { deleteInvoice } from "@/actions/billing/invoice.actions";
 import toast from "react-hot-toast";
 import HeroConfirmModal from "@/app/components/ui/HeroConfirmModal";
@@ -22,31 +23,16 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
   const [voidTarget, setVoidTarget] = useState<{ id: string; invoiceNumber: string } | null>(null);
 
   const counts = useMemo(() => {
-    const res = {
-      ALL: invoices.length,
-      PAID: 0,
-      SENT: 0,
-      OVERDUE: 0,
-      CANCELLED: 0,
-    };
-    invoices.forEach((inv) => {
-      if (inv.status === InvoiceStatus.PAID) res.PAID++;
-      else if (inv.status === InvoiceStatus.SENT || inv.status === InvoiceStatus.PARTIALLY_PAID) res.SENT++;
-      else if (inv.status === InvoiceStatus.OVERDUE) res.OVERDUE++;
-      else if (inv.status === InvoiceStatus.CANCELLED) res.CANCELLED++;
-    });
+    const res = {ALL:invoices.length,PAID:0,PENDING:0,DUE:0,OVERDUE:0,PARTIAL:0,DRAFT:0,CANCELLED:0};
+    invoices.forEach(inv=>{const state=paymentState(inv);res[state.code]++; if(state.partial)res.PARTIAL++});
     return res;
   }, [invoices]);
 
   const filteredInvoices = useMemo(() => {
     return invoices.filter((inv) => {
       // Status filter
-      if (statusFilter !== "ALL") {
-        if (statusFilter === "PAID" && inv.status !== InvoiceStatus.PAID) return false;
-        if (statusFilter === "SENT" && inv.status !== InvoiceStatus.SENT && inv.status !== InvoiceStatus.PARTIALLY_PAID) return false;
-        if (statusFilter === "OVERDUE" && inv.status !== InvoiceStatus.OVERDUE) return false;
-        if (statusFilter === "CANCELLED" && inv.status !== InvoiceStatus.CANCELLED) return false;
-      }
+      const state=paymentState(inv);
+      if(statusFilter!=="ALL" && (statusFilter==="PARTIAL"?!state.partial:state.code!==statusFilter))return false;
 
       // Currency filter
       if (currencyFilter !== "ALL") {
@@ -87,48 +73,6 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
     }
   };
 
-  const getStatusBadge = (status: InvoiceStatus) => {
-    switch (status) {
-      case InvoiceStatus.PAID:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-status-success/10 text-status-success border border-status-success/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-status-success" />
-            Paid
-          </span>
-        );
-      case InvoiceStatus.SENT:
-      case InvoiceStatus.PARTIALLY_PAID:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-status-info/10 text-status-info border border-status-info/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-status-info" />
-            {status === InvoiceStatus.PARTIALLY_PAID ? "Partially Paid" : "Sent"}
-          </span>
-        );
-      case InvoiceStatus.OVERDUE:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-status-danger/10 text-status-danger border border-status-danger/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-status-danger" />
-            Overdue
-          </span>
-        );
-      case InvoiceStatus.CANCELLED:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-surface-elevated text-text-muted border border-border-subtle">
-            <span className="w-1.5 h-1.5 rounded-full bg-text-muted" />
-            Voided
-          </span>
-        );
-      case InvoiceStatus.DRAFT:
-      default:
-        return (
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-surface-elevated text-text-secondary border border-border-subtle">
-            <span className="w-1.5 h-1.5 rounded-full bg-text-secondary" />
-            Draft
-          </span>
-        );
-    }
-  };
-
   const formatDate = (dateVal: string | Date | null | undefined) => {
     if (!dateVal) return "—";
     const d = new Date(dateVal);
@@ -163,7 +107,7 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
             {[
               { id: "ALL", label: "All", count: counts.ALL },
               { id: "PAID", label: "Paid", count: counts.PAID },
-              { id: "SENT", label: "Sent / Pending", count: counts.SENT },
+              {id:"DRAFT",label:"Draft",count:counts.DRAFT},{id:"PENDING",label:"Pending",count:counts.PENDING},{id:"PARTIAL",label:"Partial",count:counts.PARTIAL},{id:"DUE",label:"Due today",count:counts.DUE,isDanger:true},
               { id: "OVERDUE", label: "Overdue", count: counts.OVERDUE, isDanger: true },
               { id: "CANCELLED", label: "Voided", count: counts.CANCELLED },
             ].map((tab) => {
@@ -295,13 +239,13 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
                     {/* Native Amount */}
                     <td className="px-4 py-3 font-data-mono text-right text-text-primary font-medium">
                       <CurrencyValue value={inv.totalAmount} currency={nativeCurrency} />
-                      <span className="text-text-muted text-[10px] ml-1">{nativeCurrency}</span>
+                      <span className="text-text-muted text-[10px] ml-1">{nativeCurrency}</span>{paymentState(inv).partial&&<div className="text-xs">Due <CurrencyValue value={paymentState(inv).balance} currency={nativeCurrency}/></div>}
                     </td>
 
                     {/* Tax Regime */}
                     <td className="px-4 py-3">
                       <span className="inline-flex items-center px-2 py-0.5 rounded bg-surface-elevated text-text-muted font-data-mono text-[11px] border border-border-subtle">
-                        {inv.taxRate && inv.taxRate > 0 ? `GST ${inv.taxRate}%` : "LUT 0% Export"}
+                        {inv.gstEnabled ? "GST "+(inv.taxType==="IGST"?inv.igstRate:inv.cgstRate+inv.sgstRate)+"%" : "No GST"}
                       </span>
                     </td>
 
@@ -312,7 +256,7 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
 
                     {/* Status */}
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {getStatusBadge(inv.status)}
+                      <PaymentBadge invoice={inv}/>
                     </td>
 
                     {/* Actions */}
@@ -326,7 +270,7 @@ export default function InvoiceTable({ invoices }: InvoiceTableProps) {
                           View Sheet
                         </Link>
 
-                        {inv.status !== InvoiceStatus.CANCELLED && (
+                        {inv.status !== "CANCELLED" && inv.status!=="PAID" && !inv.amountPaid && (
                           <button
                             type="button"
                             onClick={() => setVoidTarget({ id: inv.id, invoiceNumber: inv.invoiceNumber })}
