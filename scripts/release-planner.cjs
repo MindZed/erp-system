@@ -31,6 +31,8 @@ async function migrate(tx) {
     for (const command of commands) await tx.$executeRawUnsafe(command);
   }
   await tx.$executeRawUnsafe(readFileSync("prisma/migrations/20261230020000_project_finances/migration.sql", "utf8"));
+  for (const command of readFileSync("prisma/migrations/20261230030000_invoice_evidence/migration.sql", "utf8").split(";").filter(s => s.trim())) await tx.$executeRawUnsafe(command);
+  await tx.$executeRawUnsafe(readFileSync("prisma/migrations/20261230040000_invoice_gst/migration.sql", "utf8"));
   const settingsSql = readFileSync(
     "prisma/migrations/20261230010000_client_email_settings/migration.sql",
     "utf8",

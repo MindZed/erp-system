@@ -73,6 +73,10 @@ test(
           invoiceNumber: "QA/" + series + "/" + n,
           issueDate: new Date(dayAfter(-15)),
           dueDate: new Date(dayAfter(n)),
+          gstDetails:{state:"19",gstin:"",registered:false,reverse:false,codes:[
+            {item:"Website design",code:"998314"},{item:"Development",code:"998314"},{item:"Managed hosting",code:"998315"}
+          ]},
+          billingAddress: "Test Street, Kolkata 700001",
           subtotal: 48000,
           amountPaid: 0,
           status,
@@ -129,6 +133,13 @@ test(
       return row;
     };
     const initial = await render("overdue");
+    const {checkGST}=require("../src/lib/billing/gst");
+    const gst=initial.snapshot.invoice.gstDetails;
+    assert.equal(checkGST(gst,"CGST_SGST","19TEST",["Website design","Managed hosting"]).state,"19");
+    assert.throws(()=>checkGST(gst,"IGST","19TEST",["Website design"]));
+    assert.throws(()=>checkGST(gst,"CGST_SGST","19TEST",["Other"]));
+    assert.throws(()=>checkGST({...gst,registered:true},"CGST_SGST","19TEST",["Development"]));
+    assert.equal(checkGST({...gst,state:"07",reverse:true},"IGST","19TEST",["Development"]).reverse,true);
     const wide = structuredClone(initial.snapshot);
     wide.invoice.lineItems = Array.from({ length: 90 }, (_, n) => ({
       ...wide.invoice.lineItems[0],
@@ -147,6 +158,22 @@ test(
     await assert.rejects(pay(46640.01));
     await assert.rejects(pay(0.001));
     const partial = await render("partial");
+    assert.equal(partial.snapshot.invoice.client.address,"Test Street, Kolkata 700001");
+    if (cloud) {
+      const {readProof,storeProof}=require("../src/lib/billing/proof");
+      const bill=await make("SENT",3);
+      const uuid=randomUUID();
+      const withProof=file=>settle(db,{invoiceId:bill.id,amount:56640,method:"BANK_TRANSFER"},uuid,user.id,"ADMIN",file);
+      await assert.rejects(withProof(new File(["bad"],"fake.pdf")));
+      assert.equal(await db.invoicePayment.count({where:{invoiceId:bill.id}}),0);
+      const bytes=await invoicePdf(wide);
+      await withProof(new File([bytes],"proof.pdf"));
+      const payment=await db.invoicePayment.findUniqueOrThrow({where:{id:uuid}});
+      assert.deepEqual(await readProof(payment.proofKey),bytes);
+      const image=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=","base64");
+      assert.deepEqual(await readProof(await storeProof(id,key,new File([image],"image.png"))),image);
+      await assert.rejects(storeProof(id,key,new File([Buffer.alloc(5242881)],"large.png")));
+    }
     const { receiptFile, receiptPdf } = require("../src/lib/billing/receipt");
     const slip = await receiptFile(id, key);
     assert.equal(slip.bytes.subarray(0, 5).toString(), "%PDF-");

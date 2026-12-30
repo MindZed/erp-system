@@ -1,3 +1,4 @@
+import PaymentProof from "../components/PaymentProof";
 import EmailDocument from "../components/EmailDocument";
 import { paymentState } from "@/lib/billing/status";
 // src/app/dashboard/billing/[invoiceId]/page.tsx
@@ -150,6 +151,7 @@ export default async function InvoiceDetailPage(props: any) {
           })}{" "}
           · {p.method.replaceAll("_", " ")} · {p.reference} ·{" "}
           {formatCurrency(p.amount, currency)}
+          {p.proofKey ? <a className="underline print:hidden" href={"/api/billing/proof?payment="+encodeURIComponent(p.id)}>Download private proof</a> : <PaymentProof id={p.id}/> }
           {!["DRAFT", "CANCELLED"].includes(invoice.status) && (
             <>
               <a

@@ -1,3 +1,4 @@
+import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
 import { UserRole } from "@prisma/client";
 import { redirect, notFound } from "next/navigation";
@@ -24,6 +25,7 @@ export default async function EditInvoicePage(props: any) {
 
   const availableTasks = await getAvailableTasksForInvoice(invoice.projectId, invoice.id);
 
+  const origin=(await prisma.agencySettings.findFirst({select:{taxId:true}}))?.taxId?.slice(0,2)??"";
   return (
     <div className="w-full px-6 py-6 min-h-[calc(100vh-56px)] space-y-6 max-w-[1600px] mx-auto pb-16 text-white bg-transparent selection:bg-red-500/30 flex flex-col items-center">
       <div className="w-full max-w-4xl mb-10 flex flex-col md:flex-row justify-between items-start md:items-end border-b border-white/10 pb-6 gap-6">
@@ -48,7 +50,7 @@ export default async function EditInvoicePage(props: any) {
         </Link>
       </div>
 
-      <EditInvoiceClient invoice={invoice} availableTasks={availableTasks} />
+      <EditInvoiceClient origin={origin} invoice={invoice} availableTasks={availableTasks} />
     </div>
   );
 }

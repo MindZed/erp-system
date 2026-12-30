@@ -1,0 +1,2 @@
+ALTER TABLE "Invoice" ADD COLUMN IF NOT EXISTS "billingAddress" TEXT;
+ALTER TABLE "InvoicePayment" ADD COLUMN IF NOT EXISTS "proofKey" TEXT;

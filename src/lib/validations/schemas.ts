@@ -1,3 +1,4 @@
+import {gstSchema} from "../billing/gst";
 import { z } from "zod";
 import { UserRole, ClientStatus, ProjectStatus, Priority, TaskStatus, InvoiceStatus, BillingCycle, ExpenseCategory } from "@prisma/client";
 
@@ -109,7 +110,9 @@ export const createInvoiceSchema = z.object({
   igstRate: z.number().min(0).max(50).optional(),
   dueDate: z.string().optional(),
   notes: z.string().max(3000).optional(),
-  discountAmount: z.number().min(0).optional(),
+  gstDetails: gstSchema.optional(),
+  billingAddress: z.string().trim().max(400).optional(),
+  discountAmount: z.number().min(0).refine(n => n === Number(n.toFixed(2)), "Discount must have at most two decimals").optional(),
   customLineItems: z
     .array(
       z.object({

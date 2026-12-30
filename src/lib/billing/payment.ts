@@ -13,6 +13,7 @@ export async function settle(
   key: string,
   userId: string,
   role: string,
+  proof?: File,
 ) {
   const { invoiceId, amount, method, reference, notes } = receipt;
   const cents = minor(amount);
@@ -48,9 +49,10 @@ export async function settle(
         throw Error("Payment reference already recorded.");
       const paid = received === minor(invoice.totalAmount);
       const now = new Date();
+      const proofKey = proof ? await (await import("./proof")).storeProof(invoiceId, key, proof) : null;
       await tx.invoicePayment.create({
         data: {
-          id: key,
+          id: key, proofKey,
           invoiceId,
           amount,
           method,

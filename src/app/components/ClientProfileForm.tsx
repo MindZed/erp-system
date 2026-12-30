@@ -107,6 +107,13 @@ export default function ClientProfileForm({ client }: ClientProfileFormProps) {
           </div>
         </div>
 
+        <label className="block text-sm text-white">Billing address
+          <textarea name="address" rows={3} maxLength={400} defaultValue={client.address||""}
+            placeholder="Street, locality, city, state, PIN and country"
+            className="mt-2 w-full bg-zBlack border border-zGrey-2 rounded-xl p-4 text-white"/>
+          <span className="text-xs text-zGrey-3">Used for new invoices. Issued documents keep their saved address.</span>
+        </label>
+
         {/* --- SECTION 3: DIGITAL & STAKEHOLDERS --- */}
         <div>
           <h3 className="text-sm font-black uppercase tracking-[0.2em] text-primaryRed mb-6 border-b border-zGrey-2 pb-2">

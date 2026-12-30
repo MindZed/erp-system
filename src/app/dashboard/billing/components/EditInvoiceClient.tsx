@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import GstFields, {readGST} from "./GstFields";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { updateInvoice } from "@/actions/billing/invoice.actions";
@@ -10,6 +11,7 @@ import HeroDatePicker from "@/app/components/ui/HeroDatePicker";
 import { CURRENCY_OPTIONS, formatCurrency, getCurrencySymbol } from "@/lib/currency";
 
 interface EditInvoiceClientProps {
+  origin:string;
   invoice: any;
   availableTasks: any[];
 }
@@ -21,7 +23,7 @@ interface CustomLineItem {
   unitPrice: number;
 }
 
-export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoiceClientProps) {
+export default function EditInvoiceClient({ origin, invoice, availableTasks }: EditInvoiceClientProps) {
   const router = useRouter();
 
   const [selectedTaskIds, setSelectedTaskIds] = useState<string[]>(
@@ -79,6 +81,11 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
     );
   };
 
+  const [reverse,setReverse]=useState<boolean>(invoice.gstDetails?.reverse ?? false);
+  const gstItems=Array.from(new Set([
+    ...availableTasks.filter(t=>selectedTaskIds.includes(t.id)).map(t=>String(t.name).trim()),
+    ...customLineItems.map(t=>t.description.trim())
+  ].filter(Boolean)));
   const tasksSubtotal = availableTasks
     .filter((t) => selectedTaskIds.includes(t.id))
     .reduce((sum, t) => sum + (t.price || 0), 0);
@@ -91,9 +98,9 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
   const subtotal = tasksSubtotal + customItemsSubtotal;
   const taxableAmount = Math.max(0, subtotal - discountAmount);
 
-  const cgstAmount = taxType === "CGST_SGST" ? (taxableAmount * cgstRate) / 100 : 0;
-  const sgstAmount = taxType === "CGST_SGST" ? (taxableAmount * sgstRate) / 100 : 0;
-  const igstAmount = taxType === "IGST" ? (taxableAmount * igstRate) / 100 : 0;
+  const cgstAmount = !reverse && taxType === "CGST_SGST" ? (taxableAmount * cgstRate) / 100 : 0;
+  const sgstAmount = !reverse && taxType === "CGST_SGST" ? (taxableAmount * sgstRate) / 100 : 0;
+  const igstAmount = !reverse && taxType === "IGST" ? (taxableAmount * igstRate) / 100 : 0;
   const totalAmount = taxableAmount + cgstAmount + sgstAmount + igstAmount;
   const balanceDue = totalAmount - (invoice.amountPaid || 0);
 
@@ -119,6 +126,8 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
     setIsSubmitting(true);
     try {
       const res = await updateInvoice({
+        gstDetails: taxType==="NONE"?undefined:readGST(e.currentTarget as HTMLFormElement,gstItems,reverse),
+        billingAddress: String(new FormData(e.currentTarget as HTMLFormElement).get("billingAddress") ?? ""),
         invoiceId: invoice.id,
         clientId: invoice.clientId,
         taskIds: selectedTaskIds,
@@ -319,6 +328,11 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
         </div>
       </div>
 
+      <label className="block text-sm text-white/80">Client billing address
+        <textarea  name="billingAddress" required={taxType!=="NONE"} maxLength={400} defaultValue={invoice.billingAddress ?? invoice.client?.address ?? ""} rows={3}
+          placeholder="Street, city, state, PIN and country" className="mt-2 block w-full rounded-xl border border-white/15 bg-black/30 p-3 text-white"/>
+        <span className="text-xs text-zinc-400">Printed on this invoice. Defaults to the client profile address.</span>
+      </label>
       {/* 4. TAX & DISCOUNTS */}
       <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
         <div>
@@ -376,6 +390,8 @@ export default function EditInvoiceClient({ invoice, availableTasks }: EditInvoi
         </div>
 
         {/* 5. ADDITIONAL PARAMETERS */}
+        {taxType!=="NONE" && <GstFields initial={invoice.gstDetails} gstin={invoice.client?.gstId} items={gstItems} reverse={reverse} setReverse={setReverse} origin={origin} change={setTaxType}/>}
+
         <div>
           <h3 className="text-sm font-black uppercase tracking-[0.2em] text-red-400 mb-6 border-b border-white/10 pb-2 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]">
             4. Additional Parameters

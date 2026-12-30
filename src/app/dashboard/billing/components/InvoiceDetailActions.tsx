@@ -84,7 +84,7 @@ export default function InvoiceDetailActions({
 
     setIsProcessing(true);
     try {
-      const res = await recordPayment(invoiceId, paymentAmount, paymentMethod, paymentReference,undefined,receiptKey);
+      const res = await recordPayment(invoiceId, paymentAmount, paymentMethod, paymentReference,undefined,receiptKey,new FormData(e.currentTarget as HTMLFormElement));
       if (res.success) {
         toast.success(res.message);
         setShowPaymentModal(false);
@@ -161,7 +161,7 @@ export default function InvoiceDetailActions({
 
       {showPaymentModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="bg-[#131313] border border-white/10 p-8 rounded-3xl shadow-2xl w-full max-w-md animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-[#131313] border border-white/10 p-8 rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
             <div className="flex justify-between items-center mb-6">
               <h2 className="text-lg font-black uppercase tracking-widest text-emerald-400">
                 Log Client Payment ({currency})
@@ -215,6 +215,9 @@ export default function InvoiceDetailActions({
                 />
               </div>
 
+              <label className="block text-xs text-zinc-300">Private payment proof (optional) · PDF, JPG or PNG up to 5 MB
+                <input type="file" name="proof" accept="image/jpeg,image/png,application/pdf" className="block mt-2 w-full file:bg-white/10 file:p-2"/>
+              </label>
               <div className="flex gap-4 pt-4 border-t border-white/5">
                 <button
                   type="button"

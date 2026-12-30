@@ -1,4 +1,6 @@
 "use server";
+import {checkGST,type GST} from "@/lib/billing/gst";
+import {Prisma} from "@prisma/client";
 
 import { generateAtomicInvoiceNumber } from "@/lib/billing/sequence";
 import { after } from "next/server";
@@ -49,6 +51,8 @@ export type CreateInvoiceInput = {
   igstRate?: number;
   dueDate?: string;
   notes?: string;
+  gstDetails?: GST;
+  billingAddress?: string;
   discountAmount?: number;
   customLineItems?: {
     description: string;
@@ -105,6 +109,7 @@ export async function createInvoice(input: CreateInvoiceInput) {
     }
 
     const discountAmount = data.discountAmount || 0;
+    if (discountAmount > subtotal) throw Error("Discount exceeds subtotal.");
     const taxableAmount = Math.max(0, subtotal - discountAmount);
 
     let cgstAmount = 0;
@@ -116,10 +121,10 @@ export async function createInvoice(input: CreateInvoiceInput) {
 
     const effectiveTaxType = data.gstEnabled ? data.taxType : "NONE";
 
-    if (effectiveTaxType === "CGST_SGST") {
+    if (effectiveTaxType === "CGST_SGST" && !input.gstDetails?.reverse) {
       cgstAmount = Number(((taxableAmount * cgstRate) / 100).toFixed(2));
       sgstAmount = Number(((taxableAmount * sgstRate) / 100).toFixed(2));
-    } else if (effectiveTaxType === "IGST") {
+    } else if (effectiveTaxType === "IGST" && !input.gstDetails?.reverse) {
       igstAmount = Number(((taxableAmount * igstRate) / 100).toFixed(2));
     }
 
@@ -142,6 +147,8 @@ export async function createInvoice(input: CreateInvoiceInput) {
       const newInvoice = await tx.invoice.create({
         data: {
           invoiceNumber,
+          gstDetails: data.gstEnabled ? data.gstDetails : undefined,
+          billingAddress: data.billingAddress || null,
           clientId: data.clientId,
           projectId: data.projectId,
           currency: data.currency,
@@ -268,7 +275,13 @@ export async function updateInvoiceStatus(id: string, status: InvoiceStatus) {
           where: { id, status: "DRAFT", amountPaid: 0, totalAmount: { gt: 0 } },
           data: { status },
         });
-        await capture(tx, id);
+        const issued = await capture(tx, id);
+        if (row.gstEnabled) {
+          const {company,invoice} = issued.snapshot as unknown as import("@/lib/billing/documents").Snapshot;
+          if (!company.address || !invoice.client.address) throw Error("Supplier and client billing addresses required. Edit the draft.");
+          const g=checkGST(row.gstDetails,row.taxType,company.taxId,[...invoice.tasks.map(t=>t.name),...invoice.lineItems.map(l=>l.description)]);
+          if(g.reverse && (row.cgstAmount || row.sgstAmount || row.igstAmount)) throw Error("Review reverse charge amounts.");
+        }
         await tx.auditLog.create({
           data: {
             userId,
@@ -359,6 +372,8 @@ export type UpdateInvoiceInput = {
     quantity: number;
     unitPrice: number;
   }[];
+  gstDetails?: GST;
+  billingAddress?: string;
   discountAmount?: number;
   currency?: string;
   exchangeRateToBase?: number;
@@ -415,6 +430,7 @@ export async function updateInvoice(input: UpdateInvoiceInput) {
     }
 
     const discountAmount = input.discountAmount || 0;
+    if (discountAmount > subtotal) throw Error("Discount exceeds subtotal.");
     const taxableAmount = Math.max(0, subtotal - discountAmount);
 
     let cgstAmount = 0;
@@ -427,10 +443,10 @@ export async function updateInvoice(input: UpdateInvoiceInput) {
       ? input.taxType || "CGST_SGST"
       : "NONE";
 
-    if (effectiveTaxType === "CGST_SGST") {
+    if (effectiveTaxType === "CGST_SGST" && !input.gstDetails?.reverse) {
       cgstAmount = Number(((taxableAmount * cgstRate) / 100).toFixed(2));
       sgstAmount = Number(((taxableAmount * sgstRate) / 100).toFixed(2));
-    } else if (effectiveTaxType === "IGST") {
+    } else if (effectiveTaxType === "IGST" && !input.gstDetails?.reverse) {
       igstAmount = Number(((taxableAmount * igstRate) / 100).toFixed(2));
     }
 
@@ -493,6 +509,8 @@ export async function updateInvoice(input: UpdateInvoiceInput) {
       await tx.invoice.update({
         where: { id: input.invoiceId },
         data: {
+          gstDetails: input.gstEnabled && valid.data.gstDetails ? valid.data.gstDetails : Prisma.DbNull,
+          billingAddress: valid.data.billingAddress || null,
           clientId: input.clientId,
           currency,
           exchangeRateToBase,
@@ -614,6 +632,7 @@ export async function recordPayment(
   reference?: string,
   notes?: string,
   key?: string,
+  upload?: FormData,
 ) {
   try {
     const { userId, role } = await checkBillingAuth();
@@ -634,7 +653,8 @@ export async function recordPayment(
 
     if (!key || !/^[a-f0-9-]{36}$/.test(key))
       throw Error("Missing receipt identifier. Reload the invoice.");
-    const invoice = await settle(prisma, parsed.data, key, userId, role);
+    const file = upload?.get("proof");
+    const invoice = await settle(prisma, parsed.data, key, userId, role, file instanceof File && file.size ? file : undefined);
     after(() => archivePending(invoiceId));
     invalidateDashboardCache();
     revalidatePath(`/dashboard/billing/${invoiceId}`);
@@ -649,4 +669,19 @@ export async function recordPayment(
       message: error.message || "Failed to record payment.",
     };
   }
+}
+
+export async function attachPaymentProof(data: FormData) {
+  const { userId,role } = await checkBillingAuth();
+  const id=String(data.get("payment"));
+  const file=data.get("proof");
+  if (!(file instanceof File)) throw Error("Select a payment proof.");
+  const p=await prisma.invoicePayment.findUniqueOrThrow({where:{id,proofKey:null}});
+  const {storeProof}=await import("@/lib/billing/proof");
+  const proofKey=await storeProof(p.invoiceId,id,file);
+  await prisma.$transaction([
+    prisma.invoicePayment.update({where:{id,proofKey:null},data:{proofKey}}),
+    prisma.auditLog.create({data:{userId,userRole:role,targetId:p.invoiceId,action:"PAYMENT_PROOF_ADDED",details:id}})
+  ]);
+  revalidatePath("/dashboard/billing/"+p.invoiceId);
 }

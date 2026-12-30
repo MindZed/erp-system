@@ -27,13 +27,14 @@ export default async function NewInvoicePage() {
         select: {
           id: true,
           name: true,
-          preferredCurrency: true,
+          preferredCurrency: true, gstId:true, address: true,
         }
       }
     },
     orderBy: { createdAt: "desc" }
   });
 
+  const origin=(await prisma.agencySettings.findFirst({select:{taxId:true}}))?.taxId?.slice(0,2)??"";
   return (
     <div className="w-full px-6 py-6 min-h-[calc(100vh-56px)] space-y-6 max-w-[1600px] mx-auto pb-16 text-white bg-transparent selection:bg-red-500/30 flex flex-col items-center">
       <div className="w-full max-w-4xl mb-10 flex flex-col md:flex-row justify-between items-start md:items-end border-b border-white/10 pb-6 gap-6">
@@ -58,7 +59,7 @@ export default async function NewInvoicePage() {
         </Link>
       </div>
 
-      <InvoiceWizardClient projects={projects} />
+      <InvoiceWizardClient origin={origin} projects={projects} />
     </div>
   );
 }

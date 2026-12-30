@@ -1,3 +1,4 @@
+import {states,type GST} from "./gst";
 import PDFDocument from "pdfkit";
 import { toWords } from "number-to-words";
 import { join } from "node:path";
@@ -153,6 +154,7 @@ export async function invoicePdf(
     let y = block(name, 154, 13, "7");
     if (address) y = block(address, y, 9, "4");
     if (gst) y = block("GSTIN  " + gst, y, 9, "4");
+    else if (x !== 38 && i.gstEnabled && i.gstDetails && !(i.gstDetails as GST).registered) y = block("Unregistered recipient", y, 9, "4");
     return y;
   }
   let y =
@@ -183,6 +185,12 @@ export async function invoicePdf(
     text(x, y + 28, v, w, 10, "6");
   }
   y += 58;
+  const gst = i.gstEnabled ? i.gstDetails as GST | null : null;
+  if(gst) {
+    text(38,y,"Place of supply: "+states[gst.state]+" ("+gst.state+")",335,9,"6");
+    text(380,y,"Reverse charge: "+(gst.reverse?"Yes":"No"),176,9,"6",ink,true);
+    y+=24;
+  }
   function more() {
     d.addPage();
     top();
@@ -233,7 +241,8 @@ export async function invoicePdf(
     return lines;
   }
   for (const row of rows) {
-    const lines = wrapped(row.description, 218);
+    const code = gst?.codes.find(c=>c.item===row.description.trim())?.code;
+    const lines = wrapped(row.description+(code?"\nHSN/SAC  "+code:""), 218);
     for (let k = 0; k < lines.length; k += 30) {
       const group = lines.slice(k, k + 30),
         h = 22 + group.length * 14;
@@ -253,6 +262,7 @@ export async function invoicePdf(
   }
   const totals: [string, number][] = [["Subtotal", i.subtotal]];
   if (i.discountAmount) totals.push(["Discount", -i.discountAmount]);
+  if (i.gstEnabled) totals.push(["Taxable value",i.subtotal-i.discountAmount]);
   if (i.gstEnabled && i.taxType === "CGST_SGST")
     totals.push(
       ["CGST  " + i.cgstRate + "%", i.cgstAmount],

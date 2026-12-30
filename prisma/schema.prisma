@@ -674,6 +674,8 @@ model InvoiceSequence {
 }
 
 model Invoice {
+  gstDetails Json?
+  billingAddress String?
   hostingEvents HostingEvent[]
   documents InvoiceDocument[]
   id            String        @id @default(cuid())
@@ -751,6 +753,7 @@ model InvoiceDocument {
 }
 
 model InvoicePayment {
+  proofKey String?
   id          String   @id @default(cuid())
   invoiceId   String
   invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Restrict)

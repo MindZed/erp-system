@@ -85,7 +85,7 @@ export async function updateClientDetails(
           status: status,
           industry: industry?.trim() || null,
           website: website?.trim() || null,
-          address: address?.trim() || null,
+          address: formData.has("address") ? address?.trim() || null : undefined,
           gstId: gstId?.trim() || null,
           companySize: companySize?.trim() || null,
           ceoName: ceoName?.trim() || null,

@@ -2,6 +2,7 @@
 
 import {dayAfter} from "@/lib/billing/status";
 import { useState, useEffect } from "react";
+import GstFields, {readGST} from "./GstFields";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { getUnbilledTasks, createInvoice } from "@/actions/billing/invoice.actions";
@@ -11,6 +12,7 @@ import HeroDatePicker from "@/app/components/ui/HeroDatePicker";
 import { CURRENCY_OPTIONS, formatCurrency, getCurrencySymbol } from "@/lib/currency";
 
 interface InvoiceWizardClientProps {
+  origin:string;
   projects: any[];
 }
 
@@ -21,7 +23,7 @@ interface CustomLineItem {
   unitPrice: number;
 }
 
-export default function InvoiceWizardClient({ projects }: InvoiceWizardClientProps) {
+export default function InvoiceWizardClient({ origin, projects }: InvoiceWizardClientProps) {
   const router = useRouter();
 
   const [selectedProjectId, setSelectedProjectId] = useState("");
@@ -50,6 +52,7 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
       return;
     }
 
+    setReverse(false);
     setDiscountAmount(0);
     setCustomLineItems([]);
     setSelectedTaskIds([]);
@@ -108,6 +111,11 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
   const selectedProject = projects.find((p) => p.id === selectedProjectId);
   const symbol = getCurrencySymbol(currency);
 
+  const [reverse,setReverse]=useState<boolean>(false);
+  const gstItems=Array.from(new Set([
+    ...tasks.filter(t=>selectedTaskIds.includes(t.id)).map(t=>String(t.name).trim()),
+    ...customLineItems.map(t=>t.description.trim())
+  ].filter(Boolean)));
   const tasksSubtotal = tasks
     .filter((t) => selectedTaskIds.includes(t.id))
     .reduce((sum, t) => sum + (t.price || 0), 0);
@@ -120,9 +128,9 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
   const subtotal = tasksSubtotal + customItemsSubtotal;
   const taxableAmount = Math.max(0, subtotal - discountAmount);
 
-  const cgstAmount = taxType === "CGST_SGST" ? (taxableAmount * cgstRate) / 100 : 0;
-  const sgstAmount = taxType === "CGST_SGST" ? (taxableAmount * sgstRate) / 100 : 0;
-  const igstAmount = taxType === "IGST" ? (taxableAmount * igstRate) / 100 : 0;
+  const cgstAmount = !reverse && taxType === "CGST_SGST" ? (taxableAmount * cgstRate) / 100 : 0;
+  const sgstAmount = !reverse && taxType === "CGST_SGST" ? (taxableAmount * sgstRate) / 100 : 0;
+  const igstAmount = !reverse && taxType === "IGST" ? (taxableAmount * igstRate) / 100 : 0;
   const totalAmount = taxableAmount + cgstAmount + sgstAmount + igstAmount;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -150,6 +158,8 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
     setIsSubmitting(true);
     try {
       const res = await createInvoice({
+        gstDetails: taxType==="NONE"?undefined:readGST(e.currentTarget as HTMLFormElement,gstItems,reverse),
+        billingAddress: String(new FormData(e.currentTarget as HTMLFormElement).get("billingAddress") ?? ""),
         projectId: selectedProjectId,
         clientId: selectedProject.client.id,
         taskIds: selectedTaskIds,
@@ -225,6 +235,11 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
       </div>
 
       {/* 2. LINE ITEMS SELECTION */}
+      {selectedProject && (<label className="block text-sm text-white/80">Client billing address
+        <textarea key={selectedProjectId} name="billingAddress" required={taxType!=="NONE"} maxLength={400} defaultValue={selectedProject?.client?.address ?? ""} rows={3}
+          placeholder="Street, city, state, PIN and country" className="mt-2 block w-full rounded-xl border border-white/15 bg-black/30 p-3 text-white"/>
+        <span className="text-xs text-zinc-400">Printed on this invoice. Defaults to the client profile address.</span>
+      </label>)}
       {selectedProject?.budgetAmount > 0 && !selectedProject.invoices.length && (
         <section className="rounded-xl border border-sky-400/30 bg-sky-400/5 p-4 space-y-2">
           <h3 className="font-semibold">Full project invoice · before tax</h3>
@@ -415,6 +430,8 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
               </div>
             </div>
           </div>
+
+        {taxType!=="NONE" && <GstFields key={selectedProjectId} gstin={selectedProject?.client?.gstId} items={gstItems} reverse={reverse} setReverse={setReverse} origin={origin} change={setTaxType}/>}
 
           <div>
             <h3 className="text-sm font-black uppercase tracking-[0.2em] text-red-400 mb-6 border-b border-white/10 pb-2 drop-shadow-[0_0_10px_rgba(239,68,68,0.3)]">

@@ -1,3 +1,4 @@
+import type { GST } from "./gst";
 import type { Prisma } from "@prisma/client";
 import { createHash } from "node:crypto";
 import { indiaDay, paymentState } from "./status";
@@ -44,11 +45,13 @@ export async function capture(tx: Prisma.TransactionClient, id: string) {
     where: { id },
     include: invoiceInclude,
   });
-  const first = await tx.invoiceDocument.findFirst({
+  if (current.billingAddress) current.client.address = current.billingAddress;
+  if (current.gstEnabled && current.gstDetails) current.client.gstId = (current.gstDetails as GST).gstin || null;
+  const latest = await tx.invoiceDocument.findFirst({
     where: { invoiceId: id },
-    orderBy: { createdAt: "asc" },
+    orderBy: { createdAt: "desc" },
   });
-  const original = first?.snapshot as unknown as Snapshot | undefined;
+  const original = latest?.snapshot as unknown as Snapshot | undefined;
   const company =
     original?.company ??
     (await tx.agencySettings.findFirst({

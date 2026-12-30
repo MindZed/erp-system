@@ -1,3 +1,4 @@
+import {indiaDay} from "@/lib/billing/status";
 // src/app/dashboard/billing/page.tsx
 
 import React from "react";
@@ -31,6 +32,11 @@ export default async function BillingDashboardPage() {
 
   return (
     <div className="w-full px-6 py-6 bg-[#060010] min-h-[calc(100vh-56px)] space-y-6 max-w-[1600px] mx-auto pb-16">
+      <form method="get" action="/api/billing/gst" className="flex flex-wrap gap-3 items-center text-sm text-zinc-300">
+        <label>GST sales review <input className="rounded-lg p-2 bg-zinc-900" type="month" name="month" defaultValue={indiaDay().slice(0,7)} required/></label>
+        <button className="rounded-lg bg-white/10 px-3 py-2">Download CSV</button>
+        <span className="text-xs">By invoice date · excludes drafts · review before filing</span>
+      </form>
       {/* Top Header Title Area */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pt-1">
         <div>
