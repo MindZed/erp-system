@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import React from "react";
 import TaskRowClient from "./components/TaskRowClient";
+import CompletePending from "./components/CompletePending";
 import ProjectGanttChart from "./components/ProjectGanttChart";
 import BillingOverviewPanel from "./components/BillingOverviewPanel";
 import ExternalDependenciesPanel from "./components/ExternalDependenciesPanel";
@@ -392,6 +393,8 @@ export default async function ProjectDetailPage(props: any) {
 
             {canManageTasks && (
               <div className="flex flex-wrap items-center gap-2">
+                {userRole === UserRole.ADMIN && !["COMPLETED","CANCELLED"].includes(project.status) &&
+                  projectRaw?.tasks.some(t => t.status === "PENDING") && <CompletePending projectId={projectId} />}
                 {(userRole === UserRole.ADMIN || userId === project.manager.id) && !["COMPLETED","CANCELLED"].includes(project.status) && (
                   <Link href={`/dashboard/projects/assistant?project=${project.id}`} className="h-8 px-3 inline-flex items-center rounded-lg border border-red-400/30 bg-red-500/10 text-xs text-red-200">Generate tasks with AI</Link>
                 )}
