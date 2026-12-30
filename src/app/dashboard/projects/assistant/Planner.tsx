@@ -1,4 +1,5 @@
 "use client";
+import TaskPrices from "../components/TaskPrices";
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -460,8 +461,7 @@ export default function Planner({
             planned
           </h2>
           <p>
-            Allocations are estimates only. No invoice or billable price will be
-            created.
+            Allocations are estimates. Set final prices under Client billing below. Approval does not issue an invoice.
           </p>
           {p.tasks.map((t, i) => (
             <details className={panel} key={i}>
@@ -634,6 +634,13 @@ export default function Planner({
           >
             Add task
           </button>
+          <div className={panel}>
+            <h3 className="font-semibold">Client billing</h3>
+            <p className="text-sm text-zinc-400">Optional. Review prices after AI revisions. Renamed tasks need a new price.</p>
+            <TaskPrices currency={p.currency}
+              rows={p.tasks.map(t => ({name:t.name, planned:t.allocation, price:t.price ?? null}))}
+              onApply={prices => update({tasks:p.tasks.map((t,i) => ({...t, price:prices[i]}))})} />
+          </div>
           {errors.map((e) => (
             <p key={e} role="alert" className="text-red-300">
               {e}

@@ -116,12 +116,16 @@ test(
       db.aIProjectDraft.create({
         data: { plan: p, userId: manager.id, targetId },
       });
+    data.tasks[0].price = 15.25;
+    data.tasks[1].price = 8;
     const d = await draft(data);
     await assert.rejects(access(db, employee.id, null));
     await assert.rejects(approve(db, other.id, d.id, 1));
     await assert.rejects(approve(db, manager.id, d.id, 3));
     const result = await approve(db, manager.id, d.id, 1);
     const id = result.projectId;
+    const quotes = await db.task.findMany({where:{projectId:id},orderBy:{price:"asc"},select:{price:true,plannedAmount:true}});
+    assert.deepEqual(quotes, [{price:8,plannedAmount:10},{price:15.25,plannedAmount:10}]);
     const founder = await db.user.create({ data: { role: "ADMIN" } });
     const colleague = await db.user.create({ data: { role: "ADMIN" } });
     await assert.rejects(access(db, manager.id, null, "ADMIN"));
@@ -188,7 +192,8 @@ test(
           {
             ...task,
             owner: employee.id,
-            allocation: null,
+            allocation: 0,
+            price: 25,
             name: "Deploy",
             subtasks: [],
           },
@@ -197,6 +202,7 @@ test(
       id,
     );
     const appended = await approve(db, manager.id, addition.id, 1);
+    assert.equal((await db.task.findFirstOrThrow({where:{projectId:id,name:"Deploy"}})).price,25);
     assert.equal(appended.notifications.length, 1);
     assert.equal(await db.task.count({ where: { projectId: id } }), 3);
     const now = new Date("2026-12-02T04:00:00Z");

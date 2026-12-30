@@ -27,7 +27,10 @@ export const proposal = z.object({
   budget: money,
   tasks: z.array(task).min(1).max(40),
 });
+// Client prices are entered by people and excluded from the AI proposal schema.
+export const billablePrice = money.refine(v => v === null || Number(v.toFixed(2)) === v, "Use at most two decimal places.");
 export const schema = proposal.extend({
+  tasks: z.array(task.extend({ price: billablePrice.optional() })).min(1).max(40),
   clientId: label,
   managerId: label,
   team: z.array(label).min(1).max(50),

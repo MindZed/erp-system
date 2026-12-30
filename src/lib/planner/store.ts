@@ -199,6 +199,7 @@ export async function approve(
           endDate: date(t.end),
           estimatedHours: t.hours,
           plannedAmount: t.allocation,
+          price: t.price ?? null,
           createdById: userId,
           milestoneId: stages.get(t.milestone),
         })),
@@ -237,7 +238,7 @@ export async function approve(
           userRole: role,
           targetId: projectId,
           action: "AI_PLAN_APPROVED",
-          details: JSON.stringify({ draft: id, tasks: ids }),
+          details: JSON.stringify({ draft: id, tasks: ids, prices: p.tasks.map(t => t.price ?? null) }),
         },
       });
       await tx.aIProjectDraft.update({

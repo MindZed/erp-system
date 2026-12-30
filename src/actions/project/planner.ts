@@ -188,6 +188,7 @@ export async function generateProjectPlan(
           priority: prior.priority,
           tasks: prior.tasks.map((t) => ({
             ...convert(t),
+            price: undefined,
             subtasks: t.subtasks.map(convert),
           })),
         },
@@ -220,6 +221,11 @@ export async function generateProjectPlan(
           i === index ? candidate.tasks[i] : t,
         ),
       };
+    }
+    // Never carry a quote onto a different task after AI changes the scope.
+    for (const task of plan.tasks) {
+      const original = prior?.tasks.find(t => t.name === task.name);
+      if (original?.price != null) task.price = original.price;
     }
     if (plan.budget === null) {
       for (const task of plan.tasks) task.allocation = null;

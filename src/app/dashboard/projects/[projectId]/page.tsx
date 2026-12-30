@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import React from "react";
 import TaskRowClient from "./components/TaskRowClient";
+import TaskPrices from "../components/TaskPrices";
 import CompletePending from "./components/CompletePending";
 import ProjectGanttChart from "./components/ProjectGanttChart";
 import BillingOverviewPanel from "./components/BillingOverviewPanel";
@@ -393,6 +394,13 @@ export default async function ProjectDetailPage(props: any) {
 
             {canManageTasks && (
               <div className="flex flex-wrap items-center gap-2">
+                {projectRaw && (userRole === UserRole.ADMIN || userId === project.manager.id) &&
+                  project.status !== "CANCELLED" && projectRaw.tasks.some(t => !t.invoiceId) && (
+                  <TaskPrices projectId={projectId} currency={project.currency}
+                    rows={projectRaw.tasks.filter(t => !t.invoiceId).map(t => ({
+                      id: t.id, name: t.name, planned: t.plannedAmount, price: t.price, updatedAt: t.updatedAt.toISOString(),
+                    }))} />
+                )}
                 {userRole === UserRole.ADMIN && !["COMPLETED","CANCELLED"].includes(project.status) &&
                   projectRaw?.tasks.some(t => t.status === "PENDING") && <CompletePending projectId={projectId} />}
                 {(userRole === UserRole.ADMIN || userId === project.manager.id) && !["COMPLETED","CANCELLED"].includes(project.status) && (
