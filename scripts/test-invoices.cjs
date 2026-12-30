@@ -147,10 +147,18 @@ test(
     await assert.rejects(pay(46640.01));
     await assert.rejects(pay(0.001));
     const partial = await render("partial");
+    const { receiptFile, receiptPdf } = require("../src/lib/billing/receipt");
+    const slip = await receiptFile(id, key);
+    assert.equal(slip.bytes.subarray(0, 5).toString(), "%PDF-");
+    assert.equal(slip.saved, cloud);
+    assert.equal(await receiptFile("different-invoice", key), null);
+    await assert.rejects(receiptPdf(partial.snapshot, "missing"));
+    fs.writeFileSync(path.join(os.tmpdir(), "mz-slip.pdf"), slip.bytes);
     assert.equal(partial.snapshot.invoice.amountPaid, 10000);
     const attempts = await Promise.allSettled([pay(46640), pay(46640)]);
     assert.equal(attempts.filter((t) => t.status === "fulfilled").length, 1);
     const full = await render("paid");
+    if (cloud) assert.deepEqual((await receiptFile(id, key)).bytes, slip.bytes);
     assert.equal(full.snapshot.invoice.payments.length, 2);
     assert.equal(full.snapshot.invoice.status, "PAID");
     assert.equal(

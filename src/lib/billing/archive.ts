@@ -24,17 +24,20 @@ export function storage() {
   });
 }
 export const bucket = () => process.env.R2_BUCKET || "infinity-erp";
-async function generate(snapshot: Snapshot) {
+export async function branding() {
   const asset = async (name: string) =>
     process.env[name]
       ? readFile(process.env[name]!)
       : process.env[name + "_BASE64"]
         ? Buffer.from(process.env[name + "_BASE64"]!, "base64")
         : undefined;
-  return invoicePdf(snapshot, {
+  return {
     seal: await asset("INVOICE_SEAL"),
     signature: await asset("INVOICE_SIGNATURE"),
-  });
+  };
+}
+async function generate(snapshot: Snapshot) {
+  return invoicePdf(snapshot, await branding());
 }
 export async function documentBytes(row: {
   id: string;

@@ -1,5 +1,6 @@
 // src/actions/recon/recon.actions.ts
 "use server";
+import { addresses, validRecipients } from "@/lib/billing/hosting";
 
 import prisma from "@/lib/prisma";
 import { auth } from "@/auth";
@@ -859,7 +860,9 @@ export async function sendReconEmail(
   reconId: string,
   recipientEmail: string,
   customMessage?: string,
-  pdfBase64?: string
+  pdfBase64?: string,
+  cc = "",
+  bcc = ""
 ) {
   const user = await getAuthUser();
 
@@ -869,7 +872,7 @@ export async function sendReconEmail(
   if (!recon) throw new Error("Audit record not found");
 
   const trimmedEmail = recipientEmail.trim().toLowerCase();
-  if (!trimmedEmail || !trimmedEmail.includes("@")) {
+  if (addresses(trimmedEmail).length !== 1 || !validRecipients({to:trimmedEmail,cc,bcc})) {
     throw new Error("Invalid recipient email address.");
   }
 
@@ -936,8 +939,11 @@ hello@mindzed.tech | https://mindzed.tech
     }
   }
 
+  if (attachments?.[0]?.content.subarray(0,5).toString() !== "%PDF-") throw Error("Generate the audit PDF before sending.");
   const result = await sendLeadOutreachEmail({
     to: trimmedEmail,
+    cc: addresses(cc),
+    bcc: addresses(bcc),
     subject,
     body: emailBody,
     leadName: recon.managerName || recon.businessName,

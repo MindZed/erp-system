@@ -10,7 +10,8 @@ import {
 } from "@/lib/billing/hosting";
 import { lastDay } from "@/lib/billing/sla";
 import { deliver } from "@/lib/billing/delivery";
-import { capture } from "@/lib/billing/documents";
+import { receiptFile } from "@/lib/billing/receipt";
+import { capture, type Snapshot } from "@/lib/billing/documents";
 import { documentBytes } from "@/lib/billing/archive";
 import { readSla } from "@/lib/billing/sla-storage";
 import { z } from "zod";
@@ -100,6 +101,8 @@ export async function sendDocument(input: unknown) {
       key: z.uuid(),
       invoiceId: z.string(),
       version: z.string(),
+      receipt: z.string().max(150).default(""),
+      history: z.string().max(100).default(""),
       file: z.string(),
       project: z.string(),
     })
@@ -110,7 +113,25 @@ export async function sendDocument(input: unknown) {
   const m = parsed.data;
   try {
     let content: Buffer, filename: string;
-    if (m.invoiceId) {
+    if (m.invoiceId && m.receipt) {
+      const slip = await receiptFile(m.invoiceId, m.receipt);
+      if (!slip?.saved)
+        return "Receipt unavailable. Check the payment and R2 archive.";
+      content = slip.bytes;
+      filename = slip.filename;
+    } else if (m.invoiceId && m.history) {
+      const prior = await db.invoiceDocument.findFirst({
+        where: { invoiceId: m.invoiceId, id: m.history },
+      });
+      if (!prior) return "Invoice version not found.";
+      const archived = await documentBytes({
+        ...prior,
+        snapshot: prior.snapshot as unknown as Snapshot,
+      });
+      if (!archived.saved) return "Archive this version before emailing it.";
+      content = archived.bytes;
+      filename = "Invoice-history-" + prior.id.slice(0, 12) + ".pdf";
+    } else if (m.invoiceId) {
       const doc = await db.$transaction((tx) => capture(tx, m.invoiceId), {
         isolationLevel: "RepeatableRead",
       });
@@ -134,7 +155,13 @@ export async function sendDocument(input: unknown) {
       {
         id: "mail-" + m.key,
         actor: userId,
-        kind: m.invoiceId ? "Invoice email" : "SLA email",
+        kind: m.receipt
+          ? "Receipt email"
+          : m.history
+            ? "Historical invoice email"
+            : m.invoiceId
+              ? "Invoice email"
+              : "SLA email",
         invoiceId: m.invoiceId || undefined,
       },
       { ...m, attachment: { content, filename } },
@@ -148,4 +175,45 @@ export async function sendDocument(input: unknown) {
   } catch {
     return "Could not confirm sending. Check the archive and Resend before retrying.";
   }
+}
+
+export async function setClientEmails(enabled: boolean, revision: number) {
+  const userId = await actor();
+  if (typeof enabled !== "boolean" || !Number.isSafeInteger(revision))
+    throw Error("Invalid settings");
+  const changed = await db.$transaction(async (tx) => {
+    const admin = await tx.user.findFirst({
+      where: {
+        id: userId,
+        isActive: true,
+        role: "ADMIN",
+        mustChangePassword: false,
+      },
+    });
+    if (!admin) throw Error("Administrator required");
+    await tx.clientEmailSettings.upsert({
+      where: { id: 1 },
+      create: { id: 1 },
+      update: {},
+    });
+    const update = await tx.clientEmailSettings.updateMany({
+      where: { id: 1, revision },
+      data: { enabled, revision: { increment: 1 } },
+    });
+    if (!update.count) return false;
+    await tx.auditLog.create({
+      data: {
+        userId,
+        userRole: "ADMIN",
+        action: "CLIENT_RENEWAL_EMAILS",
+        targetId: "global",
+        details: enabled ? "Enabled" : "Disabled",
+      },
+    });
+    return true;
+  });
+  revalidatePath("/dashboard/hosting");
+  return changed
+    ? "Saved. Scheduled client emails are " + (enabled ? "on." : "off.")
+    : "Another admin changed the setting. Review the refreshed value.";
 }

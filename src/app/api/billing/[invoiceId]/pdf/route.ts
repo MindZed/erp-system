@@ -1,3 +1,4 @@
+import { receiptFile } from "@/lib/billing/receipt";
 import { auth } from "@/auth";
 import db from "@/lib/prisma";
 import { capture, type Snapshot } from "@/lib/billing/documents";
@@ -17,7 +18,24 @@ export async function GET(
   const { invoiceId } = await params;
   const query = new URL(req.url).searchParams;
   const version = query.get("version");
+  const receipt = query.get("receipt");
   try {
+    if (receipt) {
+      const file = await receiptFile(invoiceId, receipt);
+      if (!file) return new Response("Receipt not found", { status: 404 });
+      return new Response(new Uint8Array(file.bytes), {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Cache-Control": "private, no-store",
+          "Content-Disposition":
+            (query.has("download") ? "attachment" : "inline") +
+            '; filename="' +
+            file.filename +
+            '"',
+          "X-Archive": file.saved ? "stored" : "preview",
+        },
+      });
+    }
     const doc = version
       ? await db.invoiceDocument.findFirst({
           where: { id: version, invoiceId },

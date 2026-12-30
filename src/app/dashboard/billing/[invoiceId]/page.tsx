@@ -141,30 +141,98 @@ export default async function InvoiceDetailPage(props: any) {
         </span>
       </section>
       {invoice.payments.map((p) => (
-        <p className="text-xs text-emerald-300" key={p.id}>
+        <div
+          className="flex items-center flex-wrap gap-3 text-xs text-emerald-300"
+          key={p.id}
+        >
           {p.paymentDate.toLocaleDateString("en-IN", {
             timeZone: "Asia/Kolkata",
           })}{" "}
           · {p.method.replaceAll("_", " ")} · {p.reference} ·{" "}
           {formatCurrency(p.amount, currency)}
-        </p>
+          {!["DRAFT", "CANCELLED"].includes(invoice.status) && (
+            <>
+              <a
+                className="underline"
+                target="_blank"
+                rel="noopener"
+                href={
+                  "/api/billing/" +
+                  invoice.id +
+                  "/pdf?receipt=" +
+                  encodeURIComponent(p.id)
+                }
+              >
+                View receipt
+              </a>
+              <a
+                className="underline"
+                href={
+                  "/api/billing/" +
+                  invoice.id +
+                  "/pdf?receipt=" +
+                  encodeURIComponent(p.id) +
+                  "&download"
+                }
+              >
+                Download
+              </a>
+              <EmailDocument
+                email={invoice.client.contactEmail || ""}
+                title={
+                  "Payment receipt for " +
+                  invoice.invoiceNumber +
+                  " · " +
+                  formatCurrency(p.amount, currency)
+                }
+                url={
+                  "/api/billing/" +
+                  invoice.id +
+                  "/pdf?receipt=" +
+                  encodeURIComponent(p.id)
+                }
+                invoiceId={invoice.id}
+                receipt={p.id}
+                buttonLabel="Email receipt"
+              />
+            </>
+          )}
+        </div>
       ))}
       {invoice.documents.length > 0 && (
         <details className="text-sm">
           <summary>Document history</summary>
           {invoice.documents.map((v) => (
-            <a
-              className="block py-2 underline"
-              key={v.id}
-              href={"/api/billing/" + invoice.id + "/pdf?version=" + v.id}
-              target="_blank"
-              rel="noopener"
-            >
-              {v.createdAt.toLocaleString("en-IN", {
-                timeZone: "Asia/Kolkata",
-              })}{" "}
-              · {v.state}
-            </a>
+            <div key={v.id} className="flex flex-wrap items-center gap-3 py-1">
+              <a
+                className="block py-2 underline"
+                href={"/api/billing/" + invoice.id + "/pdf?version=" + v.id}
+                target="_blank"
+                rel="noopener"
+              >
+                {v.createdAt.toLocaleString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                })}{" "}
+                · {v.state}
+              </a>
+              <EmailDocument
+                email={invoice.client.contactEmail || ""}
+                title={
+                  "Historical invoice " +
+                  invoice.invoiceNumber +
+                  " · " +
+                  v.state +
+                  " · " +
+                  v.createdAt.toLocaleString("en-IN", {
+                    timeZone: "Asia/Kolkata",
+                  })
+                }
+                url={"/api/billing/" + invoice.id + "/pdf?version=" + v.id}
+                invoiceId={invoice.id}
+                history={v.id}
+                buttonLabel="Email this version"
+              />
+            </div>
           ))}
         </details>
       )}

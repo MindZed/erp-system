@@ -14,6 +14,7 @@ import {
   type Service,
 } from "@/lib/billing/hosting";
 import { lastDay } from "@/lib/billing/sla";
+import EmailSwitch from "./EmailSwitch";
 import { saveService } from "@/actions/billing/hosting.actions";
 import s from "./hosting.module.css";
 type Row = {
@@ -26,6 +27,7 @@ type Row = {
 type Props = {
   today: string;
   selected?: string;
+  automation: { on: boolean; revision: number; admin: boolean };
   enabled: boolean;
   reminders: boolean;
   projects: { id: string; label: string; email: string }[];
@@ -78,6 +80,7 @@ function empty(today: string): Row {
 export default function Register({
   today,
   selected,
+  automation,
   enabled,
   reminders,
   projects,
@@ -187,6 +190,15 @@ export default function Register({
           + Add service
         </button>
       </div>
+      <EmailSwitch
+        {...automation}
+        reminders={reminders}
+        count={
+          rows.filter(
+            (row) => row.config.notify && row.config.state === "Managed",
+          ).length
+        }
+      />
       {msg && (
         <div className={s.note} role="status">
           {msg}

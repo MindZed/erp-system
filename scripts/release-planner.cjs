@@ -30,6 +30,17 @@ async function migrate(tx) {
       throw new Error("Unexpected migration");
     for (const command of commands) await tx.$executeRawUnsafe(command);
   }
+  const settingsSql = readFileSync(
+    "prisma/migrations/20261230010000_client_email_settings/migration.sql",
+    "utf8",
+  );
+  await tx.$executeRawUnsafe(settingsSql);
+  // Import the legacy switch only when creating the singleton.
+  await tx.clientEmailSettings.upsert({
+    where: { id: 1 },
+    create: { id: 1, enabled: process.env.HOSTING_CLIENT_EMAILS === "on" },
+    update: {},
+  });
   const [hosting] = await tx.$queryRawUnsafe(
     "SELECT to_regclass('\"HostingService\"') IS NOT NULL AS installed",
   );

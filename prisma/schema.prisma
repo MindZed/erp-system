@@ -1365,3 +1365,9 @@ model HostingEvent {
   @@index([serviceId,createdAt])
   @@index([invoiceId])
 }
+
+model ClientEmailSettings {
+  id Int @id @default(1)
+  enabled Boolean @default(false)
+  revision Int @default(0)
+}

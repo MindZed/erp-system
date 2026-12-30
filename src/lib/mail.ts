@@ -323,6 +323,7 @@ export const sendPasswordChangeWelcomeEmail = async (
 export const sendLeadOutreachEmail = async ({
   to,
   cc,
+  bcc,
   subject,
   body,
   leadName,
@@ -330,6 +331,7 @@ export const sendLeadOutreachEmail = async ({
 }: {
   to: string | string[];
   cc?: string[];
+  bcc?: string[];
   subject: string;
   body: string;
   leadName?: string;
@@ -363,6 +365,7 @@ ${body.replace(/</g, "&lt;").replace(/>/g, "&gt;")}
       replyTo: SENDER_EMAIL,
       to: toAddresses,
       cc: cc && cc.length > 0 ? cc : undefined,
+      bcc: bcc?.length ? bcc : undefined,
       subject,
       text: body,
       html: formattedHtml,

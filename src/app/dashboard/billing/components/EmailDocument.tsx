@@ -11,6 +11,9 @@ export default function EmailDocument({
   url,
   invoiceId = "",
   version = "",
+  receipt = "",
+  history = "",
+  buttonLabel = "Email PDF",
   project = "",
   file = "",
 }: {
@@ -19,6 +22,9 @@ export default function EmailDocument({
   url: string;
   invoiceId?: string;
   version?: string;
+  receipt?: string;
+  history?: string;
+  buttonLabel?: string;
   project?: string;
   file?: string;
 }) {
@@ -56,6 +62,8 @@ export default function EmailDocument({
           ...mail,
           invoiceId,
           version,
+          receipt,
+          history,
           project,
           file,
           key: key.current,
@@ -79,7 +87,7 @@ export default function EmailDocument({
           ref.current?.showModal();
         }}
       >
-        Email PDF
+        {buttonLabel}
       </button>
       <dialog
         ref={ref}

@@ -19,3 +19,9 @@ Admins and managers can preview drafts. Issue locks the bill. Record each actual
 The database retains version snapshots. Issuing, recording receipts and voiding trigger archiving. Opening the current PDF also captures date-based changes. Files use separate keys under the configured prefix in invoices/{invoiceId}/{version}.pdf. History links use authenticated ERP routes.
 
 If an upload fails, the transaction remains recorded. Reopen the PDF after restoring storage to retry the upload. Confirm “Archived in R2” before distribution. Already archived files require a matching checksum on retrieval. Do not enter the receipt twice.
+
+## Receipt and PDF email
+
+Each payment has a separate receipt. Open or download it from the payment row, or select Email receipt. The first request creates the private receipt under R2_PREFIX/receipts/{invoiceId}/. The receipt shows only that payment and stays unchanged after other payments.
+
+Select Email PDF for the current issued invoice or open Document history to email an earlier version. Check the date and status before sending an older invoice. The review step shows the attachment, message and visible and hidden recipients. These actions work independently of the automatic client email setting in Hosting & Infra.

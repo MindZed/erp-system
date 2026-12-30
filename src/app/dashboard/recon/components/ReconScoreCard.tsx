@@ -50,6 +50,8 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
   // Email modal state
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [emailRecipient, setEmailRecipient] = useState(recon.contactEmail || "");
+  const [emailCc, setEmailCc] = useState("");
+  const [emailBcc, setEmailBcc] = useState("");
   const [emailNotes, setEmailNotes] = useState("");
   const [isSendingEmail, setIsSendingEmail] = useState(false);
 
@@ -176,8 +178,10 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
       } catch (pdfErr) {
         console.warn("PDF generation failed, proceeding with text email:", pdfErr);
       }
-      const res = await sendReconEmail(recon.id, emailRecipient.trim(), emailNotes.trim() || undefined, pdfBase64);
+      const res = await sendReconEmail(recon.id, emailRecipient.trim(), emailNotes.trim() || undefined, pdfBase64, emailCc, emailBcc);
       if (res.success) {
+        setEmailCc("");
+        setEmailBcc("");
         toast.success(`Audit summary & attached PDF dispatched to ${emailRecipient}!`, { id: "email-toast" });
         setIsEmailModalOpen(false);
       } else {
@@ -747,6 +751,10 @@ export default function ReconScoreCard({ recon, whatsappData, waStatus }: ReconS
                 />
               </div>
 
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label>CC<input type="email" multiple value={emailCc} onChange={e=>setEmailCc(e.target.value)} placeholder="Comma separated" className="w-full p-3 bg-black/40 border border-white/10 rounded-xl text-xs"/></label>
+                <label>BCC<input type="email" multiple value={emailBcc} onChange={e=>setEmailBcc(e.target.value)} placeholder="Hidden recipients" className="w-full p-3 bg-black/40 border border-white/10 rounded-xl text-xs"/></label>
+              </div>
               <div>
                 <label className="block text-[11px] font-bold uppercase text-white/70 mb-1">
                   Additional Notes (Optional)

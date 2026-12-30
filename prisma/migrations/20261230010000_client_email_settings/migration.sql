@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS "ClientEmailSettings" (
+  "id" INTEGER PRIMARY KEY DEFAULT 1 CHECK ("id" = 1),
+  "enabled" BOOLEAN NOT NULL DEFAULT false,
+  "revision" INTEGER NOT NULL DEFAULT 0
+);

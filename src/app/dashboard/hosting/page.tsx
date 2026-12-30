@@ -17,7 +17,7 @@ export default async function Page({
   )
     redirect("/dashboard");
   const { service } = await searchParams;
-  const [projects, rows, events] = await Promise.all([
+  const [projects, rows, events, settings] = await Promise.all([
     db.project.findMany({
       select: {
         id: true,
@@ -47,15 +47,20 @@ export default async function Page({
       take: 100,
       include: { invoice: { select: { invoiceNumber: true } } },
     }),
+    db.clientEmailSettings.findUnique({ where: { id: 1 } }),
   ]);
   return (
     <Register
+      automation={{
+        on: settings?.enabled ?? false,
+        revision: settings?.revision ?? 0,
+        admin: user.role === "ADMIN",
+      }}
       selected={service}
       key={service || "all"}
       today={indiaDay()}
       enabled={
-        process.env.HOSTING_CLIENT_EMAILS === "on" &&
-        process.env.HOSTING_REMINDERS !== "off"
+        settings?.enabled === true && process.env.HOSTING_REMINDERS !== "off"
       }
       reminders={process.env.HOSTING_REMINDERS !== "off"}
       projects={projects.map((p) => ({

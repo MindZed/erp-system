@@ -118,7 +118,7 @@ export async function renewals(
       if (
         t.notify &&
         offsets.includes(n) &&
-        process.env.HOSTING_CLIENT_EMAILS === "on"
+        (await db.clientEmailSettings.findUnique({where:{id:1}}))?.enabled
       ) {
         const current = await db.hostingService.findUnique({
           where: { id: row.id },

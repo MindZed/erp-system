@@ -136,11 +136,18 @@ test(
           if (n === 7) throw Error("Test failure");
           return "mock";
         });
-      process.env.HOSTING_CLIENT_EMAILS = "off";
+      await db.clientEmailSettings.upsert({
+        where: { id: 1 },
+        create: { id: 1 },
+        update: { enabled: false },
+      });
       await run(31);
       await run(30);
       assert.equal(sent.length, 0);
-      process.env.HOSTING_CLIENT_EMAILS = "on";
+      await db.clientEmailSettings.update({
+        where: { id: 1 },
+        data: { enabled: true },
+      });
       await Promise.all([run(30), run(30)]);
       for (const day of [29, 15, 7, 7, 1, 0, -1, -2]) await run(day);
       assert.equal(sent.length, 5);
@@ -203,6 +210,7 @@ test(
       assert.equal(await deliver(db, key, letter, send), "Accepted");
       assert.equal(await deliver(db, key, letter, send), "Duplicate");
     } finally {
+      await db.clientEmailSettings.updateMany({ data: { enabled: false } });
       await db.$disconnect();
     }
   },
