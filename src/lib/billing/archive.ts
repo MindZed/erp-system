@@ -8,7 +8,7 @@ import db from "../prisma";
 import { hash, type Snapshot } from "./documents";
 import { invoicePdf } from "./pdf";
 
-function storage() {
+export function storage() {
   const {
     R2_ENDPOINT: endpoint,
     R2_ACCESS_KEY_ID: accessKeyId,
@@ -23,7 +23,7 @@ function storage() {
     requestHandler: { requestTimeout: 7000, connectionTimeout: 3000 },
   });
 }
-const bucket = () => process.env.R2_BUCKET || "infinity-erp";
+export const bucket = () => process.env.R2_BUCKET || "infinity-erp";
 async function generate(snapshot: Snapshot) {
   const asset = async (name: string) =>
     process.env[name]

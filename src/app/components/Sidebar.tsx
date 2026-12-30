@@ -42,6 +42,7 @@ const navSections: NavSection[] = [
   {
     title: "Finance",
     items: [
+      { name: "Hosting & Infra", href: "/dashboard/hosting", icon: "dns", requiredRole: UserRole.MANAGER },
       { name: "Invoices & Billing", href: "/dashboard/billing", icon: "receipt_long", requiredRole: UserRole.MANAGER },
       { name: "Company Expenses", href: "/dashboard/billing/expenses", icon: "account_balance_wallet", requiredRole: UserRole.ADMIN },
     ],

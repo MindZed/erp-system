@@ -30,6 +30,33 @@ async function migrate(tx) {
       throw new Error("Unexpected migration");
     for (const command of commands) await tx.$executeRawUnsafe(command);
   }
+  const [hosting] = await tx.$queryRawUnsafe(
+    "SELECT to_regclass('\"HostingService\"') IS NOT NULL AS installed",
+  );
+  if (!hosting.installed) {
+    const statements = readFileSync(
+      "prisma/migrations/20261230000000_hosting/migration.sql",
+      "utf8",
+    )
+      .replace(/^--.*$/gm, "")
+      .split(";")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (
+      statements.length !== 8 ||
+      statements.some(
+        (x) =>
+          !/^(CREATE TABLE|CREATE INDEX|ALTER TABLE) "Hosting(Service|Event)/.test(
+            x,
+          ),
+      )
+    )
+      throw Error("Unexpected hosting migration");
+    for (const sql of statements) await tx.$executeRawUnsafe(sql);
+  }
+  await tx.$queryRawUnsafe(
+    'SELECT s.config, s.revision, e.details FROM "HostingService" s, "HostingEvent" e LIMIT 0',
+  );
   const [billing] =
     await tx.$queryRaw`SELECT to_regclass('"InvoiceDocument"') IS NOT NULL AS installed`;
   if (!billing.installed) {

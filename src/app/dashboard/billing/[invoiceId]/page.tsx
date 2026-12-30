@@ -1,3 +1,5 @@
+import EmailDocument from "../components/EmailDocument";
+import { paymentState } from "@/lib/billing/status";
 // src/app/dashboard/billing/[invoiceId]/page.tsx
 
 import React from "react";
@@ -87,6 +89,29 @@ export default async function InvoiceDetailPage(props: any) {
         </div>
 
         {/* Right Toolbar: Actions */}
+        {invoice.status !== "CANCELLED" && (
+          <Link
+            className="text-sm text-text-primary underline"
+            href={"/dashboard/billing/sla?invoice=" + invoice.id}
+          >
+            Create separate hosting SLA
+          </Link>
+        )}
+        {invoice.status !== "DRAFT" && (
+          <EmailDocument
+            key={invoice.updatedAt.toISOString()}
+            email={invoice.client.contactEmail || ""}
+            title={
+              "Invoice " +
+              invoice.invoiceNumber +
+              " · " +
+              paymentState(invoice).caption
+            }
+            url={"/api/billing/" + invoice.id + "/pdf"}
+            invoiceId={invoice.id}
+            version={invoice.updatedAt.toISOString()}
+          />
+        )}
         <InvoiceDetailActions
           key={invoice.updatedAt.toISOString()}
           invoiceId={invoice.id}

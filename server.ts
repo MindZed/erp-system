@@ -1,3 +1,4 @@
+import {renewals} from "./src/lib/billing/renewals";
 import { createServer } from "http";
 import { parse } from "url";
 import next from "next";
@@ -46,6 +47,21 @@ app.prepare().then(async () => {
         };
         void tick();
         setInterval(tick, 60000).unref();
+      }
+
+      if(!dev && process.env.HOSTING_REMINDERS!=="off"){
+        let last="",running=false;
+        const check=async()=>{
+          const local=new Date(Date.now()+19800000).toISOString();
+          const day=local.slice(0,10);
+          if(running||last===day||local.slice(11,16)<"09:00")return;
+          running=true;
+          try{await renewals(prisma);last=day}
+          catch{console.error("Hosting reminders incomplete. Retrying in five minutes.")}
+          finally{running=false}
+        };
+        void check();
+        setInterval(check,300000).unref();
       }
 
       // Auto-start WhatsApp once the HTTP server is up and listening.

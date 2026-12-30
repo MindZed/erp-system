@@ -117,6 +117,8 @@ export default function Header({ userId, userName, userRole, userEmail }: Header
     if (pathname.startsWith("/dashboard/leads")) {
       return { section: "Operations & CRM", current: "Leads & Pipeline" };
     }
+    if (pathname.startsWith("/dashboard/hosting")) return { section: "Finance", current: "Hosting & Infra" };
+    if (pathname.startsWith("/dashboard/billing/sla")) return { section: "Finance", current: "Hosting SLAs" };
     if (pathname.startsWith("/dashboard/billing/expenses")) {
       return { section: "Finance", current: "Company Expenses" };
     }

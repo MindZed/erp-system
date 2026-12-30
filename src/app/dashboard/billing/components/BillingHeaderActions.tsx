@@ -23,8 +23,8 @@ export default function BillingHeaderActions({ initialSettings }: BillingHeaderA
           <span>Agency &amp; FX Settings</span>
         </button>
 
-        <Link
-          href="/dashboard/billing/expenses"
+        <Link href="/dashboard/billing/sla" className="px-3 py-2 text-xs text-text-primary border border-border-subtle rounded-lg">Hosting SLAs</Link>
+        <Link href="/dashboard/billing/expenses"
           className="h-9 px-3.5 bg-surface-elevated hover:bg-surface-card text-text-secondary hover:text-text-primary rounded-lg text-xs font-medium transition-colors flex items-center gap-1.5 border border-border-subtle"
         >
           <span className="material-symbols-outlined text-[16px] text-text-muted">account_balance_wallet</span>

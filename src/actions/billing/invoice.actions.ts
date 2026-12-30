@@ -1,5 +1,6 @@
 "use server";
 
+import { generateAtomicInvoiceNumber } from "@/lib/billing/sequence";
 import { after } from "next/server";
 import { capture } from "@/lib/billing/documents";
 import { archivePending } from "@/lib/billing/archive";
@@ -34,22 +35,6 @@ async function checkBillingAuth() {
   return { userId: session.user.id!, role };
 }
 
-/**
- * Concurrency-safe sequential invoice numbering inside a DB transaction.
- * Uses InvoiceSequence table with upsert + atomic increment, seeded from existing records if new.
- */
-async function generateAtomicInvoiceNumber(tx: any): Promise<string> {
-  const day = indiaDay();
-  const year = Number(day.slice(0, 4)) - (Number(day.slice(5, 7)) < 4 ? 1 : 0);
-  const prefix =
-    "MZ/" + String(year).slice(-2) + "-" + String(year + 1).slice(-2) + "/";
-  const seq = await tx.invoiceSequence.upsert({
-    where: { year },
-    create: { year, lastNumber: 1 },
-    update: { lastNumber: { increment: 1 } },
-  });
-  return prefix + String(seq.lastNumber).padStart(4, "0");
-}
 
 export type CreateInvoiceInput = {
   projectId: string;

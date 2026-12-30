@@ -148,6 +148,7 @@ enum ClientStatus {
 // ----------------------------------------------------
 
 model Project {
+  hostingServices HostingService[]
   milestones ProjectMilestone[]
   id          String  @id @default(cuid())
   name        String  @unique
@@ -671,6 +672,7 @@ model InvoiceSequence {
 }
 
 model Invoice {
+  hostingEvents HostingEvent[]
   documents InvoiceDocument[]
   id            String        @id @default(cuid())
   invoiceNumber String        @unique    // "MZ-INV-2026-0042"
@@ -1336,4 +1338,30 @@ model FieldRecon {
   @@index([createdAt])
   @@map("FieldRecon")
 }
-
+
+model HostingService {
+  id String @id @default(cuid())
+  projectId String
+  project Project @relation(fields:[projectId],references:[id],onDelete:Restrict)
+  config Json
+  expires String
+  revision Int @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  events HostingEvent[]
+  @@index([expires])
+}
+
+model HostingEvent {
+  id String @id
+  serviceId String?
+  service HostingService? @relation(fields:[serviceId],references:[id],onDelete:Restrict)
+  invoiceId String?
+  invoice Invoice? @relation(fields:[invoiceId],references:[id],onDelete:Restrict)
+  kind String
+  status String
+  details Json
+  createdAt DateTime @default(now())
+  @@index([serviceId,createdAt])
+  @@index([invoiceId])
+}

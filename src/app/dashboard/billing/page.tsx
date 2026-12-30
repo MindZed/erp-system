@@ -82,7 +82,7 @@ export default async function BillingDashboardPage() {
 
         <div className="flex items-center gap-1.5 text-text-muted font-body-sm text-[11px]">
           <span className="w-1.5 h-1.5 rounded-full bg-status-success" />
-          <span>GSTIN: 36AABCM9876C1Z0 • HSN/SAC 998314 • Export LUT Active</span>
+          <span>GSTIN {settings?.taxId || "not configured"}</span>
         </div>
       </div>
 
