@@ -2,7 +2,7 @@
 import {checkGST,type GST} from "@/lib/billing/gst";
 import {Prisma} from "@prisma/client";
 
-import { generateAtomicInvoiceNumber } from "@/lib/billing/sequence";
+import { draftNumber, generateAtomicInvoiceNumber } from "@/lib/billing/sequence";
 import { after } from "next/server";
 import { capture } from "@/lib/billing/documents";
 import { archivePending } from "@/lib/billing/archive";
@@ -142,7 +142,7 @@ export async function createInvoice(input: CreateInvoiceInput) {
     );
 
     const invoice = await prisma.$transaction(async (tx) => {
-      const invoiceNumber = await generateAtomicInvoiceNumber(tx);
+      const invoiceNumber = draftNumber();
 
       const newInvoice = await tx.invoice.create({
         data: {
@@ -271,9 +271,11 @@ export async function updateInvoiceStatus(id: string, status: InvoiceStatus) {
       throw Error("Use receipts to settle an invoice.");
     const invoice = await prisma.$transaction(
       async (tx) => {
+        const day = indiaDay();
+        const invoiceNumber = await generateAtomicInvoiceNumber(tx, day);
         const row = await tx.invoice.update({
           where: { id, status: "DRAFT", amountPaid: 0, totalAmount: { gt: 0 } },
-          data: { status },
+          data: { status, invoiceNumber, issueDate: new Date(day) },
         });
         const issued = await capture(tx, id);
         if (row.gstEnabled) {

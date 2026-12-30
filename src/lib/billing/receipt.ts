@@ -146,12 +146,12 @@ export async function receiptFile(invoiceId: string, paymentId: string) {
       amount: { gt: 0 },
       invoice: { status: { notIn: ["DRAFT", "CANCELLED"] } },
     },
-    select: { id: true },
+    select: { id: true, invoice: { select: { invoiceNumber: true } } },
   });
   if (!payment) return null;
   const client = storage(),
     Bucket = bucket(),
-    filename = "Receipt-" + hash(payment.id).slice(0, 16) + ".pdf";
+    filename = "Receipt-" + hash(payment.id + "/" + payment.invoice.invoiceNumber).slice(0, 16) + ".pdf";
   const Key =
     (process.env.R2_PREFIX || "finance") +
     "/receipts/" +

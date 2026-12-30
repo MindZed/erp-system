@@ -8,7 +8,7 @@ import {
   renewalData,
   serviceSchema,
 } from "./hosting";
-import { generateAtomicInvoiceNumber } from "./sequence";
+import { draftNumber } from "./sequence";
 import { deliver, dispatch } from "./delivery";
 
 export async function renewals(
@@ -90,7 +90,7 @@ export async function renewals(
             const invoice = await tx.invoice.create({
               data: {
                 ...data,
-                invoiceNumber: await generateAtomicInvoiceNumber(tx),
+                invoiceNumber: draftNumber(),
                 clientId: row.project.clientId,
                 projectId: row.projectId,
                 baseTotalAmount: data.totalAmount,

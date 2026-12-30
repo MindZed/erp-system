@@ -19,7 +19,7 @@ export async function GET(request:Request) {
   const from=new Date(month+"-01T00:00:00Z"), to=new Date(from);
   to.setUTCMonth(to.getUTCMonth()+1);
   const bills=await prisma.invoice.findMany({
-    where:{issueDate:{gte:from,lt:to},status:{not:"DRAFT"}},
+    where:{issueDate:{gte:from,lt:to},status:{not:"DRAFT"},NOT:{invoiceNumber:{startsWith:"DRAFT-"}}},
     orderBy:[{issueDate:"asc"},{invoiceNumber:"asc"}],
     include:{documents:{select:{snapshot:true},orderBy:{createdAt:"desc"},take:1}},
   });

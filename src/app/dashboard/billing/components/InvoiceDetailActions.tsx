@@ -108,6 +108,7 @@ export default function InvoiceDetailActions({
         <a href={"/api/billing/"+invoiceId+"/pdf"} target="_blank" rel="noopener" className="px-4 py-3 rounded-lg bg-white/10 text-sm">Print / Open A4</a>
         <a href={"/api/billing/"+invoiceId+"/pdf?download"} className="px-4 py-3 rounded-lg bg-white/10 text-sm">Download PDF</a>
 
+        {status === InvoiceStatus.DRAFT && <span className="text-xs text-zinc-400">Final number and date assigned on issue (IST).</span>}
         {status === InvoiceStatus.DRAFT && (
           <Link
             href={`/dashboard/billing/${invoiceId}/edit`}

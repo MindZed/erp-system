@@ -45,9 +45,32 @@ test("India date boundaries, due and partial payment states", () => {
       assert.equal(paymentState({ ...i, status }).code, status);
   }
 });
+test("Draft references and April financial year boundary", () => {
+  const { draftNumber, financialYear, seriesPrefix } = require("../src/lib/billing/sequence");
+  assert.equal(financialYear("2027-03-31"), 2026);
+  assert.equal(financialYear("2027-04-01"), 2027);
+  assert.equal(seriesPrefix(2026), "MZ/2627/A");
+  assert.equal(seriesPrefix(2027), "MZ/2728/A");
+  assert.notEqual(draftNumber(), draftNumber());
+});
 const local =
   process.env.DATABASE_URL ===
   "postgresql://planner@127.0.0.1:54993/releasecheck";
+test("Parallel numbering and rollback", { skip: !local }, async () => {
+  const {generateAtomicInvoiceNumber: next}=require("../src/lib/billing/sequence");
+  const day="2091-06-01", where={year:2091};
+  assert.equal(await db.invoiceSequence.findUnique({where}),null);
+  try {
+    await assert.rejects(db.$transaction(async tx=>{
+      await next(tx,day);
+      throw Error("cancel issue");
+    }),/cancel issue/);
+    const actual=await Promise.all(Array.from({length:6},()=>db.$transaction(tx=>next(tx,day))));
+    assert.deepEqual(actual.sort(),Array.from({length:6},(_,i)=>"MZ/9192/A"+(4821+i)));
+  } finally {
+    await db.invoiceSequence.deleteMany({where});
+  }
+});
 test(
   "A4 PDF, receipt concurrency, idempotency, settlement and R2 round trip",
   { skip: !local },
