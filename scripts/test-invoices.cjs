@@ -21,6 +21,24 @@ const { capture } = require("../src/lib/billing/documents");
 const { documentBytes } = require("../src/lib/billing/archive");
 const { invoicePdf } = require("../src/lib/billing/pdf");
 after(() => db.$disconnect());
+test("Billing email defaults and safe editable HTML", () => {
+  const { invoiceMailDefaults, emailHtml } = require("../src/lib/billing/email-template");
+  const mail = (amountPaid, dueDate, status="SENT") => invoiceMailDefaults({
+    status,amountPaid,totalAmount:100,dueDate,invoiceNumber:"QA/1",gstEnabled:true
+  },"INR 60","2026-12-30");
+  assert.equal(mail(0,"2027-01-02").receipt,false);
+  assert.match(mail(0,"2026-12-30").text,/due today/);
+  assert.equal(mail(40,"2027-01-02").receipt,true);
+  assert.match(mail(40,"2026-12-29").text,/INR 60 was due/);
+  assert.equal(mail(0,"2026-12-29").overdue,true);
+  const paid=mail(100,"2026-12-29","PAID");
+  assert.equal(paid.receipt,true);
+  assert.equal(paid.overdue,false);
+  assert.match(paid.subject,/Tax invoice QA/);
+  const html=emailHtml("A & B","Edited <script>\nThanks",["Tax invoice","Payment receipt"]);
+  assert.ok(html.includes("A &amp; B") && html.includes("&lt;script&gt;<br>Thanks"));
+  assert.ok(html.includes("ATTACHMENTS (2)") && !html.includes("<script>"));
+});
 test("India date boundaries, due and partial payment states", () => {
   assert.equal(indiaDay(new Date("2026-12-28T18:30:00Z")), "2026-12-29");
   for (const [n, code] of [

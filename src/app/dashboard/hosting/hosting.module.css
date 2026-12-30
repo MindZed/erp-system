@@ -87,7 +87,8 @@
 .page input:not([type="checkbox"]),
 .page textarea,
 .page select,
-.dialog input,
+.dialog input:not([type="checkbox"]),
+.dialog select,
 .dialog textarea {
   border: 1px solid #403c50;
   background: #0c0b15;
@@ -99,6 +100,7 @@
   min-width: 0;
   color-scheme: dark;
 }
+.dialog input[type="checkbox"],
 .page input[type="checkbox"] {
   accent-color: #ef334e;
   margin-right: 9px;

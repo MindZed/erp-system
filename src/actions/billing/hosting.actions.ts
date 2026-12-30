@@ -101,6 +101,7 @@ export async function sendDocument(input: unknown) {
       key: z.uuid(),
       invoiceId: z.string(),
       version: z.string(),
+      includeInvoice: z.boolean().default(true),
       receipt: z.string().max(150).default(""),
       history: z.string().max(100).default(""),
       file: z.string(),
@@ -112,59 +113,51 @@ export async function sendDocument(input: unknown) {
   if (!process.env.RESEND_API_KEY) return "Email is not configured.";
   const m = parsed.data;
   try {
-    let content: Buffer, filename: string;
-    if (m.invoiceId && m.receipt) {
-      const slip = await receiptFile(m.invoiceId, m.receipt);
-      if (!slip?.saved)
-        return "Receipt unavailable. Check the payment and R2 archive.";
-      content = slip.bytes;
-      filename = slip.filename;
-    } else if (m.invoiceId && m.history) {
-      const prior = await db.invoiceDocument.findFirst({
-        where: { invoiceId: m.invoiceId, id: m.history },
-      });
-      if (!prior) return "Invoice version not found.";
-      const archived = await documentBytes({
-        ...prior,
-        snapshot: prior.snapshot as unknown as Snapshot,
-      });
-      if (!archived.saved) return "Archive this version before emailing it.";
-      content = archived.bytes;
-      filename = "Invoice-history-" + prior.id.slice(0, 12) + ".pdf";
+    const attachments:{filename:string;content:Buffer;label:string}[]=[];
+    if (m.history) {
+      if(!m.invoiceId || m.receipt || m.file) return "Choose one historical invoice.";
+      const prior=await db.invoiceDocument.findFirst({where:{invoiceId:m.invoiceId,id:m.history}});
+      if(!prior) return "Invoice version not found.";
+      const archived=await documentBytes({...prior,snapshot:prior.snapshot as unknown as Snapshot});
+      if(!archived.saved) return "Archive this version before emailing it.";
+      attachments.push({content:archived.bytes,filename:"Invoice-history-"+prior.id.slice(0,12)+".pdf",label:"Historical invoice"});
     } else if (m.invoiceId) {
-      const doc = await db.$transaction((tx) => capture(tx, m.invoiceId), {
-        isolationLevel: "RepeatableRead",
-      });
-      if (
-        new Date(doc.snapshot.invoice.updatedAt).toISOString() !== m.version ||
-        doc.snapshot.invoice.status === "DRAFT"
-      )
+      const doc=await db.$transaction(tx=>capture(tx,m.invoiceId),{isolationLevel:"RepeatableRead"});
+      const i=doc.snapshot.invoice;
+      if(new Date(i.updatedAt).toISOString()!==m.version || i.status==="DRAFT")
         return "Invoice changed or still in draft. Refresh before sending.";
-      const file = await documentBytes(doc);
-      if (!file.saved) return "Archive the invoice in R2 before sending.";
-      content = file.bytes;
-      filename =
-        doc.snapshot.invoice.invoiceNumber.replace(/[^a-z0-9-]/gi, "-") +
-        ".pdf";
-    } else {
-      content = await readSla(m.project, m.file);
-      filename = "SLA-" + m.file;
-    }
+      if(m.includeInvoice){
+        const pdf=await documentBytes(doc);
+        if(!pdf.saved) return "Archive the invoice in R2 before sending.";
+        attachments.push({content:pdf.bytes,filename:i.invoiceNumber.replace(/[^a-z0-9-]/gi,"-")+".pdf",
+          label:i.status==="CANCELLED"?"Void invoice":i.gstEnabled?"Tax invoice":"Invoice"});
+      }
+      if(m.receipt){
+        if(!i.payments.some(p=>p.id===m.receipt)) return "Payment does not belong to this invoice.";
+        const slip=await receiptFile(m.invoiceId,m.receipt);
+        if(!slip?.saved) return "Receipt unavailable. Check the payment and R2 archive.";
+        attachments.push({content:slip.bytes,filename:slip.filename,label:"Payment receipt"});
+      }
+      if(m.file && (m.project!==i.projectId || i.status==="CANCELLED")) return "Select an SLA from this project.";
+    } else if(m.receipt) return "Invoice required.";
+    if(m.file) attachments.push({content:await readSla(m.project,m.file),filename:"SLA-"+m.file,label:"Service level agreement"});
+    if(!attachments.length) return "Select at least one document.";
+    if(attachments.reduce((n,a)=>n+a.content.length,0)>24*1024*1024) return "Attachments too large. Send fewer PDFs.";
     const result = await deliver(
       db,
       {
         id: "mail-" + m.key,
         actor: userId,
-        kind: m.receipt
+        kind: attachments.length>1 ? "Billing documents email" : m.receipt
           ? "Receipt email"
           : m.history
             ? "Historical invoice email"
-            : m.invoiceId
+            : m.invoiceId && m.includeInvoice
               ? "Invoice email"
               : "SLA email",
         invoiceId: m.invoiceId || undefined,
       },
-      { ...m, attachment: { content, filename } },
+      { ...m, attachments },
     );
     revalidatePath("/dashboard/hosting");
     return result === "Accepted"

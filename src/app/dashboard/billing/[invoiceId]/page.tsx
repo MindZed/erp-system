@@ -1,6 +1,6 @@
 import PaymentProof from "../components/PaymentProof";
 import EmailDocument from "../components/EmailDocument";
-import { paymentState } from "@/lib/billing/status";
+import { invoiceMailDefaults } from "@/lib/billing/email-template";
 // src/app/dashboard/billing/[invoiceId]/page.tsx
 
 import React from "react";
@@ -46,6 +46,7 @@ export default async function InvoiceDetailPage(props: any) {
 
   const currency = invoice.currency || "INR";
   const balanceDue = Math.max(0, invoice.totalAmount - invoice.amountPaid);
+  const defaults=invoiceMailDefaults(invoice,formatCurrency(balanceDue,currency));
   return (
     <div className="w-full px-6 py-6 bg-[#060010] min-h-[calc(100vh-56px)] space-y-6 max-w-[1600px] mx-auto pb-16 print:p-0 print:bg-white print:text-black">
       {/* Top Internal Management Action Bar (Non-printable) */}
@@ -102,12 +103,13 @@ export default async function InvoiceDetailPage(props: any) {
           <EmailDocument
             key={invoice.updatedAt.toISOString()}
             email={invoice.client.contactEmail || ""}
-            title={
-              "Invoice " +
-              invoice.invoiceNumber +
-              " · " +
-              paymentState(invoice).caption
-            }
+            title={invoice.status==="CANCELLED"?"Void invoice "+invoice.invoiceNumber:defaults.title}
+            buttonLabel="Send via email"
+            project={invoice.projectId}
+            bundle={invoice.status==="CANCELLED"?undefined:{
+              ...defaults, label:invoice.gstEnabled?"Tax invoice":"Invoice",
+              payments:invoice.payments.map(p=>({id:p.id,label:formatCurrency(p.amount,currency)+" · "+p.paymentDate.toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})+(p.reference?" · "+p.reference:"")}))
+            }}
             url={"/api/billing/" + invoice.id + "/pdf"}
             invoiceId={invoice.id}
             version={invoice.updatedAt.toISOString()}
@@ -179,24 +181,6 @@ export default async function InvoiceDetailPage(props: any) {
               >
                 Download
               </a>
-              <EmailDocument
-                email={invoice.client.contactEmail || ""}
-                title={
-                  "Payment receipt for " +
-                  invoice.invoiceNumber +
-                  " · " +
-                  formatCurrency(p.amount, currency)
-                }
-                url={
-                  "/api/billing/" +
-                  invoice.id +
-                  "/pdf?receipt=" +
-                  encodeURIComponent(p.id)
-                }
-                invoiceId={invoice.id}
-                receipt={p.id}
-                buttonLabel="Email receipt"
-              />
             </>
           )}
         </div>

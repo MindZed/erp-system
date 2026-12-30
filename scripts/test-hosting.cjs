@@ -18,7 +18,37 @@ const {
   renewalData,
 } = require("../src/lib/billing/hosting");
 const { renewals } = require("../src/lib/billing/renewals");
-const { deliver } = require("../src/lib/billing/delivery");
+const { deliver, dispatch } = require("../src/lib/billing/delivery");
+
+test("HTML dispatch preserves edits, recipients and all selected PDFs", async (t) => {
+  const oldKey = process.env.RESEND_API_KEY;
+  process.env.RESEND_API_KEY = "re_fake";
+  let sent;
+  t.mock.method(global, "fetch", async (_, request) => {
+    sent = JSON.parse(request.body);
+    return Response.json({id:"simulated"});
+  });
+  const attachments = ["Invoice","Receipt","SLA"].map(label => ({
+    label, filename:label+".pdf", content:Buffer.from("%PDF-"+label)
+  }));
+  try {
+    await dispatch({
+      to:"a@example.test",cc:"b@example.test",bcc:"c@example.test",
+      subject:"Invoice & receipt",text:"Edited <message>",attachments
+    },randomUUID());
+    assert.deepEqual(sent.to,["a@example.test"]);
+    assert.deepEqual(sent.cc,["b@example.test"]);
+    assert.deepEqual(sent.bcc,["c@example.test"]);
+    assert.equal(sent.text,"Edited <message>");
+    assert.match(sent.html,/Edited &lt;message&gt;/);
+    assert.match(sent.html,/ATTACHMENTS \(3\)/);
+    assert.deepEqual(sent.attachments.map(a=>a.filename),attachments.map(a=>a.filename));
+    assert.deepEqual(sent.attachments.map(a=>Buffer.from(a.content,"base64")),attachments.map(a=>a.content));
+  } finally {
+    if(oldKey === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY=oldKey;
+  }
+});
 const plan = {
   type: "Hosting",
   plan: "Managed",
@@ -201,10 +231,10 @@ test(
         ...plan,
         subject: "QA",
         text: "QA",
-        attachment: { filename: "qa.pdf", content: Buffer.from("%PDF") },
+        attachments: [{ filename: "qa.pdf", label:"Invoice", content: Buffer.from("%PDF") }],
       };
       const send = async (m) => {
-        assert.deepEqual(m.attachment, letter.attachment);
+        assert.deepEqual(m.attachments, letter.attachments);
         return "fake";
       };
       assert.equal(await deliver(db, key, letter, send), "Accepted");

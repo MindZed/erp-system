@@ -1,3 +1,4 @@
+import { emailHtml } from "./email-template";
 import { Resend } from "resend";
 import type { PrismaClient } from "@prisma/client";
 import { addresses, validRecipients } from "./hosting";
@@ -8,7 +9,7 @@ type Letter = {
   bcc: string;
   subject: string;
   text: string;
-  attachment?: { filename: string; content: Buffer };
+  attachments?: { filename: string; content: Buffer; label: string }[];
 };
 export async function dispatch(letter: Letter, id: string) {
   const resend = new Resend(process.env.RESEND_API_KEY);
@@ -21,7 +22,8 @@ export async function dispatch(letter: Letter, id: string) {
       bcc: addresses(letter.bcc).length ? addresses(letter.bcc) : undefined,
       subject: letter.subject,
       text: letter.text,
-      attachments: letter.attachment ? [letter.attachment] : undefined,
+      html: letter.attachments?.length ? emailHtml(letter.subject,letter.text,letter.attachments.map(a=>a.label)) : undefined,
+      attachments: letter.attachments?.map(({filename,content})=>({filename,content})),
     },
     { idempotencyKey: id },
   );
@@ -49,7 +51,8 @@ export async function deliver(
     cc: letter.cc,
     bcc: letter.bcc,
     subject: letter.subject,
-    attachment: letter.attachment?.filename || "",
+    attachment: letter.attachments?.map(a=>a.filename).join(", ") || "",
+    attachments: letter.attachments?.map(a=>a.filename) ?? [],
   };
   const claim = await db.hostingEvent.createMany({
     data: [{ ...event, status: "Processing", details }],
