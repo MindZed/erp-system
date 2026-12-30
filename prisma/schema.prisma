@@ -161,7 +161,9 @@ model Project {
   priority     Priority      @default(MEDIUM)
 
   // Billing & Financials
-  budgetAmount Float?        // Overall project estimate/quote
+  budgetAmount Float?        // Agreed client price after discount, excluding tax
+  quoteDiscount Float @default(0)
+  executionBudget Float?
   currency     String        @default("INR")
 
 

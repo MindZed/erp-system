@@ -33,6 +33,8 @@ const plan = {
   description: "",
   priority: "MEDIUM",
   budget: 20,
+  agreedPrice: 11598,
+  quoteDiscount: 12000,
   currency: "INR",
   start: "",
   end: "",
@@ -124,6 +126,12 @@ test(
     await assert.rejects(approve(db, manager.id, d.id, 3));
     const result = await approve(db, manager.id, d.id, 1);
     const id = result.projectId;
+    const saved = await db.project.findUniqueOrThrow({where:{id}});
+    assert.equal(saved.budgetAmount,11598);
+    assert.equal(saved.quoteDiscount,12000);
+    assert.equal(saved.executionBudget,20);
+    assert.equal((await access(db,manager.id,id)).fixed.budget,0);
+    assert.ok(validate({...plan,agreedPrice:19}).length);
     const quotes = await db.task.findMany({where:{projectId:id},orderBy:{price:"asc"},select:{price:true,plannedAmount:true}});
     assert.deepEqual(quotes, [{price:8,plannedAmount:10},{price:15.25,plannedAmount:10}]);
     const founder = await db.user.create({ data: { role: "ADMIN" } });

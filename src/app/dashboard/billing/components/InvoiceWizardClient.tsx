@@ -50,6 +50,11 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
       return;
     }
 
+    setDiscountAmount(0);
+    setCustomLineItems([]);
+    setSelectedTaskIds([]);
+    setTasks([]);
+    let active = true;
     const proj = projects.find((p) => p.id === selectedProjectId);
     const defaultCurr = proj?.currency || proj?.client?.preferredCurrency || "INR";
     setCurrency(defaultCurr);
@@ -61,16 +66,18 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
       setIsLoadingTasks(true);
       try {
         const unbilledTasks = await getUnbilledTasks(selectedProjectId);
+        if (!active) return;
         setTasks(unbilledTasks);
         setSelectedTaskIds([]);
       } catch {
         toast.error("Failed to fetch unbilled tasks.");
       } finally {
-        setIsLoadingTasks(false);
+        if (active) setIsLoadingTasks(false);
       }
     };
 
     fetchTasks();
+    return () => { active = false; };
   }, [selectedProjectId, projects]);
 
   const handleTaskToggle = (id: string) => {
@@ -218,6 +225,22 @@ export default function InvoiceWizardClient({ projects }: InvoiceWizardClientPro
       </div>
 
       {/* 2. LINE ITEMS SELECTION */}
+      {selectedProject?.budgetAmount > 0 && !selectedProject.invoices.length && (
+        <section className="rounded-xl border border-sky-400/30 bg-sky-400/5 p-4 space-y-2">
+          <h3 className="font-semibold">Full project invoice · before tax</h3>
+          <p className="text-sm">Original {formatCurrency(selectedProject.budgetAmount + selectedProject.quoteDiscount, selectedProject.currency)}
+            {" − "}discount {formatCurrency(selectedProject.quoteDiscount, selectedProject.currency)}
+            {" = "}{formatCurrency(selectedProject.budgetAmount, selectedProject.currency)}</p>
+          <button type="button" className="rounded-lg bg-sky-800 text-white text-sm py-2 px-3" onClick={()=>{
+            if ((selectedTaskIds.length || customLineItems.length || discountAmount) && !confirm("Replace selected tasks, items and discount with the full project quote?")) return;
+            setSelectedTaskIds([]);
+            setCurrency(selectedProject.currency);
+            setCustomLineItems([{id:crypto.randomUUID(),description:selectedProject.name,quantity:1,unitPrice:Number((selectedProject.budgetAmount+selectedProject.quoteDiscount).toFixed(2))}]);
+            setDiscountAmount(selectedProject.quoteDiscount);
+          }}>Use full project quote</button>
+          <p className="text-xs text-zinc-400">Adds one project item. Leave covered tasks unchecked to avoid billing twice. Review GST below.</p>
+        </section>
+      )}
       {selectedProjectId && (
         <div className="space-y-8">
           <div>

@@ -226,7 +226,12 @@ export async function createProject(
     const endDate = formData.get("endDate") as string;
     const priority = formData.get("priority") as Priority;
     const budgetAmountRaw = formData.get("budgetAmount") as string;
-    const budgetAmount = budgetAmountRaw ? parseFloat(budgetAmountRaw) : null;
+    const budgetAmount = budgetAmountRaw ? Number(budgetAmountRaw) : null;
+    const quoteDiscount = Number(formData.get("quoteDiscount") || 0);
+    const executionBudget = formData.get("executionBudget") ? Number(formData.get("executionBudget")) : null;
+    if ([budgetAmount,quoteDiscount,executionBudget].some(v => v !== null && (!Number.isFinite(v) || v < 0 || v > 1e12 || v !== Number(v.toFixed(2)))) ||
+      (quoteDiscount && budgetAmount === null) || (budgetAmount !== null && (executionBudget ?? 0) > budgetAmount))
+      return {message:"Error: Check amounts. Execution budget cannot exceed the agreed price."};
     const currencyRaw = (formData.get("currency") as string) || "";
 
     if (!name || !clientId || !priority) {
@@ -266,7 +271,7 @@ export async function createProject(
           progress: 0,
           status: ProjectStatus.PENDING,
           statusReason: null,
-          budgetAmount,
+          budgetAmount, quoteDiscount, executionBudget,
           currency,
         },
       });
@@ -320,7 +325,12 @@ export async function updateProject(
     const statusReason = (formData.get("statusReason") as string) || "";
     const progress = parseInt(formData.get("progress") as string);
     const budgetAmountRaw = formData.get("budgetAmount") as string;
-    const budgetAmount = budgetAmountRaw ? parseFloat(budgetAmountRaw) : null;
+    const budgetAmount = budgetAmountRaw ? Number(budgetAmountRaw) : null;
+    const quoteDiscount = Number(formData.get("quoteDiscount") || 0);
+    const executionBudget = formData.get("executionBudget") ? Number(formData.get("executionBudget")) : null;
+    if ([budgetAmount,quoteDiscount,executionBudget].some(v => v !== null && (!Number.isFinite(v) || v < 0 || v > 1e12 || v !== Number(v.toFixed(2)))) ||
+      (quoteDiscount && budgetAmount === null) || (budgetAmount !== null && (executionBudget ?? 0) > budgetAmount))
+      return {message:"Error: Check amounts. Execution budget cannot exceed the agreed price."};
     const currency = (formData.get("currency") as string) || "INR";
 
     if (!name || !clientId || !managerId || !status || !priority) {
@@ -329,11 +339,13 @@ export async function updateProject(
 
     const existingProject = await prisma.project.findUnique({
       where: { id: projectId },
-      select: { managerId: true, name: true },
+      select: { managerId: true, name: true, executionBudget: true, tasks: {where:{isArchived:false}, select:{plannedAmount:true}} },
     });
 
     if (!existingProject) return { message: "Error: Project not found." };
 
+    if (existingProject.executionBudget !== executionBudget && Math.round((executionBudget ?? 0)*100) < existingProject.tasks.reduce((n,t)=>n+Math.round((t.plannedAmount??0)*100),0))
+      return {message:"Error: Execution budget cannot be below existing allocations."};
     if (currentUserRole === UserRole.MANAGER && existingProject.managerId !== currentUserId) {
       return { message: "Error: Unauthorized update." };
     }
@@ -372,7 +384,7 @@ export async function updateProject(
           status,
           statusReason: statusReason.trim() || null,
           progress: isNaN(progress) ? 0 : Math.max(0, Math.min(100, progress)),
-          budgetAmount,
+          budgetAmount, quoteDiscount, executionBudget,
           currency,
         },
       }),

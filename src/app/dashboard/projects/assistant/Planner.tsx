@@ -337,11 +337,17 @@ export default function Planner({
           />
           <Field
             disabled={!!target}
-            title={target ? "Remaining budget" : "Budget for allocations"}
+            title={target ? "Remaining execution budget" : "Execution budget for AI (staff and expenses)"}
             type="number"
             value={p.budget}
             onChange={(v) => update({ budget: num(v) })}
           />
+          {!target && <>
+            <Field title="Agreed price after discount, before tax" type="number" value={p.agreedPrice ?? null} onChange={v => update({agreedPrice:num(v)})} />
+            <Field title="Client discount" type="number" value={p.quoteDiscount ?? null} onChange={v => update({quoteDiscount:num(v)})} />
+            {p.agreedPrice != null && <p className="text-sm sm:col-span-2">Original price {p.currency} {(p.agreedPrice+(p.quoteDiscount??0)).toFixed(2)}
+            {p.budget != null && <> · Outside execution budget {p.currency} {(p.agreedPrice-p.budget).toFixed(2)}</>}</p>}
+          </>}
           <Field
             disabled={!!target}
             title="Currency"

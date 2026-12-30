@@ -33,7 +33,7 @@ export default async function EditProjectPage(props: any) {
           statusReason: true,
           priority: true,
           progress: true,
-          budgetAmount: true,
+          budgetAmount: true, quoteDiscount: true, executionBudget: true,
           currency: true,
         },
       }),

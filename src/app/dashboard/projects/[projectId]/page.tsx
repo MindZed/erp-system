@@ -43,7 +43,7 @@ export default async function ProjectDetailPage(props: any) {
       isArchived: true,
       deleteReason: true,
       deletedAt: true,
-      budgetAmount: true,
+      budgetAmount: true, quoteDiscount: true, executionBudget: true,
       currency: true,
       manager: { select: { id: true, name: true } },
       client: { select: { id: true, name: true } },
@@ -132,8 +132,9 @@ export default async function ProjectDetailPage(props: any) {
 
   const displayedTasks = employeeTasks;
 
+  const allocated = projectRaw?.tasks.reduce((n,t)=>n+(t.plannedAmount??0),0) ?? 0;
   const totalQuoted =
-    project.budgetAmount ||
+    project.budgetAmount ??
     project.tasks.reduce((sum: number, t: any) => sum + (t.price || 0), 0);
   const totalBilled = project.tasks
     .filter((t: any) => t.invoiceId)
@@ -327,6 +328,23 @@ export default async function ProjectDetailPage(props: any) {
           </div>
         </div>
 
+        {(userRole === "ADMIN" || (userRole === "MANAGER" && userId === project.manager.id)) && (
+          <section className="rounded-xl border border-border-subtle p-5">
+            <h2 className="font-semibold mb-3">Project finances · {project.currency} before tax</h2>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              {Object.entries({
+                "Original price": project.budgetAmount == null ? null : project.budgetAmount + project.quoteDiscount,
+                "Client discount": project.quoteDiscount,
+                "Agreed price": project.budgetAmount,
+                "Outside execution budget": project.budgetAmount == null || project.executionBudget == null ? null : project.budgetAmount-project.executionBudget,
+                "Execution budget": project.executionBudget,
+                "Allocated to tasks": allocated,
+                "Remaining for AI": project.executionBudget == null ? null : Math.max(0,project.executionBudget-allocated),
+              }).map(([label,value])=><div key={label}><div className="text-xs text-text-muted">{label}</div>
+                <div className="font-semibold">{value == null ? "Not set" : Number(value).toLocaleString("en-IN",{maximumFractionDigits:2})}</div></div>)}
+            </div>
+          </section>
+        )}
         {/* 3. FINANCIAL LEDGER & DEPENDENCIES */}
         {isManagerOrAdmin && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -30,6 +30,7 @@ async function migrate(tx) {
       throw new Error("Unexpected migration");
     for (const command of commands) await tx.$executeRawUnsafe(command);
   }
+  await tx.$executeRawUnsafe(readFileSync("prisma/migrations/20261230020000_project_finances/migration.sql", "utf8"));
   const settingsSql = readFileSync(
     "prisma/migrations/20261230010000_client_email_settings/migration.sql",
     "utf8",

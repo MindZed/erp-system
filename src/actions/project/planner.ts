@@ -168,7 +168,7 @@ export async function generateProjectPlan(
           name: targetId || prior ? base.name : undefined,
           start: base.start,
           end: base.end,
-          budget: base.budget,
+          budget: fixed ? fixed.budget : base.budget,
           currency: base.currency,
         },
         existingTasks: existing,

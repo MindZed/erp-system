@@ -49,7 +49,7 @@ export async function access(
           startDate: true,
           endDate: true,
           currency: true,
-          budgetAmount: true,
+          executionBudget: true,
           tasks: {
             where: { isArchived: false },
             select: { name: true, plannedAmount: true },
@@ -68,11 +68,11 @@ export async function access(
     end: day(project.endDate),
     currency: project.currency,
     budget:
-      project.budgetAmount === null
+      project.executionBudget === null
         ? null
         : Math.max(
             0,
-            project.budgetAmount -
+            project.executionBudget -
               project.tasks.reduce((sum, t) => sum + (t.plannedAmount ?? 0), 0),
           ),
   };
@@ -150,6 +150,7 @@ export async function approve(
         data: { revision: { increment: 1 } },
       });
       check(locked.count, "Draft changed. Reload before approving.");
+      if (draft.targetId) await tx.$queryRaw`SELECT id FROM "Project" WHERE id = ${draft.targetId} FOR UPDATE`;
       const p = schema.parse(draft.plan);
       const { role, existing } = await eligibility(
         tx,
@@ -173,7 +174,9 @@ export async function approve(
               startDate: date(p.start),
               endDate: date(p.end),
               currency: p.currency,
-              budgetAmount: p.budget,
+              budgetAmount: p.agreedPrice ?? null,
+              quoteDiscount: p.quoteDiscount ?? 0,
+              executionBudget: p.budget,
               createdById: userId,
             },
           })

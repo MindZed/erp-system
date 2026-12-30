@@ -26,6 +26,8 @@ interface ProjectFormData {
   statusReason: string | null;
   priority: Priority;
   progress: number;
+  executionBudget?: number | null;
+  quoteDiscount?: number;
   budgetAmount?: number | null;
   currency?: string;
 }
@@ -206,7 +208,7 @@ export default function ProjectForm({
                 />
               </div>
               <div className="col-span-2">
-                <label htmlFor="budgetAmount" className={labelClasses}>Budget <span className="opacity-50 lowercase font-normal">(optional)</span></label>
+                <label htmlFor="budgetAmount" className={labelClasses}>Agreed price after discount, before tax <span className="opacity-50 lowercase font-normal">(optional)</span></label>
                 <input 
                   type="number" 
                   id="budgetAmount" 
@@ -220,6 +222,12 @@ export default function ProjectForm({
               </div>
             </div>
 
+            <label className={labelClasses}>Client discount (added back to show original price)
+              <input type="number" min="0" step="0.01" name="quoteDiscount" className={inputClasses} defaultValue={initialProject?.quoteDiscount ?? 0} />
+            </label>
+            <label className={labelClasses}>Execution budget for staff and expenses
+              <input type="number" min="0" step="0.01" name="executionBudget" className={inputClasses} defaultValue={initialProject?.executionBudget ?? ""} placeholder="No AI allocation until set" />
+            </label>
             {/* PROJECT TIMELINE */}
             <div className="md:col-span-2">
               <HeroDateRangePicker

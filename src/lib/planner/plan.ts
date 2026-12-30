@@ -30,6 +30,8 @@ export const proposal = z.object({
 // Client prices are entered by people and excluded from the AI proposal schema.
 export const billablePrice = money.refine(v => v === null || Number(v.toFixed(2)) === v, "Use at most two decimal places.");
 export const schema = proposal.extend({
+  agreedPrice: billablePrice.optional(),
+  quoteDiscount: billablePrice.optional(),
   tasks: z.array(task.extend({ price: billablePrice.optional() })).min(1).max(40),
   clientId: label,
   managerId: label,
@@ -40,8 +42,12 @@ export type Plan = z.infer<typeof schema>;
 export type Work = z.infer<typeof work>;
 export type Draft = { id: string; revision: number; plan: Plan };
 export function validate(plan: Plan, existing: string[] = []) {
+  const discount = plan.quoteDiscount ?? 0;
   const names = new Set(existing.map((n) => n.trim().toLowerCase()));
   const errors = new Set<string>();
+  if (discount && plan.agreedPrice == null) errors.add("Enter the agreed price after discount.");
+  if (plan.agreedPrice != null && (plan.budget ?? 0) > plan.agreedPrice)
+    errors.add("Execution budget exceeds the agreed price.");
   function dates(
     item: Pick<Work, "start" | "end" | "name">,
     parent?: { start: string; end: string },
@@ -82,6 +88,6 @@ export function validate(plan: Plan, existing: string[] = []) {
   if (plan.budget !== null && allocated > Math.round(plan.budget * 100))
     errors.add("Allocations exceed budget.");
   if (plan.budget === null && allocated > 0)
-    errors.add("Enter a project budget before allocating funds.");
+    errors.add("Enter an execution budget before allocating funds.");
   return [...errors];
 }

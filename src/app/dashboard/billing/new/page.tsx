@@ -21,7 +21,8 @@ export default async function NewInvoicePage() {
     select: {
       id: true,
       name: true,
-      currency: true,
+      currency: true, budgetAmount: true, quoteDiscount: true,
+      invoices: { where: { status: { not: "CANCELLED" } }, select: { id: true }, take: 1 },
       client: {
         select: {
           id: true,
